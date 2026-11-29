@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from 'react';
-import { Line, Bar, Radar, PolarArea } from 'react-chartjs-2';
+﻿import { useEffect, useState } from 'react';
+import { Line, Bar } from 'react-chartjs-2';
 import {
 	Chart as ChartJS,
 	CategoryScale,
@@ -7,26 +7,20 @@ import {
 	PointElement,
 	LineElement,
 	BarElement,
-	ArcElement,
-	RadialLinearScale,
-	Title,
 	Tooltip,
 	Legend,
 	Filler,
+	type ChartOptions,
 } from 'chart.js';
 import {
-	FiDollarSign,
-	FiUsers,
-	FiShoppingCart,
-	FiClock,
-	FiCheckCircle,
-	FiXCircle,
+	FiArrowUpRight,
+	FiRefreshCw,
+	FiArrowRight,
 	FiBookOpen,
-	FiFilter,
-	FiTrendingUp,
-	FiServer,
+	FiAlertCircle,
 } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
+import type { AdminView } from '../../pages/AdminPage';
 import '../../assets/styles/DashboardView.css';
 
 ChartJS.register(
@@ -35,392 +29,599 @@ ChartJS.register(
 	PointElement,
 	LineElement,
 	BarElement,
-	ArcElement,
-	RadialLinearScale,
-	Title,
 	Tooltip,
 	Legend,
 	Filler,
 );
+const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+type Period = 'day' | 'month' | 'year';
+interface Point {
+	date: string;
+	total?: number;
+	count?: number;
+}
+interface Transaction {
+	id: number;
+	transactionCode?: string;
+	orderId?: number;
+	user_name?: string;
+	amount: number;
+	type: string;
+	status: string;
+	createdAt: string;
+}
+interface DashboardData {
+	stats: { revenue: number; users: number; orders: number; comics: number };
+	operations?: { pending: number; shipping: number };
+	charts: { revenue: Point[]; users: Point[]; orders: Point[] };
+	transactions: Transaction[];
+	topComics: {
+		id: number;
+		title: string;
+		author: string;
+		coverImageUrl?: string;
+		salesCount: number;
+		totalRevenue: number;
+	}[];
+	genreStats: { labels: string[]; data: number[] };
+	revenueSource: { labels: string[]; data: number[] };
+}
+const periods: { key: Period; label: string }[] = [
+	{ key: 'day', label: 'Hôm nay' },
+	{ key: 'month', label: 'Tháng này' },
+	{ key: 'year', label: 'Năm nay' },
+];
+const number = (value: number) => Number(value || 0).toLocaleString('vi-VN');
+const currency = (value: number) => `${number(value)} đ`;
+const compact = (value: number) =>
+	new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
+const typeLabel = (type: string) =>
+	({ RECHARGE: 'Nạp xu', PURCHASE: 'Mua truyện', SUBSCRIBE: 'Gói VIP', VIP: 'Gói VIP' })[
+		type?.toUpperCase()
+	] ||
+	type ||
+	'Khác';
+const paymentLabel = (label: string) =>
+	({
+		COD: 'Thanh toán khi nhận hàng',
+		VNPAY: 'VNPay',
+		MOMO: 'MoMo',
+		BANK_TRANSFER: 'Chuyển khoản',
+	})[label?.toUpperCase()] || label;
+function statusInfo(status: string) {
+	const value = status?.toUpperCase();
+	if (['SUCCESS', 'COMPLETED', 'PAID'].includes(value))
+		return { label: 'Thành công', style: 'success' };
+	if (['FAILED', 'CANCELLED'].includes(value))
+		return { label: value === 'CANCELLED' ? 'Đã hủy' : 'Thất bại', style: 'failed' };
+	if (['PENDING', 'PROCESSING'].includes(value)) return { label: 'Đang xử lý', style: 'pending' };
+	return { label: status || 'Chưa xác định', style: 'neutral' };
+}
+const lineOptions: ChartOptions<'line'> = {
+	responsive: true,
+	maintainAspectRatio: false,
+	plugins: {
+		legend: { display: false },
+		tooltip: { callbacks: { label: (context) => currency(Number(context.parsed.y)) } },
+	},
+	interaction: { intersect: false, mode: 'index' },
+	scales: {
+		x: {
+			grid: { display: false },
+			border: { display: false },
+			ticks: { color: '#84908c', maxTicksLimit: 7, maxRotation: 0 },
+		},
+		y: {
+			beginAtZero: true,
+			border: { display: false },
+			grid: { color: '#eef1ef' },
+			ticks: {
+				color: '#84908c',
+				maxTicksLimit: 5,
+				callback: (value) => compact(Number(value)),
+			},
+		},
+	},
+};
+const barOptions: ChartOptions<'bar'> = {
+	responsive: true,
+	maintainAspectRatio: false,
+	plugins: { legend: { display: false } },
+	scales: {
+		x: {
+			grid: { display: false },
+			border: { display: false },
+			ticks: { maxTicksLimit: 6, maxRotation: 0, color: '#84908c' },
+		},
+		y: {
+			beginAtZero: true,
+			border: { display: false },
+			ticks: { precision: 0, maxTicksLimit: 4, color: '#84908c' },
+			grid: { color: '#eef1ef' },
+		},
+	},
+};
+function chartLabel(value: string) {
+	if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value.slice(8)}/${value.slice(5, 7)}`;
+	if (/^\d{4}-\d{2}$/.test(value)) return `Thg ${Number(value.slice(5))}`;
+	return value;
+}
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
-
-const DashboardView: React.FC = () => {
+export default function DashboardView({ onNavigate }: { onNavigate: (view: AdminView) => void }) {
 	const { token } = useAuth();
+	const [period, setPeriod] = useState<Period>('month');
+	const [refresh, setRefresh] = useState(0);
+	const [data, setData] = useState<DashboardData | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [timeRange, setTimeRange] = useState<'day' | 'month' | 'year'>('day');
-
-	const [data, setData] = useState({
-		stats: { revenue: 0, users: 0, orders: 0, comics: 0 },
-		charts: { revenue: [], users: [], orders: [] },
-		transactions: [],
-		topComics: [],
-		genreStats: { labels: [], data: [] },
-		revenueSource: { labels: [], data: [] },
-	});
-
-	const fetchDashboardData = async () => {
-		if (!token) return;
-
-		try {
-			const dashboardRes = await fetch(
-				`${API_BASE_URL}/admin/dashboard-stats?period=${timeRange}`,
-				{
-					headers: { Authorization: `Bearer ${token}` },
-				},
-			);
-
-			if (dashboardRes.ok) {
-				const result = await dashboardRes.json();
-				if (result.success) {
-					setData(result.data);
-				}
-			}
-		} catch (error) {
-			console.error('Failed to fetch dashboard data', error);
-		} finally {
-			setLoading(false);
-		}
-	};
-
+	const [error, setError] = useState('');
+	const [updatedAt, setUpdatedAt] = useState<Date | null>(null);
 	useEffect(() => {
-		fetchDashboardData();
-	}, [token, timeRange]);
-
-	const getTypeBadge = (type: string) => {
-		const typeLower = type?.toLowerCase() || '';
-		if (['nạp', 'deposit', 'recharge', 'nap_xu'].some((k) => typeLower.includes(k))) {
-			return <span className="badge-type badge-nạp-xu">Nạp xu</span>;
-		} else if (
-			['mua', 'purchase', 'buy', 'unlock', 'mua_truyen'].some((k) => typeLower.includes(k))
-		) {
-			return <span className="badge-type badge-mua-truyện">Mua truyện</span>;
-		} else if (['vip', 'subscribe'].some((k) => typeLower.includes(k))) {
-			return <span className="badge-type badge-đăng-ký-vip">Gói VIP</span>;
-		} else {
-			return <span className="badge-type badge-default">{type}</span>;
+		const controller = new AbortController();
+		setLoading(true);
+		setError('');
+		setData(null);
+		if (!token) {
+			setError('Vui lòng đăng nhập tài khoản quản trị để xem báo cáo.');
+			setLoading(false);
+			return;
 		}
-	};
-
-	const getStatusBadge = (status: string) => {
-		const statusLower = status?.toLowerCase() || '';
-		if (['success', 'completed', 'thành công', 'paid'].includes(statusLower)) {
-			return (
-				<div className="status-badge status-success">
-					<FiCheckCircle /> <span>Thành công</span>
-				</div>
-			);
+		async function load() {
+			try {
+				const response = await fetch(`${API}/admin/dashboard-stats?period=${period}`, {
+					headers: { Authorization: `Bearer ${token}` },
+					signal: controller.signal,
+				});
+				if (!response.ok) throw new Error('Không thể tải báo cáo. Vui lòng thử lại.');
+				const result = await response.json();
+				if (!result.success || !result.data)
+					throw new Error('Không nhận được dữ liệu báo cáo.');
+				if (!controller.signal.aborted) {
+					setData(result.data);
+					setUpdatedAt(new Date());
+				}
+			} catch (err) {
+				if (!controller.signal.aborted)
+					setError(err instanceof Error ? err.message : 'Không thể tải báo cáo.');
+			} finally {
+				if (!controller.signal.aborted) setLoading(false);
+			}
 		}
-		if (['failed', 'cancelled', 'thất bại'].includes(statusLower)) {
-			return (
-				<div className="status-badge status-failed">
-					<FiXCircle /> <span>Thất bại</span>
-				</div>
-			);
-		}
-		return (
-			<div className="status-badge status-pending">
-				<FiClock /> <span>Đang xử lý</span>
-			</div>
-		);
-	};
-
-	const formatCurrency = (amount: number) =>
-		Number(amount).toLocaleString('vi-VN', { style: 'currency', currency: 'VND' });
-
-	const lineChartData = {
-		labels: data.charts.revenue?.map((item: any) => item.date) || [],
-		datasets: [
-			{
-				label: `Doanh Thu (VNĐ)`,
-				data: data.charts.revenue?.map((item: any) => item.total) || [],
-				borderColor: '#10b981',
-				backgroundColor: 'rgba(16, 185, 129, 0.1)',
-				fill: true,
-				tension: 0.4,
-			},
-		],
-	};
-
-	const barChartData = {
-		labels: data.charts.users?.map((item: any) => item.date) || [],
-		datasets: [
-			{
-				label: 'Thành viên mới',
-				data: data.charts.users?.map((item: any) => item.count) || [],
-				backgroundColor: '#8b5cf6',
-				borderRadius: 6,
-			},
-		],
-	};
-
-	const radarData = {
-		labels: data.genreStats.labels.length > 0 ? data.genreStats.labels : ['Chưa có dữ liệu'],
-		datasets: [
-			{
-				label: 'Số lượng truyện theo thể loại',
-				data: data.genreStats.data.length > 0 ? data.genreStats.data : [0],
-				backgroundColor: 'rgba(59, 130, 246, 0.2)',
-				borderColor: '#3b82f6',
-				borderWidth: 2,
-				pointBackgroundColor: '#3b82f6',
-			},
-		],
-	};
-
-	const polarData = {
-		labels:
-			data.revenueSource.labels.length > 0 ? data.revenueSource.labels : ['Chưa có dữ liệu'],
-		datasets: [
-			{
-				label: 'Nguồn thu',
-				data: data.revenueSource.data.length > 0 ? data.revenueSource.data : [0],
-				backgroundColor: [
-					'rgba(255, 99, 132, 0.5)',
-					'rgba(54, 162, 235, 0.5)',
-					'rgba(255, 206, 86, 0.5)',
-				],
-				borderWidth: 1,
-			},
-		],
-	};
-
-	if (loading) return <div className="loading-container">Đang tải dữ liệu...</div>;
-
+		void load();
+		return () => controller.abort();
+	}, [token, period, refresh]);
+	const periodLabel = periods.find((p) => p.key === period)!.label;
+	const revenueSources =
+		data?.revenueSource.labels
+			.map((label, i) => ({ label, value: Number(data.revenueSource.data[i]) || 0 }))
+			.sort((a, b) => b.value - a.value) || [];
+	const totalSource = revenueSources.reduce((sum, source) => sum + source.value, 0);
+	const genreMax = Math.max(1, ...(data?.genreStats.data.map(Number) || []));
 	return (
-		<div className="dashboard-container">
-			<div className="dashboard-header">
-				<div className="dashboard-title">
-					<h2>Tổng Quan Hệ Thống</h2>
-					<p className="dashboard-subtitle">Số liệu thực tế từ cơ sở dữ liệu</p>
+		<div className="overview">
+			<header className="overview-header">
+				<div>
+					<span className="overview-eyebrow">STORYVERSE / QUẢN TRỊ</span>
+					<h1>Tổng quan</h1>
+					<p>Doanh thu, độc giả và hoạt động cửa hàng.</p>
 				</div>
-				<div className="dashboard-filter">
-					<FiFilter />
-					<select
-						value={timeRange}
-						onChange={(e) => setTimeRange(e.target.value as any)}
-						className="time-range-select"
+				<div className="overview-controls">
+					<div className="overview-periods" role="group" aria-label="Kỳ báo cáo">
+						{periods.map((p) => (
+							<button
+								key={p.key}
+								aria-pressed={period === p.key}
+								className={period === p.key ? 'is-active' : ''}
+								onClick={() => setPeriod(p.key)}
+							>
+								{p.label}
+							</button>
+						))}
+					</div>
+					<button
+						className="overview-refresh"
+						title="Làm mới số liệu"
+						aria-label="Làm mới số liệu"
+						disabled={loading}
+						onClick={() => setRefresh((value) => value + 1)}
 					>
-						<option value="day">Hôm nay</option>
-						<option value="month">Tháng này</option>
-						<option value="year">Năm nay</option>
-					</select>
+						<FiRefreshCw />
+					</button>
 				</div>
+			</header>
+			<div className="overview-period-note">
+				<span>Báo cáo · {periodLabel}</span>
+				<span>
+					{loading
+						? 'Đang cập nhật…'
+						: error
+							? 'Không tải được dữ liệu'
+							: updatedAt
+								? `Cập nhật lúc ${updatedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+								: ''}
+				</span>
 			</div>
-
-			<div className="stats-grid">
-				<div className="stat-card border-emerald">
-					<div className="stat-header">
-						<div>
-							<span className="stat-label">Tổng Doanh Thu</span>
-							<h3 className="stat-value">{formatCurrency(data.stats.revenue)}</h3>
-						</div>
-						<div className="stat-icon-wrapper bg-emerald-light">
-							<FiDollarSign size={24} color="#059669" />
-						</div>
-					</div>
+			{loading ? (
+				<div className="overview-loading" role="status">
+					<div />
+					<div />
+					<div />
+					<p>Đang tải số liệu báo cáo…</p>
 				</div>
-				<div className="stat-card border-violet">
-					<div className="stat-header">
-						<div>
-							<span className="stat-label">Tổng Thành Viên</span>
-							<h3 className="stat-value">
-								{data.stats.users.toLocaleString('vi-VN')}
-							</h3>
-						</div>
-						<div className="stat-icon-wrapper bg-violet-light">
-							<FiUsers size={24} color="#7c3aed" />
-						</div>
-					</div>
+			) : error ? (
+				<div className="overview-error" role="alert">
+					<FiAlertCircle />
+					<h2>Chưa tải được tổng quan</h2>
+					<p>{error}</p>
+					<button onClick={() => setRefresh((value) => value + 1)}>Thử lại</button>
 				</div>
-				<div className="stat-card border-amber">
-					<div className="stat-header">
-						<div>
-							<span className="stat-label">Tổng Đơn Hàng</span>
-							<h3 className="stat-value">
-								{data.stats.orders.toLocaleString('vi-VN')}
-							</h3>
-						</div>
-						<div className="stat-icon-wrapper bg-amber-light">
-							<FiShoppingCart size={24} color="#d97706" />
-						</div>
-					</div>
-				</div>
-				<div className="stat-card border-blue">
-					<div className="stat-header">
-						<div>
-							<span className="stat-label">Tổng Truyện</span>
-							<h3 className="stat-value">
-								{data.stats.comics.toLocaleString('vi-VN')}
-							</h3>
-						</div>
-						<div className="stat-icon-wrapper bg-blue-light">
-							<FiBookOpen size={24} color="#2563eb" />
-						</div>
-					</div>
-				</div>
-			</div>
-
-			<div className="system-health-grid">
-				{}
-				<div
-					className="health-card system-status"
-					style={{ width: '100%', maxWidth: '400px' }}
-				>
-					<h3 className="card-title-sm">
-						<FiServer /> Trạng Thái Hệ Thống
-					</h3>
-					<div className="status-item">
-						<span>Database Connection</span>
-						<span className="status-ok">Ổn định</span>
-					</div>
-					<div className="status-item">
-						<span>API Latency</span>
-						<span className="status-ok">45ms</span>
-					</div>
-				</div>
-			</div>
-
-			<div className="chart-section">
-				<div className="chart-header">
-					<h3 className="chart-title">Biểu Đồ Doanh Thu</h3>
-				</div>
-				<div className="main-chart-wrapper">
-					<Line
-						options={{ responsive: true, maintainAspectRatio: false }}
-						data={lineChartData}
-					/>
-				</div>
-			</div>
-
-			<div className="chart-triple-view">
-				<div className="sub-chart-card">
-					<div className="chart-header">
-						<h3 className="chart-title">Người Dùng Mới</h3>
-					</div>
-					<div className="sub-chart-wrapper">
-						<Bar
-							options={{ responsive: true, maintainAspectRatio: false }}
-							data={barChartData}
-						/>
-					</div>
-				</div>
-				<div className="sub-chart-card">
-					<div className="chart-header">
-						<h3 className="chart-title">Phân Bố Thể Loại</h3>
-					</div>
-					<div className="sub-chart-wrapper">
-						<Radar data={radarData} options={{ maintainAspectRatio: false }} />
-					</div>
-				</div>
-				<div className="sub-chart-card">
-					<div className="chart-header">
-						<h3 className="chart-title">Nguồn Doanh Thu</h3>
-					</div>
-					<div className="sub-chart-wrapper">
-						<PolarArea data={polarData} options={{ maintainAspectRatio: false }} />
-					</div>
-				</div>
-			</div>
-
-			{}
-
-			<div className="transactions-table-container" style={{ marginBottom: '2rem' }}>
-				<div className="table-header">
-					<h3 className="chart-title flex-align">
-						<FiTrendingUp /> Top Truyện Bán Chạy Nhất
-					</h3>
-				</div>
-				<div className="table-responsive">
-					<table className="custom-table">
-						<thead>
-							<tr>
-								<th>#</th>
-								<th>Tên Truyện</th>
-								<th>Tác Giả</th>
-								<th>Số Lượng</th>
-								<th className="text-right">Doanh Thu</th>
-							</tr>
-						</thead>
-						<tbody>
-							{data.topComics && data.topComics.length > 0 ? (
-								data.topComics.map((comic: any, index: number) => (
-									<tr key={comic.id || index}>
-										<td className="font-bold">#{index + 1}</td>
-										<td>{comic.title}</td>
-										<td>{comic.author || 'N/A'}</td>
-										<td style={{ fontWeight: 'bold', color: '#3b82f6' }}>
-											{comic.salesCount}
-										</td>
-										<td className="comic-revenue-cell">
-											{formatCurrency(comic.totalRevenue)}
-										</td>
-									</tr>
-								))
-							) : (
-								<tr>
-									<td colSpan={5} className="empty-state-cell">
-										Chưa có dữ liệu bán hàng
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-			</div>
-
-			<div className="transactions-table-container">
-				<div className="table-header">
-					<h3 className="chart-title">Giao Dịch Gần Nhất</h3>
-				</div>
-				<div className="table-responsive">
-					<table className="custom-table">
-						<thead>
-							<tr>
-								<th>Mã GD</th>
-								<th>Người Dùng</th>
-								<th>Loại</th>
-								<th>Số Tiền</th>
-								<th>Trạng Thái</th>
-								<th className="text-right">Thời Gian</th>
-							</tr>
-						</thead>
-						<tbody>
-							{data.transactions && data.transactions.length > 0 ? (
-								data.transactions.map((tx: any) => (
-									<tr key={tx.id}>
-										<td
-											className="col-id"
-											style={{
-												fontFamily: 'monospace',
-												fontSize: '0.9em',
-												color: '#555',
+			) : (
+				data && (
+					<>
+						<section className="overview-metrics" aria-label="Chỉ số trong kỳ">
+							<div className="overview-metric overview-metric-primary">
+								<span>Doanh thu đơn hàng</span>
+								<strong>{currency(data.stats.revenue)}</strong>
+								<small>Đã thanh toán, hoàn thành hoặc đã giao</small>
+							</div>
+							<button
+								className="overview-metric"
+								onClick={() => onNavigate('orders')}
+							>
+								<span>
+									Đơn hàng mới <FiArrowUpRight />
+								</span>
+								<strong>{number(data.stats.orders)}</strong>
+								<small>Tất cả trạng thái · {periodLabel.toLowerCase()}</small>
+							</button>
+							<button className="overview-metric" onClick={() => onNavigate('users')}>
+								<span>
+									Thành viên mới <FiArrowUpRight />
+								</span>
+								<strong>{number(data.stats.users)}</strong>
+								<small>Đăng ký trong kỳ báo cáo</small>
+							</button>
+						</section>
+						<div className="overview-main-grid">
+							<section className="overview-panel overview-revenue">
+								<div className="overview-panel-heading">
+									<div>
+										<span className="overview-kicker">KINH DOANH</span>
+										<h2>Diễn biến doanh thu</h2>
+									</div>
+									<span className="overview-unit">VNĐ</span>
+								</div>
+								<div className="overview-line-chart">
+									{data.charts.revenue.length ? (
+										<Line
+											aria-label={`Biểu đồ doanh thu ${periodLabel.toLowerCase()}`}
+											role="img"
+											options={lineOptions}
+											data={{
+												labels: data.charts.revenue.map((p) =>
+													chartLabel(p.date),
+												),
+												datasets: [
+													{
+														label: 'Doanh thu',
+														data: data.charts.revenue.map((p) =>
+															Number(p.total),
+														),
+														borderColor: '#216b54',
+														backgroundColor: 'rgba(33,107,84,.065)',
+														fill: true,
+														borderWidth: 2,
+														tension: 0.2,
+														pointRadius:
+															data.charts.revenue.length === 1
+																? 4
+																: 2,
+														pointHoverRadius: 5,
+													},
+												],
 											}}
-										>
-											{tx.transactionCode || tx.orderId || `#${tx.id}`}
-										</td>
-										<td>{tx.userName || tx.user_name || 'Unknown'}</td>
-										<td>{getTypeBadge(tx.type)}</td>
-										<td className="col-amount">{formatCurrency(tx.amount)}</td>
-										<td>{getStatusBadge(tx.status)}</td>
-										<td className="tx-time-cell">
-											{new Date(tx.createdAt).toLocaleDateString('vi-VN')}
-										</td>
-									</tr>
-								))
-							) : (
-								<tr>
-									<td colSpan={6} className="empty-state-cell-large">
-										Chưa có giao dịch nào
-									</td>
-								</tr>
-							)}
-						</tbody>
-					</table>
-				</div>
-			</div>
+										/>
+									) : (
+										<div className="overview-empty">
+											Chưa phát sinh doanh thu trong kỳ này.
+										</div>
+									)}
+								</div>
+								<div className="overview-payment">
+									<h3>Theo phương thức thanh toán</h3>
+									{totalSource > 0 ? (
+										<>
+											<div
+												className="overview-payment-track"
+												aria-hidden="true"
+											>
+												{revenueSources.map((source, i) => (
+													<span
+														key={source.label}
+														className={`overview-source-${i % 4}`}
+														style={{
+															width: `${(source.value / totalSource) * 100}%`,
+														}}
+													/>
+												))}
+											</div>
+											<div className="overview-payment-list">
+												{revenueSources.map((source, i) => (
+													<div key={source.label}>
+														<span>
+															<i
+																className={`overview-source-${i % 4}`}
+															/>
+															{paymentLabel(source.label)}
+														</span>
+														<strong>
+															{currency(source.value)}{' '}
+															<small>
+																{(
+																	(source.value / totalSource) *
+																	100
+																).toFixed(0)}
+																%
+															</small>
+														</strong>
+													</div>
+												))}
+											</div>
+										</>
+									) : (
+										<p className="overview-muted">
+											Chưa có thanh toán được ghi nhận.
+										</p>
+									)}
+								</div>
+							</section>
+							<aside className="overview-side">
+								<section className="overview-operations">
+									<div className="overview-panel-heading">
+										<div>
+											<span className="overview-kicker">VẬN HÀNH</span>
+											<h2 style={{ color: "white" }}>Theo dõi đơn hàng</h2>
+										</div>
+										<span className="overview-live-dot" />
+									</div>
+									<p>Đơn hiện tại · không giới hạn theo kỳ</p>
+									<div className="overview-operation-row">
+										<span>Chờ thanh toán</span>
+										<strong>
+											{data.operations
+												? number(data.operations.pending)
+												: '—'}
+										</strong>
+									</div>
+									<div className="overview-operation-row">
+										<span>Đang giao hàng</span>
+										<strong>
+											{data.operations
+												? number(data.operations.shipping)
+												: '—'}
+										</strong>
+									</div>
+									<button onClick={() => onNavigate('orders')}>
+										Mở quản lý đơn hàng <FiArrowRight />
+									</button>
+								</section>
+								<section className="overview-panel overview-readers">
+									<div className="overview-panel-heading">
+										<div>
+											<span className="overview-kicker">ĐỘC GIẢ</span>
+											<h2 style={{ color: 'ffffff' }}>Thành viên mới</h2>
+										</div>
+										<strong>{number(data.stats.users)}</strong>
+									</div>
+									<div className="overview-bar-chart">
+										{data.charts.users.length ? (
+											<Bar
+												role="img"
+												aria-label="Thành viên đăng ký theo thời gian"
+												options={barOptions}
+												data={{
+													labels: data.charts.users.map((p) =>
+														chartLabel(p.date),
+													),
+													datasets: [
+														{
+															label: 'Thành viên mới',
+															data: data.charts.users.map((p) =>
+																Number(p.count),
+															),
+															backgroundColor: '#a8bcb2',
+															hoverBackgroundColor: '#216b54',
+															borderRadius: 3,
+															maxBarThickness: 20,
+														},
+													],
+												}}
+											/>
+										) : (
+											<div className="overview-empty">
+												Chưa có đăng ký mới trong kỳ.
+											</div>
+										)}
+									</div>
+								</section>
+							</aside>
+						</div>
+						<section className="overview-panel overview-transactions">
+							<div className="overview-panel-heading">
+								<div>
+									<span className="overview-kicker">DÒNG TIỀN</span>
+									<h2>Giao dịch gần nhất</h2>
+									<p>10 giao dịch mới nhất · tất cả thời gian</p>
+								</div>
+								<span className="overview-count">
+									{data.transactions.length} giao dịch
+								</span>
+							</div>
+							<div className="overview-table-scroll">
+								<table>
+									<thead>
+										<tr>
+											<th scope="col">Giao dịch / khách hàng</th>
+											<th scope="col">Nội dung</th>
+											<th scope="col" className="overview-align-right">
+												Số tiền
+											</th>
+											<th scope="col">Trạng thái</th>
+											<th scope="col" className="overview-align-right">
+												Thời gian
+											</th>
+										</tr>
+									</thead>
+									<tbody>
+										{data.transactions.map((tx) => {
+											const status = statusInfo(tx.status);
+											return (
+												<tr key={tx.id}>
+													<td>
+														<strong className="overview-tx-code">
+															{tx.transactionCode ||
+																tx.orderId ||
+																`#${tx.id}`}
+														</strong>
+														<small>
+															{tx.user_name || 'Không rõ khách hàng'}
+														</small>
+													</td>
+													<td>{typeLabel(tx.type)}</td>
+													<td className="overview-align-right overview-money">
+														{currency(tx.amount)}
+													</td>
+													<td>
+														<span
+															className={`overview-status overview-status-${status.style}`}
+														>
+															{status.label}
+														</span>
+													</td>
+													<td className="overview-align-right">
+														<time dateTime={tx.createdAt}>
+															{new Date(
+																tx.createdAt,
+															).toLocaleDateString('vi-VN')}
+															<small>
+																{new Date(
+																	tx.createdAt,
+																).toLocaleTimeString('vi-VN', {
+																	hour: '2-digit',
+																	minute: '2-digit',
+																})}
+															</small>
+														</time>
+													</td>
+												</tr>
+											);
+										})}
+										{!data.transactions.length && (
+											<tr>
+												<td colSpan={5} className="overview-empty">
+													Chưa có giao dịch nào.
+												</td>
+											</tr>
+										)}
+									</tbody>
+								</table>
+							</div>
+						</section>
+						<div className="overview-bottom-grid">
+							<section className="overview-panel">
+								<div className="overview-panel-heading">
+									<div>
+										<span className="overview-kicker">SẢN PHẨM</span>
+										<h2>Truyện bán chạy</h2>
+										<p>Xếp theo số lượng bán · {periodLabel.toLowerCase()}</p>
+									</div>
+									<button
+										className="overview-text-button"
+										onClick={() => onNavigate('physical')}
+									>
+										Kho truyện <FiArrowUpRight />
+									</button>
+								</div>
+								<ol className="overview-bestsellers">
+									{data.topComics.map((comic, index) => (
+										<li key={comic.id}>
+											<span className="overview-rank">
+												{String(index + 1).padStart(2, '0')}
+											</span>
+											<div className="overview-cover">
+												{comic.coverImageUrl ? (
+													<img
+														src={comic.coverImageUrl}
+														alt=""
+														loading="lazy"
+														onError={(event) => {
+															event.currentTarget.style.display =
+																'none';
+														}}
+													/>
+												) : (
+													<FiBookOpen />
+												)}
+											</div>
+											<div className="overview-comic-title">
+												<strong>{comic.title}</strong>
+												<small>{comic.author || 'Chưa rõ tác giả'}</small>
+											</div>
+											<div className="overview-comic-sales">
+												<strong>
+													{number(comic.salesCount)} <small>cuốn</small>
+												</strong>
+												<small>{currency(comic.totalRevenue)}</small>
+											</div>
+										</li>
+									))}
+								</ol>
+								{!data.topComics.length && (
+									<div className="overview-empty">
+										Chưa có truyện bán ra trong kỳ này.
+									</div>
+								)}
+							</section>
+							<section className="overview-panel overview-library">
+								<div className="overview-panel-heading">
+									<div>
+										<span className="overview-kicker">KHO NỘI DUNG</span>
+										<h2>Cơ cấu thể loại</h2>
+									</div>
+									<span className="overview-unit">Toàn bộ kho</span>
+								</div>
+								<div className="overview-library-total">
+									<strong>{number(data.stats.comics)}</strong>
+									<span>truyện trong thư viện</span>
+								</div>
+								<div className="overview-genres">
+									{data.genreStats.labels.map((label, i) => (
+										<div key={label}>
+											<div>
+												<span>{label}</span>
+												<strong>{number(data.genreStats.data[i])}</strong>
+											</div>
+											<div className="overview-genre-track">
+												<span
+													style={{
+														width: `${(Number(data.genreStats.data[i]) / genreMax) * 100}%`,
+													}}
+												/>
+											</div>
+										</div>
+									))}
+								</div>
+								{!data.genreStats.labels.length && (
+									<p className="overview-muted">Chưa có dữ liệu thể loại.</p>
+								)}
+								<p className="overview-footnote">
+									6 thể loại có nhiều truyện nhất. Một truyện có thể thuộc nhiều
+									thể loại.
+								</p>
+							</section>
+						</div>
+					</>
+				)
+			)}
 		</div>
 	);
-};
-
-export default DashboardView;
+}

@@ -37,6 +37,12 @@ const DashboardModel = {
     `);
 
     const [comicStats] = await connection.execute('SELECT COUNT(*) as count FROM comics');
+    const [operations] = await connection.execute(`
+        SELECT
+            COALESCE(SUM(status = 'PENDING'), 0) AS pending,
+            COALESCE(SUM(status = 'SHIPPING'), 0) AS shipping
+        FROM orders
+    `);
 
     // 2. Biểu đồ Doanh thu (Line Chart)
     const [revenueChart] = await connection.execute(`
@@ -113,6 +119,10 @@ const DashboardModel = {
     `);
 
     return {
+        operations: {
+            pending: Number(operations[0].pending),
+            shipping: Number(operations[0].shipping)
+        },
         stats: {
             revenue: Number(revenueStats[0].revenue),
             users: userStats[0].count,

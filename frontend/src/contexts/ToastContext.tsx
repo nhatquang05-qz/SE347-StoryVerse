@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
 import '../assets/styles/Toast.css';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
@@ -244,6 +244,7 @@ const ToastItem: React.FC<{
 
 export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
 	const [toasts, setToasts] = useState<Toast[]>([]);
+	const nextToastId = useRef(0);
 
 	const removeToast = useCallback((id: string) => {
 		setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, isClosing: true } : t)));
@@ -253,7 +254,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 	}, []);
 
 	const showToast = useCallback((message: string, type: ToastType = 'info', duration = 3000) => {
-		const id = Date.now().toString();
+		const id = `toast-${++nextToastId.current}`;
 		setToasts((prev) => [...prev, { id, type, message, duration }]);
 	}, []);
 

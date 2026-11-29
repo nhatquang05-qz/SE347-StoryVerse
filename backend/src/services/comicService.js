@@ -1,7 +1,7 @@
+const { addCoinExperience } = require('../utils/experience');
 const { getConnection } = require('../db/connection'); 
 const comicModel = require('../models/comicModel'); 
 const userModel = require('../models/userModel'); 
-const { BASE_EXP_PER_COIN, EXP_RATE_REDUCTION_FACTOR, MIN_EXP_PER_COIN } = require('../utils/constants');
 
 const addComicService = async ({ title, author, description, coverImageUrl, status, isDigital, price, genres }) => {
     if (!title || !coverImageUrl) {
@@ -261,34 +261,7 @@ const unlockChapterService = async (userId, chapterId) => {
         await comicModel.insertUnlockedChapter(userId, chapterId);
 
         const newCoinBalance = coinBalance - chapterPrice;
-        let currentLevel = level;
-        let currentExp = exp;
-        let coinsToProcess = chapterPrice; 
-
-        while (coinsToProcess > 0) {
-            const modifier = Math.pow(EXP_RATE_REDUCTION_FACTOR, currentLevel - 1);
-            const expPerCoinThisLevel = BASE_EXP_PER_COIN * modifier;
-            if (expPerCoinThisLevel < MIN_EXP_PER_COIN) {
-                coinsToProcess = 0; 
-                break;
-            }
-            const expNeededForNextLevel = 100.0 - currentExp;
-            if (expNeededForNextLevel < 1e-9) {
-                 currentLevel += 1;
-                 currentExp = 0;
-                 continue;
-            }
-            const coinsNeededForNextLevel = expNeededForNextLevel / expPerCoinThisLevel;
-            if (coinsToProcess >= coinsNeededForNextLevel) {
-                coinsToProcess -= coinsNeededForNextLevel;
-                currentLevel += 1;
-                currentExp = 0;
-            } else {
-                currentExp += coinsToProcess * expPerCoinThisLevel;
-                coinsToProcess = 0;
-            }
-        }
-        currentExp = Math.min(100, Math.max(0, currentExp));
+        const { level: currentLevel, exp: currentExp } = addCoinExperience(level, exp, chapterPrice);
 
         await userModel.updateUserBalanceAndExpRaw(userId, newCoinBalance, currentLevel, currentExp);
 

@@ -2,7 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { type ComicSummary, type Genre } from '../types/comicTypes';
-import { FiPlus, FiHome, FiLogOut } from 'react-icons/fi';
+import { FiPlus, FiHome, FiLogOut, FiMenu } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 
 import AdminSidebar from '../components/admin/AdminSidebar';
@@ -54,6 +54,7 @@ const AdminPage: React.FC = () => {
 	const navigate = useNavigate();
 
 	const [activeView, setActiveView] = useState<AdminView>('dashboard');
+	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 	const [comics, setComics] = useState<ComicSummary[]>([]);
 	const [allGenres, setAllGenres] = useState<Genre[]>([]);
 	const [selectedComic, setSelectedComic] = useState<ComicSummary | null>(null);
@@ -242,7 +243,7 @@ const AdminPage: React.FC = () => {
 
 		switch (activeView) {
 			case 'dashboard':
-				return <DashboardView />;
+				return <DashboardView onNavigate={setActiveView} />;
 			case 'users':
 				return <UserManagement />;
 			case 'avatars':
@@ -343,13 +344,15 @@ const AdminPage: React.FC = () => {
 	if (!currentUser || !isAdmin) return <div>Access Denied</div>;
 
 	return (
-		<div className="admin-dashboard-layout">
-			<div className="admin-sidebar-wrapper">
-				<AdminSidebar activeView={activeView} onNavigate={setActiveView} />
+		<div className={`admin-dashboard-layout ${mobileMenuOpen ? 'admin-menu-open' : ''}`} onKeyDown={(event) => { if (event.key === 'Escape') setMobileMenuOpen(false); }}>
+			{mobileMenuOpen && <button className="admin-mobile-backdrop" aria-label="Đóng menu quản trị" onClick={() => setMobileMenuOpen(false)} />}
+			<div className="admin-sidebar-wrapper" id="admin-navigation">
+				<AdminSidebar activeView={activeView} onNavigate={(view) => { setActiveView(view); setMobileMenuOpen(false); }} />
 			</div>
 
 			<div className="admin-main-wrapper">
 				<header className="admin-top-header">
+					<button className="admin-mobile-menu-toggle" aria-label="Menu quản trị" aria-controls="admin-navigation" aria-expanded={mobileMenuOpen} onClick={() => setMobileMenuOpen(!mobileMenuOpen)}><FiMenu /></button>
 					<div className="header-left">
 						<span className="header-breadcrumb">Hệ Thống Quản Trị / StoryVerse</span>
 						<span className="current-date">

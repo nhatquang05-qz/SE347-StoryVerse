@@ -1,10 +1,11 @@
+const { normalizeExperience, addExperience, addCoinExperience } = require('../utils/experience');
 const { getConnection } = require('../db/connection');
 const userModel = require('../models/userModel'); 
 const rewardModel = require('../models/rewardModel');
-const { dailyRewardsData, BASE_EXP_PER_PAGE, BASE_EXP_PER_COIN, EXP_RATE_REDUCTION_FACTOR, MIN_EXP_PER_COIN } = require('../utils/constants');
+const { dailyRewardsData, BASE_EXP_PER_PAGE, EXP_RATE_REDUCTION_FACTOR } = require('../utils/constants');
 
 const addExpService = async (userId, { amount, source, coinIncrease = 0 }) => {
-    if (typeof amount !== 'number' || amount < 0 || typeof coinIncrease !== 'number') {
+    if (!Number.isFinite(amount) || amount < 0 || !Number.isFinite(coinIncrease) || coinIncrease < 0 || !['reading', 'recharge'].includes(source)) {
         throw { status: 400, error: 'Dữ liệu không hợp lệ.' };
     }
 
@@ -12,47 +13,16 @@ const addExpService = async (userId, { amount, source, coinIncrease = 0 }) => {
         const user = await userModel.findUserById(userId, true);
         if (!user) throw { status: 404, error: 'User not found' };
 
-        let currentLevel = parseInt(user.level);
-        let currentExp = parseFloat(user.exp);
-        let currentCoinBalance = parseInt(user.coinBalance) + coinIncrease;
-        let initialLevel = currentLevel;
-
-        if (source === 'recharge' && amount > 0) {
-            let coinsToProcess = amount;
-            while (coinsToProcess > 0) {
-                const modifier = Math.pow(EXP_RATE_REDUCTION_FACTOR, currentLevel - 1);
-                const expPerCoinThisLevel = BASE_EXP_PER_COIN * modifier;
-                if (expPerCoinThisLevel < MIN_EXP_PER_COIN) {
-                    coinsToProcess = 0;
-                    break;
-                }
-                const expNeededForNextLevel = 100.0 - currentExp;
-                if (expNeededForNextLevel < 1e-9) {
-                     currentLevel += 1;
-                     currentExp = 0;
-                     continue;
-                }
-                const coinsNeededForNextLevel = expNeededForNextLevel / expPerCoinThisLevel;
-                if (coinsToProcess >= coinsNeededForNextLevel) {
-                    coinsToProcess -= coinsNeededForNextLevel;
-                    currentLevel += 1;
-                    currentExp = 0;
-                } else {
-                    currentExp += coinsToProcess * expPerCoinThisLevel;
-                    coinsToProcess = 0;
-                }
-            }
-        } else if (source === 'reading' && amount > 0) {
-             const modifier = Math.pow(EXP_RATE_REDUCTION_FACTOR, currentLevel - 1);
-             const actualExpGain = (BASE_EXP_PER_PAGE * amount) * modifier;
-             currentExp += actualExpGain;
-             while (currentExp >= 100) {
-                 currentLevel += 1;
-                 currentExp -= 100;
-             }
+        const initialLevel = Number(user.level) || 1;
+        let progress = normalizeExperience(user.level, user.exp);
+        const currentCoinBalance = Number(user.coinBalance) + coinIncrease;
+        if (source === 'recharge') {
+            progress = addCoinExperience(progress.level, progress.exp, amount);
+        } else {
+            const gain = BASE_EXP_PER_PAGE * amount * Math.pow(EXP_RATE_REDUCTION_FACTOR, progress.level - 1);
+            progress = addExperience(progress.level, progress.exp, gain);
         }
-
-        currentExp = Math.min(100, Math.max(0, currentExp));
+        const { level: currentLevel, exp: currentExp } = progress;
 
         await userModel.updateUserBalanceAndExpRaw(userId, currentCoinBalance, currentLevel, currentExp);
 

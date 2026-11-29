@@ -1,14 +1,13 @@
 const { getConnection } = require('../db/connection');
+const { addExperience } = require('../utils/experience');
 
 const GiftCode = {
-  findByCode: async (code) => {
-    const connection = await getConnection();
-    const [rows] = await connection.query('SELECT * FROM giftcodes WHERE code = ?', [code]); 
+  findByCode: async (code, connection = getConnection(), lock = false) => {
+    const [rows] = await connection.query(`SELECT * FROM giftcodes WHERE code = ? ${lock ? 'FOR UPDATE' : ''}`, [code]);
     return rows[0];
   },
 
-  checkUsage: async (userId, giftcodeId) => {
-    const connection = await getConnection();
+  checkUsage: async (userId, giftcodeId, connection = getConnection()) => {
     const [rows] = await connection.query('SELECT * FROM user_giftcode_usage WHERE userId = ? AND giftcodeId = ?', [userId, giftcodeId]);
     return rows[0];
   },
@@ -22,24 +21,13 @@ const GiftCode = {
   },
 
   updateUserRewards: async (userId, coin, exp, connection) => {
-    let query = 'UPDATE users SET ';
-    const params = [];
-    const updates = [];
-    
-    if (coin > 0) {
-      updates.push('coinBalance = coinBalance + ?');  
-      params.push(coin);
-    }
-    if (exp > 0) {
-      updates.push('exp = exp + ?');
-      params.push(exp);
-    }
-
-    if (updates.length === 0) return;
-
-    query += updates.join(', ') + ' WHERE id = ?';
-    params.push(userId);
-    await connection.query(query, params);
+    coin = Number(coin || 0);
+    if (!Number.isFinite(coin) || coin < 0) throw Object.assign(new Error('Xu thưởng không hợp lệ.'), { status: 400 });
+    const [[user]] = await connection.query('SELECT level, exp, coinBalance FROM users WHERE id = ? FOR UPDATE', [userId]);
+    if (!user) throw Object.assign(new Error('Không tìm thấy người dùng.'), { status: 404 });
+    const progress = addExperience(user.level, user.exp, exp || 0);
+    await connection.query('UPDATE users SET coinBalance = coinBalance + ?, level = ?, exp = ? WHERE id = ?', [coin, progress.level, progress.exp, userId]);
+    return { ...progress, coinBalance: Number(user.coinBalance) + coin, levelUpOccurred: progress.level > Number(user.level) };
   },
 
    

@@ -1,3 +1,4 @@
+const { normalizeExperience } = require('../utils/experience');
 const { getConnection } = require('../db/connection');
 
 const findUserByEmail = async (email) => {
@@ -8,6 +9,11 @@ const findUserByEmail = async (email) => {
 
 const findUserById = async (id, lock = false) => {
     const connection = getConnection();
+    // Repair legacy giftcode overflow atomically, preserving all earned levels.
+    await connection.execute(
+        'UPDATE users SET level = GREATEST(1, COALESCE(level, 1)) + FLOOR(GREATEST(0, COALESCE(exp, 0)) / 100), exp = MOD(GREATEST(0, COALESCE(exp, 0)), 100) WHERE id = ? AND (exp >= 100 OR exp < 0 OR exp IS NULL OR level < 1 OR level IS NULL)',
+        [id]
+    );
     const lockClause = lock ? 'FOR UPDATE' : '';
     const [rows] = await connection.execute(`SELECT * FROM users WHERE id = ? ${lockClause}`, [id]);
     return rows.length > 0 ? rows[0] : null;
@@ -172,6 +178,7 @@ const toggleWishlistRemove = async (userId, comicId) => {
 };
 
 const updateUserBalanceAndExpRaw = async (id, newCoinBalance, currentLevel, currentExp) => {
+    ({ level: currentLevel, exp: currentExp } = normalizeExperience(currentLevel, currentExp));
     const connection = getConnection();
     await connection.execute(
         'UPDATE users SET coinBalance = ?, level = ?, exp = ? WHERE id = ?',
@@ -180,6 +187,7 @@ const updateUserBalanceAndExpRaw = async (id, newCoinBalance, currentLevel, curr
 }
 
 const updateAdminUserRaw = async (id, coinBalance, level, exp) => {
+    ({ level, exp } = normalizeExperience(level, exp));
     const connection = getConnection();
     await connection.execute(
         'UPDATE users SET coinBalance = ?, level = ?, exp = ? WHERE id = ?',

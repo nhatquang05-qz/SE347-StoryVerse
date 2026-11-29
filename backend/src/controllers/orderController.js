@@ -37,6 +37,25 @@ const createOrder = async (req, res) => {
             }
         }
 
+        // Recheck physical-book prices at checkout: an admin may have stopped or
+        // updated a Flashsale since these items were added to the cart.
+        const checkoutConnection = require('../db/connection').getConnection();
+        for (const item of items) {
+            if (!Number.isSafeInteger(item.quantity) || item.quantity < 1) {
+                return res.status(400).json({ message: 'Số lượng mua không hợp lệ.' });
+            }
+            const [[comic]] = await checkoutConnection.execute('SELECT price, isDigital FROM comics WHERE id = ?', [item.id]);
+            if (!comic) return res.status(409).json({ message: 'Truyện không còn tồn tại. Vui lòng tải lại giỏ hàng.' });
+            if (Number(comic.isDigital) === 0) {
+                const sale = await FlashSaleModel.getActiveFlashSaleForComic(item.id);
+                const remaining = sale ? Number(sale.quantityLimit) - Number(sale.soldQuantity) : 0;
+                const price = remaining > 0 ? Number(sale.salePrice) : Number(comic.price);
+                if (Number(item.price) !== price || (remaining > 0 && item.quantity > remaining)) {
+                    return res.status(409).json({ message: 'Giá hoặc hạn mức Flashsale đã thay đổi. Vui lòng tải lại giỏ hàng trước khi đặt mua.' });
+                }
+            }
+        }
+
         const orderId = await orderModel.createOrderRaw(
             userId, fullName, phone, address, totalAmount, paymentMethod, items
         );

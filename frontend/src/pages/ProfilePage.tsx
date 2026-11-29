@@ -38,6 +38,9 @@ const ProfilePage: React.FC = () => {
 		token,
 	} = useAuth();
 	const { showToast } = useToast();
+	const expProgress = Number.isFinite(currentUser?.exp)
+		? Math.max(0, Math.min(100, currentUser?.exp ?? 0))
+		: 0;
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const navigate = useNavigate();
 	const location = useLocation();
@@ -318,12 +321,12 @@ const ProfilePage: React.FC = () => {
 							>
 								<div
 									className="exp-progress-bar-fill"
-									style={{ width: `${currentUser.exp}%` }}
+									style={{ width: `${expProgress}%` }}
 								></div>
 							</div>
 							<div className="exp-text">
-								<span>{currentUser.exp.toFixed(2)}%</span>
-								<span>{(100 - currentUser.exp).toFixed(2)}% cần để lên cấp</span>
+								<span>{expProgress.toFixed(2)}%</span>
+								<span>{(100 - expProgress).toFixed(2)}% cần để lên cấp</span>
 							</div>
 							<React.Suspense fallback={<div>Đang tải...</div>}>
 								<LevelSystemSelector

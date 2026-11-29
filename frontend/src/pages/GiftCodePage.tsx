@@ -20,7 +20,7 @@ const GiftCodePage: React.FC = () => {
 			return;
 		}
 
-		if (!code.trim()) return;
+		if (isLoading || !code.trim()) return;
 
 		setIsLoading(true);
 		setStatus(null);
@@ -38,7 +38,9 @@ const GiftCodePage: React.FC = () => {
 			const data = await res.json();
 
 			if (res.ok && data.success) {
-				setStatus({ type: 'success', msg: data.message });
+				setStatus({ type: 'success', msg: data.levelUpOccurred
+					? `${data.message} Bạn đã lên cấp ${data.level}!`
+					: data.message });
 				setCode('');
 				if (fetchUser) await fetchUser();
 			} else {

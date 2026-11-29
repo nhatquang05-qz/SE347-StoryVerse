@@ -1,53 +1,36 @@
-const GiftCode = require('../models/giftcodeModel');
-const { getConnection } = require('../db/connection');
+﻿const GiftCode = require('../models/giftcodeModel');
+const mysql = require('mysql2/promise');
+const dbConfig = require('../config/dbConfig');
 
 const redeemGiftCode = async (req, res) => {
-
     const { code } = req.body;
     const userId = req.userId;
     if (!userId) return res.status(401).json({ success: false, message: 'Unauthorized' });
-
+    if (typeof code !== 'string' || !code.trim()) return res.status(400).json({ success: false, message: 'Vui lòng nhập mã quà tặng.' });
     let connection;
+    const reject = (message, status = 400) => { throw Object.assign(new Error(message), { status }); };
     try {
-        const giftCode = await GiftCode.findByCode(code);
-        if (!giftCode || !giftCode.isActive) return res.status(404).json({ success: false, message: 'Mã không tồn tại hoặc đã bị khóa.' });
-        
-        if (giftCode.expiryDate && new Date(giftCode.expiryDate) < new Date()) {
-             return res.status(400).json({ success: false, message: 'Mã quà tặng đã hết hạn.' });
-        }
-        if (giftCode.usageLimit > 0 && giftCode.usedCount >= giftCode.usageLimit) {
-             return res.status(400).json({ success: false, message: 'Mã quà tặng đã hết lượt sử dụng.' });
-        }
-
-        const isUsed = await GiftCode.checkUsage(userId, giftCode.id);
-        if (isUsed) return res.status(400).json({ success: false, message: 'Bạn đã sử dụng mã này rồi.' });
-
-        connection = await getConnection();
+        connection = await mysql.createConnection(dbConfig);
         await connection.beginTransaction();
-
-        try {
-            await GiftCode.recordUsage(userId, giftCode.id, connection);
-            await GiftCode.incrementUsedCount(giftCode.id, connection);
-            await GiftCode.updateUserRewards(userId, giftCode.coinReward, giftCode.expReward, connection);
-            
-            if (giftCode.voucherId) {
-                await GiftCode.addVoucherToUser(userId, giftCode.voucherId, connection);
-            }
-
-            await connection.commit();
-            res.status(200).json({ success: true, message: 'Đổi quà thành công!' });
-        } catch (err) {
-            await connection.rollback();
-            throw err;
-        }
+        const giftCode = await GiftCode.findByCode(code.trim(), connection, true);
+        if (!giftCode || !giftCode.isActive) reject('Mã không tồn tại hoặc đã bị khóa.', 404);
+        if (giftCode.expiryDate && new Date(giftCode.expiryDate) < new Date()) reject('Mã quà tặng đã hết hạn.');
+        if (giftCode.usageLimit > 0 && giftCode.usedCount >= giftCode.usageLimit) reject('Mã quà tặng đã hết lượt sử dụng.');
+        if (await GiftCode.checkUsage(userId, giftCode.id, connection)) reject('Bạn đã sử dụng mã này rồi.');
+        const progress = await GiftCode.updateUserRewards(userId, giftCode.coinReward, giftCode.expReward, connection);
+        await GiftCode.recordUsage(userId, giftCode.id, connection);
+        await GiftCode.incrementUsedCount(giftCode.id, connection);
+        if (giftCode.voucherId) await GiftCode.addVoucherToUser(userId, giftCode.voucherId, connection);
+        await connection.commit();
+        res.json({ success: true, message: 'Đổi quà thành công!', ...progress });
     } catch (error) {
-        console.error(error);
-        if (connection) try { await connection.rollback(); } catch(e){}
-        res.status(500).json({ success: false, message: 'Lỗi server.' });
+        if (connection) await connection.rollback();
+        if (!error.status) console.error(error);
+        res.status(error.status || 500).json({ success: false, message: error.status ? error.message : 'Lỗi server.' });
+    } finally {
+        if (connection) await connection.end();
     }
 };
-
-
 const getAllGiftCodes = async (req, res) => {
     try {
         const codes = await GiftCode.getAll();

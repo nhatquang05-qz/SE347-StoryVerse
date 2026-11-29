@@ -437,3 +437,122 @@
 		opacity: 1;
 	}
 }
+
+.fsmgmt-fieldset {
+	border: 0;
+	padding: 0;
+	min-width: 0;
+}
+.fsmgmt-note {
+	color: #64748b;
+	font-size: 13px;
+	line-height: 1.6;
+}
+.fsmgmt-count {
+	font-size: 13px;
+	color: #2563eb;
+	margin-left: 12px;
+}
+.fsmgmt-catalog {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+	gap: 12px;
+}
+.fsmgmt-comic {
+	display: flex;
+	gap: 12px;
+	align-items: center;
+	text-align: left;
+	padding: 12px;
+	border: 1px solid #e2e8f0;
+	border-radius: 8px;
+	background: white;
+	cursor: pointer;
+	color: #334155;
+}
+.fsmgmt-comic:hover {
+	border-color: #3182ce;
+	background: #eff6ff;
+}
+.fsmgmt-comic.selected {
+	background: #eff6ff;
+	border-color: #93c5fd;
+	opacity: 1;
+}
+.fsmgmt-comic img {
+	width: 48px;
+	height: 68px;
+	object-fit: cover;
+	border-radius: 4px;
+}
+.fsmgmt-comic strong,
+.fsmgmt-comic small,
+.fsmgmt-item-info small {
+	display: block;
+}
+.fsmgmt-comic small,
+.fsmgmt-item-info small {
+	font-size: 12px;
+	color: #64748b;
+	margin-top: 5px;
+	font-weight: normal;
+}
+.fsmgmt-pagination {
+	display: flex;
+	align-items: center;
+	justify-content: flex-end;
+	gap: 12px;
+	margin-top: 14px;
+}
+.fsmgmt-container button:disabled {
+	cursor: not-allowed;
+	opacity: 0.6;
+}
+.fsmgmt-container button:focus-visible {
+	outline: 3px solid #60a5fa;
+	outline-offset: 2px;
+}
+.fsmgmt-sale-actions {
+	padding: 0 20px 20px;
+	flex-wrap: wrap;
+}
+.fsmgmt-sale-actions button,
+.fsmgmt-pagination button,
+.fsmgmt-header > button:not(.fsmgmt-btn-create) {
+	border: 1px solid #cbd5e1;
+	background: white;
+	color: #334155;
+	padding: 7px 12px;
+	border-radius: 6px;
+	cursor: pointer;
+}
+.fsmgmt-item-input-group {
+	min-width: 90px;
+	font-size: 12px;
+	gap: 5px;
+}
+.fsmgmt-sale-details {
+	overflow-x: auto;
+}
+@media (max-width: 700px) {
+	.fsmgmt-container {
+		padding: 12px;
+	}
+	.fsmgmt-header {
+		gap: 12px;
+		flex-wrap: wrap;
+	}
+	.fsmgmt-form-panel {
+		padding: 14px;
+	}
+	.fsmgmt-form-row,
+	.fsmgmt-list-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.fsmgmt-item-row {
+		flex-wrap: wrap;
+	}
+	.fsmgmt-item-info {
+		flex-basis: 100%;
+	}
+}

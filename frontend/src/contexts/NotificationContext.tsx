@@ -5,9 +5,8 @@ import React, {
 	useEffect,
 	type ReactNode,
 	useCallback,
-	useRef,
 } from 'react';
-import { io, Socket } from 'socket.io-client';
+import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 
@@ -50,7 +49,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 	const [unreadCount, setUnreadCount] = useState(0);
 	const [loading, setLoading] = useState(false);
 
-	const socketRef = useRef<Socket | null>(null);
+	const userId = currentUser?.id;
 
 	const getToastType = (type: Notification['type']): 'success' | 'error' | 'info' | 'warning' => {
 		switch (type) {
@@ -78,7 +77,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 	);
 
 	const fetchNotifications = useCallback(async () => {
-		if (!currentUser || !token) return;
+		if (!userId || !token) return;
 		setLoading(true);
 		try {
 			const res = await fetch(`${API_URL}/notifications?limit=20`, {
@@ -94,7 +93,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 		} finally {
 			setLoading(false);
 		}
-	}, [currentUser, token]);
+	}, [userId, token]);
 
 	const markAsRead = async (id: number) => {
 		if (!token) return;
@@ -129,32 +128,30 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 	};
 
 	useEffect(() => {
-		if (currentUser) {
+		if (userId && token) {
 			fetchNotifications();
 
-			socketRef.current = io(SOCKET_URL, {
+			const socket = io(SOCKET_URL, {
+				autoConnect: false,
 				transports: ['websocket', 'polling'],
 				withCredentials: true,
 				reconnection: true,
 				reconnectionAttempts: 5,
 				reconnectionDelay: 1000,
 				query: {
-					userId: currentUser.id,
+					userId,
 				},
 			});
 
-			socketRef.current.on('connect', () => {
-				console.log('✅ Connected to Notification Socket:', socketRef.current?.id);
-				socketRef.current?.emit('join_user_room', currentUser.id);
+			socket.on('connect', () => {
+				socket.emit('join_user_room', userId);
 			});
 
-			socketRef.current.on('connect_error', (err) => {
+			socket.on('connect_error', (err) => {
 				console.error('❌ Socket Connection Error:', err.message);
 			});
 
-			socketRef.current.on('new_notification', (newNotif: Notification) => {
-				console.log('🔔 New Notification:', newNotif);
-
+			socket.on('new_notification', (newNotif: Notification) => {
 				setNotifications((prev) => [newNotif, ...prev]);
 				setUnreadCount((prev) => prev + 1);
 
@@ -166,14 +163,16 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 				showToast(plainMessage, toastType, 5000);
 			});
 
+			// StrictMode replays setup/cleanup synchronously in development. Wait
+			// one task before opening the transport so that replay can cancel it.
+			const connectTimer = window.setTimeout(() => socket.connect(), 0);
 			return () => {
-				if (socketRef.current) {
-					socketRef.current.disconnect();
-					console.log('🔌 Socket disconnected');
-				}
+				window.clearTimeout(connectTimer);
+				socket.removeAllListeners();
+				socket.disconnect();
 			};
 		}
-	}, [currentUser, token, fetchNotifications, showToast]);
+	}, [userId, token, fetchNotifications, showToast]);
 
 	return (
 		<NotificationContext.Provider

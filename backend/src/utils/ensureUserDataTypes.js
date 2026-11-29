@@ -1,3 +1,4 @@
+const { normalizeExperience } = require('./experience');
 const ensureUserDataTypes = (userData) => {
     if (!userData) return null;
     const safeData = { ...userData };
@@ -34,6 +35,7 @@ const ensureUserDataTypes = (userData) => {
         safeData.id = String(safeData.id);
     }
 
+    Object.assign(safeData, normalizeExperience(safeData.level, safeData.exp));
     return safeData;
 };
 

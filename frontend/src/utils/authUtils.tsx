@@ -197,7 +197,8 @@ export const ensureUserDataTypes = (userData: any): User => {
 	try {
 		safeData.exp =
 			typeof safeData.exp === 'string' ? parseFloat(safeData.exp) : safeData.exp || 0;
-		if (isNaN(safeData.exp)) safeData.exp = 0;
+		if (!Number.isFinite(safeData.exp)) safeData.exp = 0;
+		safeData.exp = Math.max(0, Math.min(100, safeData.exp));
 	} catch (e) {
 		safeData.exp = 0;
 	}
