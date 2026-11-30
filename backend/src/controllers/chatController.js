@@ -61,8 +61,8 @@ const toggleLikeMessage = async (req, res) => {
         try {
             const io = socket.getIO();
             io.emit('update_like', { 
-                messageId: parseInt(messageId), 
-                userId: userId, 
+                messageId: parseInt(messageId, 10), 
+                userId: String(userId), 
                 isLiked: result.isLiked 
             });
         } catch (socketError) {

@@ -2,7 +2,7 @@ import React from 'react';
 import '../../../assets/styles/ChatMessage.css';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getEquivalentLevelTitle, getTextColorForBackground } from '../../../utils/authUtils';
-import { FiHeart, FiMessageSquare, FiFlag } from 'react-icons/fi';
+import { Heart, Reply, Flag, CornerUpLeft } from 'lucide-react';
 import top1Icon from '../../../assets/images/top1.avif';
 import top2Icon from '../../../assets/images/top2.avif';
 import top3Icon from '../../../assets/images/top3.avif';
@@ -47,10 +47,13 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 	const levelColor = msg.userLevel ? getLevelColor(msg.userLevel) : '#6c757d';
 	const levelTextColor = getTextColorForBackground(levelColor);
 
-	const likeCount = msg.likes?.length || 0;
-	const isLikedByCurrentUser = currentUserId ? msg.likes?.includes(currentUserId) : false;
+	const normalizedLikes = Array.from(new Set((msg.likes || []).map((id) => String(id))));
+	const likeCount = normalizedLikes.length;
+	const isLikedByCurrentUser = currentUserId
+		? normalizedLikes.includes(String(currentUserId))
+		: false;
 
-	const isOwnMessage = currentUserId === msg.userId;
+	const isOwnMessage = currentUserId ? String(currentUserId) === String(msg.userId) : false;
 
 	const displayLevelTitle = getEquivalentLevelTitle(
 		msg.userLevel,
@@ -63,7 +66,9 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 	};
 
 	return (
-		<div className={`chat-message-item ${msg.replyTo ? 'reply-message-item' : ''}`}>
+		<div
+			className={`chat-message-item ${msg.replyTo ? 'reply-message-item' : ''} ${isOwnMessage ? 'is-own-message' : ''}`}
+		>
 			<div
 				className="chat-avatar"
 				onClick={() => onUserClick(msg.userId)}
@@ -105,7 +110,10 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 
 				{msg.replyTo && msg.replyToAuthor && (
 					<div className="reply-info">
-						Trả lời <span className="reply-to-author">@{msg.replyToAuthor}</span>
+						<CornerUpLeft size={12} className="reply-info-icon" />
+						<span>
+							Trả lời <span className="reply-to-author">@{msg.replyToAuthor}</span>
+						</span>
 					</div>
 				)}
 				{msg.message && <div className="message-text">{msg.message}</div>}
@@ -122,31 +130,35 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 
 				<div className="message-actions">
 					<button
+						type="button"
 						className={`action-button like-button ${isLikedByCurrentUser ? 'liked' : ''}`}
 						onClick={() => onLike(msg.id)}
 						disabled={!currentUserId}
+						title={isLikedByCurrentUser ? 'Bỏ thích' : 'Thích'}
 					>
-						<FiHeart fill={isLikedByCurrentUser ? 'currentColor' : 'none'} />
+						<Heart size={14} fill={isLikedByCurrentUser ? 'currentColor' : 'none'} />
 						{likeCount > 0 && <span className="like-count">{likeCount}</span>}
 					</button>
 					<button
+						type="button"
 						className="action-button reply-button"
 						onClick={() => onReply(msg.id, msg.userName)}
 						disabled={!currentUserId}
+						title="Trả lời"
 					>
-						<FiMessageSquare />
+						<Reply size={14} />
+						<span>Trả lời</span>
 					</button>
 
-					{}
 					{onReport && !isOwnMessage && (
 						<button
+							type="button"
 							className="action-button report-button"
 							onClick={() => onReport(msg.id)}
 							disabled={!currentUserId}
 							title="Báo cáo vi phạm"
-							style={{ marginLeft: '8px' }}
 						>
-							<FiFlag />
+							<Flag size={13} />
 						</button>
 					)}
 				</div>

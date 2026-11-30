@@ -3,7 +3,18 @@ import '../../../assets/styles/ChatLog.css';
 import ChatMessage, { type ChatMessageData } from './ChatMessage';
 import { useAuth } from '../../../contexts/AuthContext';
 import { useToast } from '../../../contexts/ToastContext';
-import { FiSend, FiImage, FiSmile, FiX, FiClock } from 'react-icons/fi';
+import {
+	SendHorizontal,
+	ImagePlus,
+	Smile,
+	X,
+	Clock,
+	MessagesSquare,
+	MessageCircle,
+	Loader2,
+	CornerUpLeft,
+	Lock,
+} from 'lucide-react';
 import ProfanityWarningPopup from '../../popups/ProfanityWarningPopup';
 import { isProfane } from '../../../utils/profanityList';
 import StickerPicker from './StickerPicker';
@@ -90,17 +101,18 @@ const ChatLog: React.FC = () => {
 
 		socketRef.current.on(
 			'update_like',
-			(data: { messageId: number; userId: string; isLiked: boolean }) => {
+			(data: { messageId: number; userId: string | number; isLiked: boolean }) => {
+				const targetUserId = String(data.userId);
 				setMessages((prevMessages) =>
 					prevMessages.map((msg) => {
 						if (msg.id === data.messageId) {
-							const currentLikes = msg.likes || [];
-							let newLikes = [...currentLikes];
+							const currentLikes = (msg.likes || []).map((id) => String(id));
+							let newLikes = Array.from(new Set(currentLikes));
 
 							if (data.isLiked) {
-								if (!newLikes.includes(data.userId)) newLikes.push(data.userId);
+								if (!newLikes.includes(targetUserId)) newLikes.push(targetUserId);
 							} else {
-								newLikes = newLikes.filter((id) => id !== data.userId);
+								newLikes = newLikes.filter((id) => id !== targetUserId);
 							}
 							return { ...msg, likes: newLikes };
 						}
@@ -209,7 +221,7 @@ const ChatLog: React.FC = () => {
 		if (event.target.files && event.target.files[0]) {
 			const file = event.target.files[0];
 			if (file.size > 5 * 1024 * 1024) {
-				alert('Kích thước ảnh quá lớn (tối đa 5MB).');
+				showToast('Kích thước ảnh quá lớn (tối đa 5MB).', 'warning');
 				if (fileInputRef.current) fileInputRef.current.value = '';
 				return;
 			}
@@ -383,15 +395,18 @@ const ChatLog: React.FC = () => {
 	const handleLikeMessage = useCallback(
 		async (messageId: number) => {
 			if (!currentUser) return;
+			const currentUserIdStr = String(currentUser.id);
 
 			setMessages((prevMessages) =>
 				prevMessages.map((msg) => {
 					if (msg.id === messageId) {
-						const currentLikes = msg.likes || [];
-						const isLiked = currentLikes.includes(currentUser.id);
+						const currentLikes = Array.from(
+							new Set((msg.likes || []).map((id) => String(id))),
+						);
+						const isLiked = currentLikes.includes(currentUserIdStr);
 						const newLikes = isLiked
-							? currentLikes.filter((id) => id !== currentUser.id)
-							: [...currentLikes, currentUser.id];
+							? currentLikes.filter((id) => id !== currentUserIdStr)
+							: [...currentLikes, currentUserIdStr];
 						return { ...msg, likes: newLikes };
 					}
 					return msg;
@@ -489,18 +504,34 @@ const ChatLog: React.FC = () => {
 
 	return (
 		<div key={renderKey} className="chat-room-container">
-			<div className="chat-room-header">Vạn hữu đàm đạo</div>
+			<div className="chat-room-header">
+				<div className="chat-header-title-group">
+					<span className="chat-header-icon" aria-hidden="true">
+						<MessagesSquare size={18} />
+					</span>
+					<div className="chat-header-text">
+						<h3 className="chat-header-title">Vạn Hữu Đàm Đạo</h3>
+						<span className="chat-header-subtitle">Phòng trò chuyện cộng đồng</span>
+					</div>
+				</div>
+				<div className="chat-header-status">
+					<span className="chat-live-dot" aria-hidden="true" />
+					<span>Trực tuyến</span>
+				</div>
+			</div>
 
 			<div className="chat-messages-list" ref={chatMessagesListRef}>
 				{isLoading && (
-					<p style={{ textAlign: 'center', color: 'var(--clr-text-secondary)' }}>
-						Đang tải tin nhắn...
-					</p>
+					<div className="chat-state-box">
+						<Loader2 size={22} className="chat-spin-icon" />
+						<p>Đang tải tin nhắn...</p>
+					</div>
 				)}
 				{!isLoading && messages.length === 0 && (
-					<p style={{ textAlign: 'center', color: 'var(--clr-text-secondary)' }}>
-						Chưa có tin nhắn nào.
-					</p>
+					<div className="chat-state-box">
+						<MessageCircle size={28} className="chat-empty-icon" />
+						<p>Chưa có tin nhắn nào. Hãy mở lời giao lưu cùng đạo hữu!</p>
+					</div>
 				)}
 				{messages.map((msg: ChatMessageData) => {
 					const rank = getRank(msg.userId);
@@ -520,10 +551,13 @@ const ChatLog: React.FC = () => {
 			</div>
 
 			{currentUser ? (
-				<>
+				<div className="chat-composer-wrapper">
 					{isCurrentlyBanned && (
 						<div className="chat-ban-indicator">
-							<FiClock /> Bạn đang bị cấm chat. Thời gian còn lại: {remainingBanTime}
+							<Clock size={15} />
+							<span>
+								Bạn đang bị cấm chat. Thời gian còn lại: {remainingBanTime}
+							</span>
 						</div>
 					)}
 					<form className="chat-input-form" onSubmit={handleFormSubmit}>
@@ -535,36 +569,43 @@ const ChatLog: React.FC = () => {
 								/>
 							</div>
 						)}
-						<div className="input-previews">
-							{replyingTo && (
-								<div className="replying-to-indicator">
-									Trả lời @{replyingTo.author}
-									<button
-										type="button"
-										onClick={cancelReply}
-										className="cancel-reply-btn"
-									>
-										<FiX />
-									</button>
-								</div>
-							)}
-							{imagePreviewUrl && (
-								<div className="image-preview-container">
-									<img
-										src={imagePreviewUrl}
-										alt="Xem trước"
-										className="image-preview"
-									/>
-									<button
-										type="button"
-										onClick={cancelImageSelection}
-										className="cancel-image-btn"
-									>
-										<FiX />
-									</button>
-								</div>
-							)}
-						</div>
+						{(replyingTo || imagePreviewUrl) && (
+							<div className="input-previews">
+								{replyingTo && (
+									<div className="replying-to-indicator">
+										<CornerUpLeft size={13} className="replying-to-icon" />
+										<span>
+											Trả lời <strong>@{replyingTo.author}</strong>
+										</span>
+										<button
+											type="button"
+											onClick={cancelReply}
+											className="cancel-reply-btn"
+											title="Hủy trả lời"
+										>
+											<X size={14} />
+										</button>
+									</div>
+								)}
+								{imagePreviewUrl && (
+									<div className="image-preview-container">
+										<img
+											src={imagePreviewUrl}
+											alt="Xem trước"
+											className="image-preview"
+										/>
+										<button
+											type="button"
+											onClick={cancelImageSelection}
+											className="cancel-image-btn"
+											title="Xóa ảnh"
+										>
+											<X size={12} />
+										</button>
+									</div>
+								)}
+							</div>
+						)}
 						<input
 							type="file"
 							ref={fileInputRef}
@@ -572,57 +613,71 @@ const ChatLog: React.FC = () => {
 							accept="image/png, image/jpeg, image/gif"
 							style={{ display: 'none' }}
 						/>
-						<button
-							type="button"
-							className="image-upload-btn sticker-picker-btn"
-							onClick={toggleStickerPicker}
-							title="Chọn sticker"
-							disabled={!!selectedImage || isCurrentlyBanned || isSending}
+						<div
+							className={`chat-input-bar ${isCurrentlyBanned ? 'is-banned' : ''}`}
 						>
-							<FiSmile />
-						</button>
-						<button
-							type="button"
-							className="image-upload-btn"
-							onClick={handleImageButtonClick}
-							title="Đính kèm ảnh"
-							disabled={!!selectedImage || isCurrentlyBanned || isSending}
-						>
-							<FiImage />
-						</button>
+							<div className="chat-input-tools">
+								<button
+									type="button"
+									className={`image-upload-btn sticker-picker-btn ${showStickerPicker ? 'is-active' : ''}`}
+									onClick={toggleStickerPicker}
+									title="Chọn sticker"
+									disabled={!!selectedImage || isCurrentlyBanned || isSending}
+								>
+									<Smile size={19} />
+								</button>
+								<button
+									type="button"
+									className="image-upload-btn"
+									onClick={handleImageButtonClick}
+									title="Đính kèm ảnh"
+									disabled={!!selectedImage || isCurrentlyBanned || isSending}
+								>
+									<ImagePlus size={19} />
+								</button>
+							</div>
 
-						<input
-							ref={messageInputRef}
-							type="text"
-							placeholder={
-								isCurrentlyBanned
-									? 'Bạn đang bị cấm chat...'
-									: replyingTo
-										? `Trả lời ${replyingTo.author}...`
-										: selectedImage
-											? 'Thêm chú thích...'
-											: 'Nhập tin nhắn...'
-							}
-							value={newMessage}
-							onChange={(e) => setNewMessage(e.target.value)}
-							disabled={isCurrentlyBanned || isSending}
-							className={isCurrentlyBanned ? 'input-banned' : ''}
-						/>
-						<button
-							type="submit"
-							className="send-btn"
-							disabled={
-								(!newMessage.trim() && !selectedImage && !showStickerPicker) ||
-								isCurrentlyBanned ||
-								isSending
-							}
-						>
-							{isSending ? <FiClock className="animate-spin" /> : <FiSend />}
-						</button>
+							<input
+								ref={messageInputRef}
+								type="text"
+								placeholder={
+									isCurrentlyBanned
+										? 'Bạn đang bị cấm chat...'
+										: replyingTo
+											? `Trả lời @${replyingTo.author}...`
+											: selectedImage
+												? 'Thêm chú thích cho ảnh...'
+												: 'Nhập tin nhắn để đàm đạo...'
+								}
+								value={newMessage}
+								onChange={(e) => setNewMessage(e.target.value)}
+								disabled={isCurrentlyBanned || isSending}
+								className={isCurrentlyBanned ? 'input-banned' : ''}
+							/>
+							<button
+								type="submit"
+								className="send-btn"
+								title="Gửi tin nhắn"
+								disabled={
+									(!newMessage.trim() && !selectedImage && !showStickerPicker) ||
+									isCurrentlyBanned ||
+									isSending
+								}
+							>
+								{isSending ? (
+									<Loader2 size={17} className="chat-spin-icon" />
+								) : (
+									<SendHorizontal size={17} />
+								)}
+							</button>
+						</div>
 					</form>
-				</>
+				</div>
 			) : (
-				<div className="chat-login-prompt">Bạn phải đăng nhập để nói chuyện.</div>
+				<div className="chat-login-prompt">
+					<Lock size={15} />
+					<span>Bạn cần đăng nhập để tham gia đàm đạo cùng mọi người.</span>
+				</div>
 			)}
 
 			{}

@@ -38,7 +38,7 @@
 .chat-column .chat-room-container {
 	max-width: 100%;
 	margin: 0;
-	height: 31.25rem;
+	height: 34rem;
 }
 
 @media (max-width: 64rem) {
@@ -61,7 +61,7 @@
 		min-width: 100%;
 	}
 	.chat-column .chat-room-container {
-		height: 25rem;
+		height: 28rem;
 	}
 }
 
