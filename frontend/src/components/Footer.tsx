@@ -7,6 +7,8 @@ import '../assets/styles/Footer.css';
 import logoLightMode from '../assets/images/logo_dark.avif';
 import logoDarkMode from '../assets/images/logo.avif';
 
+const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+
 const Footer: React.FC = () => {
 	const [email, setEmail] = useState('');
 	const [loading, setLoading] = useState(false);
@@ -27,7 +29,7 @@ const Footer: React.FC = () => {
 
 		setLoading(true);
 		try {
-			const res = await axios.post('http://localhost:3000/api/newsletter/subscribe', {
+			const res = await axios.post(`${API_URL}/newsletter/subscribe`, {
 				email,
 			});
 			showToast(res.data.message || 'Đăng ký nhận tin thành công!', 'success');

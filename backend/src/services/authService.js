@@ -18,6 +18,10 @@ const {
   FRONTEND_URL
 } = require('../config/appConfig'); 
 const ensureUserDataTypes = require('../utils/ensureUserDataTypes');
+const {
+  buildPasswordResetEmail,
+  buildPasswordChangedEmail,
+} = require('../utils/emailTemplates');
 
 const client = new OAuth2Client(GOOGLE_CLIENT_ID); 
 const emailTransporter = nodemailer.createTransport({
@@ -164,11 +168,17 @@ const forgotPasswordService = async ({ email }) => {
     await userModel.updateResetToken(user.id, token, expires);
 
     const resetUrl = `${FRONTEND_URL}/reset-password/${token}`;
+    const resetEmail = buildPasswordResetEmail({
+      resetUrl,
+      email: user.email,
+      expiresMinutes: 60,
+    });
     const mailOptions = {
       from: `"StoryVerse" <${EMAIL_USER}>`,
       to: user.email,
-      subject: 'Yêu cầu đặt lại mật khẩu StoryVerse',
-      text: `Nhấp vào link sau để đặt lại mật khẩu:\n\n${resetUrl}\n\n`
+      subject: resetEmail.subject,
+      text: resetEmail.text,
+      html: resetEmail.html,
     };
 
     await emailTransporter.sendMail(mailOptions);
@@ -192,11 +202,16 @@ const resetPasswordService = async ({ token, password }) => {
 
   await userModel.resetPasswordRaw(user.id, hashedPassword);
 
+  const changedEmail = buildPasswordChangedEmail({
+    email: user.email,
+    loginUrl: `${FRONTEND_URL}/login`,
+  });
   const mailOptions = {
     from: `"StoryVerse" <${EMAIL_USER}>`,
     to: user.email,
-    subject: 'Mật khẩu của bạn đã được thay đổi',
-    text: `Mật khẩu tài khoản ${user.email} vừa được thay đổi.\n`
+    subject: changedEmail.subject,
+    text: changedEmail.text,
+    html: changedEmail.html,
   };
 
   await emailTransporter.sendMail(mailOptions);

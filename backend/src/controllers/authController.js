@@ -1,7 +1,8 @@
 const authService = require('../services/authService');
 const userModel = require('../models/userModel');
-const christmasService = require('../services/christmasService'); 
+const christmasService = require('../services/christmasService');
 const nodemailer = require('nodemailer');
+const { buildOtpEmail } = require('../utils/emailTemplates');
 
 const transporter = nodemailer.createTransport({
   service: 'gmail',
@@ -34,47 +35,19 @@ const sendOtp = async (req, res) => {
       expires: Date.now() + 5 * 60 * 1000
     });
 
+    const otpEmail = buildOtpEmail({
+      otpCode,
+      purpose: 'register',
+      email,
+      expiresMinutes: 5,
+    });
+
     const mailOptions = {
-      from: '"StoryVerse Support" <no-reply@storyverse.com>',
+      from: `"StoryVerse Support" <${process.env.MAIL_USER || 'no-reply@storyverse.com'}>`,
       to: email,
-      subject: 'Mã xác thực đăng ký tài khoản - StoryVerse',
-      html: `
-        <div style="font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f4f4f4; padding: 40px 0; margin: 0;">
-          <div style="max-width: 600px; margin: 0 auto; background-color: #ffffff; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 20px rgba(0,0,0,0.1);">
-            
-            <div style="background-color: #0f172a; padding: 30px 20px; text-align: center; border-bottom: 3px solid #3b82f6;">
-              <img src="https://res.cloudinary.com/dyefom7du/image/upload/v1764951838/ld6yhb7jry6tcptfxmw5.png" alt="StoryVerse Logo" style="max-width: 220px; height: auto; display: block; margin: 0 auto;">
-            </div>
-
-            <div style="padding: 40px 30px; text-align: center; color: #333333;">
-              <h2 style="margin-top: 0; color: #1e293b; font-size: 24px; font-weight: 700;">Xác thực tài khoản</h2>
-              <p style="font-size: 16px; line-height: 1.6; color: #64748b; margin-bottom: 25px;">
-                Xin chào! Cảm ơn bạn đã tham gia vào vũ trụ <strong>StoryVerse</strong>. <br>
-                Vui lòng nhập mã OTP bên dưới để hoàn tất quá trình đăng ký:
-              </p>
-              
-              <div style="margin: 30px 0;">
-                <span style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #3b82f6; background-color: #eff6ff; padding: 15px 40px; border-radius: 8px; border: 2px dashed #93c5fd; display: inline-block;">${otpCode}</span>
-              </div>
-
-              <div style="background-color: #fff1f2; border-left: 4px solid #f43f5e; padding: 15px; text-align: left; margin-top: 30px; border-radius: 4px;">
-                <p style="margin: 0; font-size: 14px; color: #be123c;">
-                  <strong>Lưu ý:</strong> Mã xác thực này sẽ hết hạn sau <strong>5 phút</strong>. Tuyệt đối không chia sẻ mã này cho bất kỳ ai.
-                </p>
-              </div>
-            </div>
-
-            <div style="background-color: #f8fafc; padding: 20px; text-align: center; border-top: 1px solid #e2e8f0;">
-              <p style="font-size: 13px; color: #94a3b8; margin: 0;">
-                Nếu bạn không yêu cầu mã này, vui lòng bỏ qua email này.
-              </p>
-              <p style="font-size: 12px; color: #cbd5e1; margin-top: 10px;">
-                &copy; ${new Date().getFullYear()} StoryVerse. All rights reserved.
-              </p>
-            </div>
-          </div>
-        </div>
-      `
+      subject: otpEmail.subject,
+      text: otpEmail.text,
+      html: otpEmail.html,
     };
 
     await transporter.sendMail(mailOptions);
@@ -246,11 +219,18 @@ const sendOtpLoggedIn = async (req, res) => {
         if (!user) return res.status(404).json({ error: 'User not found' });        
         const otp = Math.floor(100000 + Math.random() * 900000).toString();               
         await authService.saveOtpService(userId, otp);        
+        const otpEmail = buildOtpEmail({
+            otpCode: otp,
+            purpose: 'change-password',
+            email: user.email,
+            expiresMinutes: 5,
+        });
         const mailOptions = {
-            from: 'StoryVerse Support',
+            from: `"StoryVerse Support" <${process.env.MAIL_USER || 'no-reply@storyverse.com'}>`,
             to: user.email,
-            subject: 'Mã xác thực đổi mật khẩu - StoryVerse',
-            text: `Mã OTP của bạn là: ${otp}. Mã này sẽ hết hạn sau 5 phút.`
+            subject: otpEmail.subject,
+            text: otpEmail.text,
+            html: otpEmail.html,
         };
 
         await transporter.sendMail(mailOptions);

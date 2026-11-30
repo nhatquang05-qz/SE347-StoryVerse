@@ -27,22 +27,61 @@ const xssOptions = {
 };
 const myXss = new xss.FilterXSS(xssOptions);
 
-const cleanData = (data) => {
+const emailHtmlXss = new xss.FilterXSS({
+    whiteList: {
+        a: ['href', 'title', 'target', 'class', 'style'],
+        b: ['style'],
+        blockquote: ['style'],
+        br: [],
+        div: ['class', 'style', 'align'],
+        em: ['style'],
+        h1: ['style'],
+        h2: ['style'],
+        h3: ['style'],
+        h4: ['style'],
+        hr: ['style'],
+        i: ['style'],
+        img: ['src', 'alt', 'title', 'width', 'height', 'style'],
+        li: ['style'],
+        ol: ['style'],
+        p: ['class', 'style', 'align'],
+        s: ['style'],
+        span: ['class', 'style'],
+        strong: ['style'],
+        table: ['width', 'cellpadding', 'cellspacing', 'border', 'style'],
+        tbody: [],
+        td: ['align', 'valign', 'width', 'style', 'colspan', 'rowspan'],
+        th: ['align', 'valign', 'width', 'style', 'colspan', 'rowspan'],
+        thead: [],
+        tr: ['style'],
+        u: ['style'],
+        ul: ['style'],
+    },
+    css: false,
+    stripIgnoreTag: true,
+    stripIgnoreTagBody: ['script', 'style'],
+});
+
+const cleanData = (data, allowEmailHtmlField = false) => {
     if (!data) return;
     if (typeof data === 'object') {
         for (const key in data) {
             const value = data[key];
             if (typeof value === 'string') {
-                data[key] = myXss.process(value);
+                data[key] =
+                    allowEmailHtmlField && key === 'content'
+                        ? emailHtmlXss.process(value)
+                        : myXss.process(value);
             } else if (typeof value === 'object') {
-                cleanData(value);
+                cleanData(value, false);
             }
         }
     }
 };
 
 app.use((req, res, next) => {
-    if (req.body) cleanData(req.body);
+    const isNewsletterBroadcast = req.method === 'POST' && req.path === '/api/newsletter/broadcast';
+    if (req.body) cleanData(req.body, isNewsletterBroadcast);
     if (req.query) cleanData(req.query);
     if (req.params) cleanData(req.params);
     next();
