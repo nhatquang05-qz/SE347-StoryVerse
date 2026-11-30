@@ -81,8 +81,34 @@ const getCart = async (req, res) => {
 const addToCart = async (req, res) => {
     try {
         const userId = req.userId;
-        const { comicId, quantity } = req.body;        
-        if (!comicId || !quantity) return res.status(400).json({ message: 'Thiếu thông tin' });
+        const comicId = Number(req.body.comicId);
+        const quantity = Number(req.body.quantity);
+        if (!Number.isInteger(comicId) || comicId <= 0 || !Number.isInteger(quantity) || quantity <= 0) {
+            return res.status(400).json({ message: 'Thông tin sản phẩm hoặc số lượng không hợp lệ.' });
+        }
+
+        const comic = await cartModel.getComicStockRaw(comicId);
+        if (!comic) {
+            return res.status(404).json({ message: 'Sản phẩm không tồn tại.' });
+        }
+        if (Number(comic.isDigital) === 1) {
+            return res.status(400).json({ message: 'Truyện Online không thể thêm vào giỏ hàng.' });
+        }
+
+        const stock = Number(comic.stockQuantity || 0);
+        if (stock <= 0) {
+            return res.status(409).json({ message: `Truyện "${comic.title}" hiện đã hết hàng.` });
+        }
+
+        const currentInCart = await cartModel.getCartItemQuantityRaw(userId, comicId);
+        if (currentInCart + quantity > stock) {
+            return res.status(409).json({
+                message:
+                    currentInCart > 0
+                        ? `Kho chỉ còn ${stock} cuốn "${comic.title}" (giỏ hàng đã có ${currentInCart} cuốn).`
+                        : `Kho chỉ còn ${stock} cuốn "${comic.title}".`,
+            });
+        }
 
         await cartModel.addToCartRaw(userId, comicId, quantity);        
         
@@ -99,11 +125,26 @@ const addToCart = async (req, res) => {
 const updateQuantity = async (req, res) => {
     try {
         const userId = req.userId;
-        const { comicId, quantity } = req.body;
+        const comicId = Number(req.body.comicId);
+        const quantity = Number(req.body.quantity);
 
         if (quantity <= 0) {
             await cartModel.removeFromCartRaw(userId, comicId);
         } else {
+            const comic = await cartModel.getComicStockRaw(comicId);
+            if (!comic) {
+                return res.status(404).json({ message: 'Sản phẩm không tồn tại.' });
+            }
+            if (Number(comic.isDigital) === 0) {
+                const stock = Number(comic.stockQuantity || 0);
+                if (stock <= 0) {
+                    return res.status(409).json({ message: `Truyện "${comic.title}" hiện đã hết hàng.` });
+                }
+                if (quantity > stock) {
+                    return res.status(409).json({ message: `Kho chỉ còn ${stock} cuốn "${comic.title}".` });
+                }
+            }
+
             await cartModel.updateQuantityRaw(userId, comicId, quantity);
         }
 

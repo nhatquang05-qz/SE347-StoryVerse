@@ -18,6 +18,10 @@ import {
 	FiArrowRight,
 	FiBookOpen,
 	FiAlertCircle,
+	FiTrendingUp,
+	FiShoppingBag,
+	FiUsers,
+	FiLayers,
 } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import type { AdminView } from '../../pages/AdminPage';
@@ -57,7 +61,14 @@ interface Transaction {
 
 interface DashboardData {
 	stats: { revenue: number; users: number; orders: number; comics: number };
-	operations?: { pending: number; shipping: number };
+	operations?: { pending: number; shipping: number; paymentFailed?: number };
+	inventory?: {
+		physicalTitles: number;
+		totalUnits: number;
+		totalInventoryValue: number;
+		outOfStockCount: number;
+		lowStockCount: number;
+	};
 	charts: { revenue: Point[]; users: Point[]; orders: Point[] };
 	transactions: Transaction[];
 	topComics: {
@@ -109,77 +120,96 @@ function statusInfo(status: string) {
 	return { label: status || 'Chưa xác định', style: 'neutral' };
 }
 
-const lineOptions: ChartOptions<'line'> = {
-	responsive: true,
-	maintainAspectRatio: false,
-	plugins: {
-		legend: { display: false },
-		tooltip: {
-			backgroundColor: '#16241f',
-			titleColor: '#f3f7f5',
-			bodyColor: '#d7e4de',
-			padding: 10,
-			cornerRadius: 8,
-			callbacks: { label: (context) => currency(Number(context.parsed.y)) },
-		},
-	},
-	interaction: { intersect: false, mode: 'index' },
-	scales: {
-		x: {
-			grid: { display: false },
-			border: { display: false },
-			ticks: { color: '#74857e', maxTicksLimit: 7, maxRotation: 0, font: { size: 11 } },
-		},
-		y: {
-			beginAtZero: true,
-			border: { display: false },
-			grid: { color: '#e9efec' },
-			ticks: {
-				color: '#74857e',
-				maxTicksLimit: 5,
-				font: { size: 11 },
-				callback: (value) => compact(Number(value)),
-			},
-		},
-	},
-};
-
-const barOptions: ChartOptions<'bar'> = {
-	responsive: true,
-	maintainAspectRatio: false,
-	plugins: {
-		legend: { display: false },
-		tooltip: {
-			backgroundColor: '#16241f',
-			titleColor: '#f3f7f5',
-			bodyColor: '#d7e4de',
-			padding: 10,
-			cornerRadius: 8,
-		},
-	},
-	scales: {
-		x: {
-			grid: { display: false },
-			border: { display: false },
-			ticks: { maxTicksLimit: 6, maxRotation: 0, color: '#74857e', font: { size: 11 } },
-		},
-		y: {
-			beginAtZero: true,
-			border: { display: false },
-			ticks: { precision: 0, maxTicksLimit: 4, color: '#74857e', font: { size: 11 } },
-			grid: { color: '#e9efec' },
-		},
-	},
-};
-
 function chartLabel(value: string) {
 	if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return `${value.slice(8)}/${value.slice(5, 7)}`;
 	if (/^\d{4}-\d{2}$/.test(value)) return `Thg ${Number(value.slice(5))}`;
 	return value;
 }
 
-export default function DashboardView({ onNavigate }: { onNavigate: (view: AdminView) => void }) {
+export default function DashboardView({
+	onNavigate,
+	adminTheme = 'light',
+}: {
+	onNavigate: (view: AdminView) => void;
+	adminTheme?: 'light' | 'dark';
+}) {
 	const { token } = useAuth();
+	const isDark = adminTheme === 'dark';
+
+	const accentColor = isDark ? '#747bff' : '#646cff';
+	const accentArea = isDark ? 'rgba(116, 123, 255, 0.16)' : 'rgba(100, 108, 255, 0.12)';
+	const barSoftColor = isDark ? 'rgba(116, 123, 255, 0.5)' : 'rgba(100, 108, 255, 0.45)';
+	const tickColor = isDark ? '#94a3b8' : '#64748b';
+	const gridColor = isDark ? 'rgba(148, 163, 184, 0.12)' : 'rgba(15, 23, 42, 0.06)';
+	const tooltipBg = isDark ? '#0b1120' : '#131c27';
+
+	const themedLineOptions: ChartOptions<'line'> = {
+		responsive: true,
+		maintainAspectRatio: false,
+		plugins: {
+			legend: { display: false },
+			tooltip: {
+				backgroundColor: tooltipBg,
+				titleColor: '#f8fafc',
+				bodyColor: '#cbd5e1',
+				borderColor: 'rgba(116, 123, 255, 0.35)',
+				borderWidth: 1,
+				padding: 10,
+				cornerRadius: 8,
+				callbacks: { label: (context) => ` ${currency(Number(context.parsed.y))}` },
+			},
+		},
+		interaction: { intersect: false, mode: 'index' },
+		scales: {
+			x: {
+				grid: { display: false },
+				border: { display: false },
+				ticks: { color: tickColor, maxTicksLimit: 7, maxRotation: 0, font: { size: 11 } },
+			},
+			y: {
+				beginAtZero: true,
+				border: { display: false },
+				grid: { color: gridColor },
+				ticks: {
+					color: tickColor,
+					maxTicksLimit: 5,
+					font: { size: 11 },
+					callback: (value) => compact(Number(value)),
+				},
+			},
+		},
+	};
+
+	const themedBarOptions: ChartOptions<'bar'> = {
+		responsive: true,
+		maintainAspectRatio: false,
+		plugins: {
+			legend: { display: false },
+			tooltip: {
+				backgroundColor: tooltipBg,
+				titleColor: '#f8fafc',
+				bodyColor: '#cbd5e1',
+				borderColor: 'rgba(116, 123, 255, 0.35)',
+				borderWidth: 1,
+				padding: 10,
+				cornerRadius: 8,
+			},
+		},
+		scales: {
+			x: {
+				grid: { display: false },
+				border: { display: false },
+				ticks: { maxTicksLimit: 6, maxRotation: 0, color: tickColor, font: { size: 11 } },
+			},
+			y: {
+				beginAtZero: true,
+				border: { display: false },
+				ticks: { precision: 0, maxTicksLimit: 4, color: tickColor, font: { size: 11 } },
+				grid: { color: gridColor },
+			},
+		},
+	};
+
 	const [period, setPeriod] = useState<Period>('month');
 	const [refresh, setRefresh] = useState(0);
 	const [data, setData] = useState<DashboardData | null>(null);
@@ -237,9 +267,20 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 		<div className="overview">
 			<header className="overview-header">
 				<div className="overview-title-group">
-					<span className="overview-eyebrow">STORYVERSE / QUẢN TRỊ</span>
-					<h1>Tổng quan</h1>
-					<p>Doanh thu, độc giả và hoạt động cửa hàng.</p>
+					<span className="overview-eyebrow">STORYVERSE · BÁO CÁO QUẢN TRỊ</span>
+					<h1>Tổng quan hệ thống</h1>
+					<p>
+						Theo dõi doanh thu, đơn hàng, độc giả và tồn kho ·{' '}
+						<span className="overview-sync-inline">
+							{loading
+								? 'Đang cập nhật…'
+								: error
+									? 'Không tải được dữ liệu'
+									: updatedAt
+										? `Cập nhật lúc ${updatedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
+										: periodLabel}
+						</span>
+					</p>
 				</div>
 				<div className="overview-controls">
 					<div className="overview-periods" role="group" aria-label="Kỳ báo cáo">
@@ -268,22 +309,10 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 				</div>
 			</header>
 
-			<div className="overview-period-note">
-				<span className="overview-period-badge">Báo cáo · {periodLabel}</span>
-				<span className="overview-sync-status">
-					{loading
-						? 'Đang cập nhật…'
-						: error
-							? 'Không tải được dữ liệu'
-							: updatedAt
-								? `Cập nhật lúc ${updatedAt.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}`
-								: ''}
-				</span>
-			</div>
-
 			{loading ? (
 				<div className="overview-loading" role="status">
 					<div className="overview-skeleton-grid">
+						<div className="overview-skeleton-card" />
 						<div className="overview-skeleton-card" />
 						<div className="overview-skeleton-card" />
 						<div className="overview-skeleton-card" />
@@ -306,12 +335,17 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 					<>
 						<section className="overview-metrics" aria-label="Chỉ số trong kỳ">
 							<div className="overview-metric overview-metric-primary">
-								<span className="overview-metric-label">Doanh thu đơn hàng</span>
+								<div className="overview-metric-top">
+									<span className="overview-metric-label">Doanh thu đơn hàng</span>
+									<span className="overview-metric-icon is-hero">
+										<FiTrendingUp />
+									</span>
+								</div>
 								<strong className="overview-metric-value">
 									{currency(data.stats.revenue)}
 								</strong>
 								<small className="overview-metric-hint">
-									Đã thanh toán, hoàn thành hoặc đã giao
+									Đã thanh toán / hoàn thành · {periodLabel.toLowerCase()}
 								</small>
 							</div>
 
@@ -320,9 +354,14 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 								className="overview-metric overview-metric-interactive"
 								onClick={() => onNavigate('orders')}
 							>
-								<span className="overview-metric-label">
-									Đơn hàng mới <FiArrowUpRight />
-								</span>
+								<div className="overview-metric-top">
+									<span className="overview-metric-label">
+										Đơn hàng mới <FiArrowUpRight />
+									</span>
+									<span className="overview-metric-icon is-indigo">
+										<FiShoppingBag />
+									</span>
+								</div>
 								<strong className="overview-metric-value">
 									{number(data.stats.orders)}
 								</strong>
@@ -336,14 +375,42 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 								className="overview-metric overview-metric-interactive"
 								onClick={() => onNavigate('users')}
 							>
-								<span className="overview-metric-label">
-									Thành viên mới <FiArrowUpRight />
-								</span>
+								<div className="overview-metric-top">
+									<span className="overview-metric-label">
+										Thành viên mới <FiArrowUpRight />
+									</span>
+									<span className="overview-metric-icon is-sky">
+										<FiUsers />
+									</span>
+								</div>
 								<strong className="overview-metric-value">
 									{number(data.stats.users)}
 								</strong>
 								<small className="overview-metric-hint">
 									Đăng ký trong kỳ báo cáo
+								</small>
+							</button>
+
+							<button
+								type="button"
+								className="overview-metric overview-metric-interactive"
+								onClick={() => onNavigate('digital')}
+							>
+								<div className="overview-metric-top">
+									<span className="overview-metric-label">
+										Thư viện truyện <FiArrowUpRight />
+									</span>
+									<span className="overview-metric-icon is-violet">
+										<FiLayers />
+									</span>
+								</div>
+								<strong className="overview-metric-value">
+									{number(data.stats.comics)}
+								</strong>
+								<small className="overview-metric-hint">
+									{data.inventory
+										? `${number(data.inventory.totalUnits)} cuốn truyện giấy trong kho`
+										: 'Tổng đầu truyện đang quản lý'}
 								</small>
 							</button>
 						</section>
@@ -355,7 +422,7 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 										<span className="overview-kicker">KINH DOANH</span>
 										<h2>Diễn biến doanh thu</h2>
 									</div>
-									<span className="overview-unit">VNĐ</span>
+									<span className="overview-unit">VNĐ · {periodLabel}</span>
 								</div>
 
 								<div className="overview-line-chart">
@@ -363,7 +430,7 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 										<Line
 											aria-label={`Biểu đồ doanh thu ${periodLabel.toLowerCase()}`}
 											role="img"
-											options={lineOptions}
+											options={themedLineOptions}
 											data={{
 												labels: data.charts.revenue.map((p) =>
 													chartLabel(p.date),
@@ -374,17 +441,21 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 														data: data.charts.revenue.map((p) =>
 															Number(p.total),
 														),
-														borderColor: '#1f6f54',
-														backgroundColor: 'rgba(31, 111, 84, 0.08)',
+														borderColor: accentColor,
+														backgroundColor: accentArea,
 														fill: true,
-														borderWidth: 2.2,
-														tension: 0.25,
+														borderWidth: 2.5,
+														tension: 0.32,
 														pointRadius:
 															data.charts.revenue.length === 1
-																? 4.5
-																: 2.5,
-														pointHoverRadius: 5.5,
-														pointBackgroundColor: '#1f6f54',
+																? 5
+																: 3,
+														pointHoverRadius: 6,
+														pointBackgroundColor: accentColor,
+														pointBorderColor: isDark
+															? '#161f2e'
+															: '#ffffff',
+														pointBorderWidth: 2,
 													},
 												],
 											}}
@@ -458,7 +529,7 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 										<span className="overview-live-dot" aria-hidden="true" />
 									</div>
 									<p className="overview-operations-sub">
-										Đơn hiện tại · không giới hạn theo kỳ
+										Trạng thái xử lý thực tế · toàn thời gian
 									</p>
 									<div className="overview-operation-row">
 										<span>Chờ thanh toán</span>
@@ -476,6 +547,14 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 												: '—'}
 										</strong>
 									</div>
+									<div className="overview-operation-row">
+										<span>Thanh toán thất bại</span>
+										<strong>
+											{data.operations
+												? number(data.operations.paymentFailed ?? 0)
+												: '—'}
+										</strong>
+									</div>
 									<button
 										type="button"
 										className="overview-operations-cta"
@@ -485,48 +564,204 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 									</button>
 								</section>
 
-								<section className="overview-panel overview-readers">
-									<div className="overview-panel-heading">
-										<div>
-											<span className="overview-kicker">ĐỘC GIẢ</span>
-											<h2>Thành viên mới</h2>
-										</div>
-										<strong className="overview-readers-count">
-											{number(data.stats.users)}
-										</strong>
-									</div>
-									<div className="overview-bar-chart">
-										{data.charts.users.length ? (
-											<Bar
-												role="img"
-												aria-label="Thành viên đăng ký theo thời gian"
-												options={barOptions}
-												data={{
-													labels: data.charts.users.map((p) =>
-														chartLabel(p.date),
-													),
-													datasets: [
-														{
-															label: 'Thành viên mới',
-															data: data.charts.users.map((p) =>
-																Number(p.count),
-															),
-															backgroundColor: '#98b8aa',
-															hoverBackgroundColor: '#1f6f54',
-															borderRadius: 4,
-															maxBarThickness: 22,
-														},
-													],
-												}}
-											/>
-										) : (
-											<div className="overview-empty">
-												Chưa có đăng ký mới trong kỳ.
+								{data.inventory && (
+									<section className="overview-panel overview-inventory-panel">
+										<div className="overview-panel-heading">
+											<div>
+												<span className="overview-kicker">KHO HÀNG</span>
+												<h2>Tồn kho truyện giấy</h2>
 											</div>
-										)}
-									</div>
-								</section>
+											<button
+												type="button"
+												className="overview-text-button"
+												onClick={() => onNavigate('inventory')}
+											>
+												Mở kho <FiArrowUpRight />
+											</button>
+										</div>
+										<div className="overview-inventory-summary">
+											<div className="overview-inv-row">
+												<span>Tổng tồn kho</span>
+												<strong>
+													{number(data.inventory.totalUnits)} cuốn
+												</strong>
+											</div>
+											<div className="overview-inv-row">
+												<span>Giá trị nhập kho</span>
+												<strong>
+													{currency(data.inventory.totalInventoryValue)}
+												</strong>
+											</div>
+											<div className="overview-inv-row">
+												<span>Sắp hết hàng</span>
+												<strong
+													className={
+														data.inventory.lowStockCount > 0
+															? 'overview-inv-warn'
+															: ''
+													}
+												>
+													{number(data.inventory.lowStockCount)} đầu truyện
+												</strong>
+											</div>
+											<div className="overview-inv-row">
+												<span>Hết hàng</span>
+												<strong
+													className={
+														data.inventory.outOfStockCount > 0
+															? 'overview-inv-danger'
+															: ''
+													}
+												>
+													{number(data.inventory.outOfStockCount)} đầu
+													truyện
+												</strong>
+											</div>
+										</div>
+									</section>
+								)}
 							</aside>
+						</div>
+
+						<div className="overview-insights-grid">
+							<section className="overview-panel overview-readers">
+								<div className="overview-panel-heading">
+									<div>
+										<span className="overview-kicker">ĐỘC GIẢ</span>
+										<h2>Thành viên mới</h2>
+									</div>
+									<strong className="overview-readers-count">
+										{number(data.stats.users)}
+									</strong>
+								</div>
+								<div className="overview-bar-chart">
+									{data.charts.users.length ? (
+										<Bar
+											role="img"
+											aria-label="Thành viên đăng ký theo thời gian"
+											options={themedBarOptions}
+											data={{
+												labels: data.charts.users.map((p) =>
+													chartLabel(p.date),
+												),
+												datasets: [
+													{
+														label: 'Thành viên mới',
+														data: data.charts.users.map((p) =>
+															Number(p.count),
+														),
+														backgroundColor: barSoftColor,
+														hoverBackgroundColor: accentColor,
+														borderRadius: 6,
+														maxBarThickness: 24,
+													},
+												],
+											}}
+										/>
+									) : (
+										<div className="overview-empty">
+											Chưa có đăng ký mới trong kỳ.
+										</div>
+									)}
+								</div>
+							</section>
+
+							<section className="overview-panel">
+								<div className="overview-panel-heading">
+									<div>
+										<span className="overview-kicker">SẢN PHẨM</span>
+										<h2>Truyện bán chạy</h2>
+										<p>Xếp theo số lượng · {periodLabel.toLowerCase()}</p>
+									</div>
+									<button
+										type="button"
+										className="overview-text-button"
+										onClick={() => onNavigate('physical')}
+									>
+										Kho truyện <FiArrowUpRight />
+									</button>
+								</div>
+
+								<ol className="overview-bestsellers">
+									{data.topComics.map((comic, index) => (
+										<li key={comic.id} className="overview-bestseller-item">
+											<span
+												className={`overview-rank ${index < 3 ? 'is-top' : ''}`}
+											>
+												{String(index + 1).padStart(2, '0')}
+											</span>
+											<div className="overview-cover">
+												{comic.coverImageUrl ? (
+													<img
+														src={comic.coverImageUrl}
+														alt={comic.title}
+														loading="lazy"
+														onError={(event) => {
+															event.currentTarget.style.display =
+																'none';
+														}}
+													/>
+												) : (
+													<FiBookOpen />
+												)}
+											</div>
+											<div className="overview-comic-title">
+												<strong>{comic.title}</strong>
+												<small>{comic.author || 'Chưa rõ tác giả'}</small>
+											</div>
+											<div className="overview-comic-sales">
+												<strong>
+													{number(comic.salesCount)} <small>cuốn</small>
+												</strong>
+												<small>{currency(comic.totalRevenue)}</small>
+											</div>
+										</li>
+									))}
+								</ol>
+
+								{!data.topComics.length && (
+									<div className="overview-empty">
+										Chưa có truyện bán ra trong kỳ này.
+									</div>
+								)}
+							</section>
+
+							<section className="overview-panel overview-library">
+								<div className="overview-panel-heading">
+									<div>
+										<span className="overview-kicker">KHO NỘI DUNG</span>
+										<h2>Cơ cấu thể loại</h2>
+									</div>
+									<span className="overview-unit">Top 6</span>
+								</div>
+
+								<div className="overview-genres">
+									{data.genreStats.labels.map((label, i) => (
+										<div key={label} className="overview-genre-row">
+											<div className="overview-genre-meta">
+												<span>{label}</span>
+												<strong>{number(data.genreStats.data[i])}</strong>
+											</div>
+											<div className="overview-genre-track">
+												<span
+													className="overview-genre-fill"
+													style={{
+														width: `${(Number(data.genreStats.data[i]) / genreMax) * 100}%`,
+													}}
+												/>
+											</div>
+										</div>
+									))}
+								</div>
+
+								{!data.genreStats.labels.length && (
+									<p className="overview-muted">Chưa có dữ liệu thể loại.</p>
+								)}
+
+								<p className="overview-footnote">
+									Một truyện có thể thuộc nhiều thể loại khác nhau.
+								</p>
+							</section>
 						</div>
 
 						<section className="overview-panel overview-transactions">
@@ -611,109 +846,6 @@ export default function DashboardView({ onNavigate }: { onNavigate: (view: Admin
 								</table>
 							</div>
 						</section>
-
-						<div className="overview-bottom-grid">
-							<section className="overview-panel">
-								<div className="overview-panel-heading">
-									<div>
-										<span className="overview-kicker">SẢN PHẨM</span>
-										<h2>Truyện bán chạy</h2>
-										<p>Xếp theo số lượng bán · {periodLabel.toLowerCase()}</p>
-									</div>
-									<button
-										type="button"
-										className="overview-text-button"
-										onClick={() => onNavigate('physical')}
-									>
-										Kho truyện <FiArrowUpRight />
-									</button>
-								</div>
-
-								<ol className="overview-bestsellers">
-									{data.topComics.map((comic, index) => (
-										<li key={comic.id} className="overview-bestseller-item">
-											<span className="overview-rank">
-												{String(index + 1).padStart(2, '0')}
-											</span>
-											<div className="overview-cover">
-												{comic.coverImageUrl ? (
-													<img
-														src={comic.coverImageUrl}
-														alt={comic.title}
-														loading="lazy"
-														onError={(event) => {
-															event.currentTarget.style.display =
-																'none';
-														}}
-													/>
-												) : (
-													<FiBookOpen />
-												)}
-											</div>
-											<div className="overview-comic-title">
-												<strong>{comic.title}</strong>
-												<small>{comic.author || 'Chưa rõ tác giả'}</small>
-											</div>
-											<div className="overview-comic-sales">
-												<strong>
-													{number(comic.salesCount)} <small>cuốn</small>
-												</strong>
-												<small>{currency(comic.totalRevenue)}</small>
-											</div>
-										</li>
-									))}
-								</ol>
-
-								{!data.topComics.length && (
-									<div className="overview-empty">
-										Chưa có truyện bán ra trong kỳ này.
-									</div>
-								)}
-							</section>
-
-							<section className="overview-panel overview-library">
-								<div className="overview-panel-heading">
-									<div>
-										<span className="overview-kicker">KHO NỘI DUNG</span>
-										<h2>Cơ cấu thể loại</h2>
-									</div>
-									<span className="overview-unit">Toàn bộ kho</span>
-								</div>
-
-								<div className="overview-library-total">
-									<strong>{number(data.stats.comics)}</strong>
-									<span>truyện trong thư viện</span>
-								</div>
-
-								<div className="overview-genres">
-									{data.genreStats.labels.map((label, i) => (
-										<div key={label} className="overview-genre-row">
-											<div className="overview-genre-meta">
-												<span>{label}</span>
-												<strong>{number(data.genreStats.data[i])}</strong>
-											</div>
-											<div className="overview-genre-track">
-												<span
-													className="overview-genre-fill"
-													style={{
-														width: `${(Number(data.genreStats.data[i]) / genreMax) * 100}%`,
-													}}
-												/>
-											</div>
-										</div>
-									))}
-								</div>
-
-								{!data.genreStats.labels.length && (
-									<p className="overview-muted">Chưa có dữ liệu thể loại.</p>
-								)}
-
-								<p className="overview-footnote">
-									6 thể loại có nhiều truyện nhất. Một truyện có thể thuộc nhiều
-									thể loại.
-								</p>
-							</section>
-						</div>
 					</>
 				)
 			)}

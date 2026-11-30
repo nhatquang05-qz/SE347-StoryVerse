@@ -40,8 +40,20 @@ const DashboardModel = {
     const [operations] = await connection.execute(`
         SELECT
             COALESCE(SUM(status = 'PENDING'), 0) AS pending,
-            COALESCE(SUM(status = 'SHIPPING'), 0) AS shipping
+            COALESCE(SUM(status = 'SHIPPING'), 0) AS shipping,
+            COALESCE(SUM(status = 'PAYMENT_FAILED'), 0) AS paymentFailed
         FROM orders
+    `);
+
+    const [inventoryStats] = await connection.execute(`
+        SELECT
+            COUNT(*) AS physicalTitles,
+            COALESCE(SUM(stockQuantity), 0) AS totalUnits,
+            COALESCE(SUM(stockQuantity * costPrice), 0) AS totalInventoryValue,
+            COALESCE(SUM(stockQuantity = 0), 0) AS outOfStockCount,
+            COALESCE(SUM(stockQuantity > 0 AND stockQuantity <= lowStockThreshold), 0) AS lowStockCount
+        FROM comics
+        WHERE isDigital = 0
     `);
 
     // 2. Biểu đồ Doanh thu (Line Chart)
@@ -121,7 +133,15 @@ const DashboardModel = {
     return {
         operations: {
             pending: Number(operations[0].pending),
-            shipping: Number(operations[0].shipping)
+            shipping: Number(operations[0].shipping),
+            paymentFailed: Number(operations[0].paymentFailed)
+        },
+        inventory: {
+            physicalTitles: Number(inventoryStats[0].physicalTitles),
+            totalUnits: Number(inventoryStats[0].totalUnits),
+            totalInventoryValue: Number(inventoryStats[0].totalInventoryValue),
+            outOfStockCount: Number(inventoryStats[0].outOfStockCount),
+            lowStockCount: Number(inventoryStats[0].lowStockCount)
         },
         stats: {
             revenue: Number(revenueStats[0].revenue),

@@ -2,11 +2,12 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { type ComicSummary, type Genre } from '../types/comicTypes';
-import { FiPlus, FiHome, FiLogOut, FiMenu } from 'react-icons/fi';
+import { FiPlus, FiHome, FiLogOut, FiMenu, FiSun, FiMoon, FiPackage } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 
 import AdminSidebar from '../components/admin/AdminSidebar';
 import DashboardView from '../components/admin/DashboardView';
+import InventoryManagement from '../components/admin/InventoryManagement';
 import UserManagement from '../components/admin/UserManagement';
 import AvatarApprovalManagement from '../components/admin/AvatarApprovalManagement';
 import AddComicForm from '../components/admin/AddComicForm';
@@ -31,6 +32,7 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000
 
 export type AdminView =
 	| 'dashboard'
+	| 'inventory'
 	| 'digital'
 	| 'physical'
 	| 'users'
@@ -55,6 +57,10 @@ const AdminPage: React.FC = () => {
 
 	const [activeView, setActiveView] = useState<AdminView>('dashboard');
 	const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+	const [adminTheme, setAdminTheme] = useState<'light' | 'dark'>(() => {
+		const saved = localStorage.getItem('storyverse_admin_theme');
+		return saved === 'dark' ? 'dark' : 'light';
+	});
 	const [comics, setComics] = useState<ComicSummary[]>([]);
 	const [allGenres, setAllGenres] = useState<Genre[]>([]);
 	const [selectedComic, setSelectedComic] = useState<ComicSummary | null>(null);
@@ -71,7 +77,7 @@ const AdminPage: React.FC = () => {
 	useEffect(() => {
 		const html = document.documentElement;
 		const prevTheme = html.getAttribute('data-theme');
-		html.setAttribute('data-theme', 'light');
+		html.setAttribute('data-theme', adminTheme === 'dark' ? 'night' : 'light');
 
 		return () => {
 			if (prevTheme) {
@@ -80,7 +86,15 @@ const AdminPage: React.FC = () => {
 				html.removeAttribute('data-theme');
 			}
 		};
-	}, []);
+	}, [adminTheme]);
+
+	const toggleAdminTheme = () => {
+		setAdminTheme((prev) => {
+			const next = prev === 'light' ? 'dark' : 'light';
+			localStorage.setItem('storyverse_admin_theme', next);
+			return next;
+		});
+	};
 
 	const getAvatarSrc = (url: string | null | undefined) => {
 		if (!url || url === 'defaultAvatar.webp') return defaultAvatarImg;
@@ -90,6 +104,7 @@ const AdminPage: React.FC = () => {
 	const fetchComicsAndGenres = async () => {
 		if (
 			activeView === 'dashboard' ||
+			activeView === 'inventory' ||
 			activeView === 'users' ||
 			activeView === 'avatars' ||
 			activeView === 'packs' ||
@@ -108,7 +123,7 @@ const AdminPage: React.FC = () => {
 		setError(null);
 		try {
 			const [comicsResponse, genresResponse] = await Promise.all([
-				fetch(`${API_BASE_URL}/comics?limit=1000`),
+				fetch(`${API_BASE_URL}/comics?limit=1000&includeOutOfStock=true`),
 				fetch(`${API_BASE_URL}/comics/system/genres`),
 			]);
 
@@ -243,7 +258,9 @@ const AdminPage: React.FC = () => {
 
 		switch (activeView) {
 			case 'dashboard':
-				return <DashboardView onNavigate={setActiveView} />;
+				return <DashboardView onNavigate={setActiveView} adminTheme={adminTheme} />;
+			case 'inventory':
+				return <InventoryManagement />;
 			case 'users':
 				return <UserManagement />;
 			case 'avatars':
@@ -300,12 +317,21 @@ const AdminPage: React.FC = () => {
 					<>
 						<div className="admin-header">
 							<h2 style={{ margin: 0 }}>Truyện giấy ({physicalComics.length})</h2>
-							<button
-								className="mgmt-btn add"
-								onClick={() => handleShowAddForm('physical')}
-							>
-								<FiPlus /> Thêm Mới
-							</button>
+							<div style={{ display: 'flex', gap: '0.6rem' }}>
+								<button
+									className="mgmt-btn edit"
+									style={{ padding: '0.65rem 1rem', fontSize: '0.9rem' }}
+									onClick={() => setActiveView('inventory')}
+								>
+									<FiPackage /> Kho hàng
+								</button>
+								<button
+									className="mgmt-btn add"
+									onClick={() => handleShowAddForm('physical')}
+								>
+									<FiPlus /> Thêm Mới
+								</button>
+							</div>
 						</div>
 						{filterBar}
 						<ComicManagementList
@@ -344,7 +370,13 @@ const AdminPage: React.FC = () => {
 	if (!currentUser || !isAdmin) return <div>Access Denied</div>;
 
 	return (
-		<div className={`admin-dashboard-layout ${mobileMenuOpen ? 'admin-menu-open' : ''}`} onKeyDown={(event) => { if (event.key === 'Escape') setMobileMenuOpen(false); }}>
+		<div
+			className={`admin-dashboard-layout ${mobileMenuOpen ? 'admin-menu-open' : ''}`}
+			data-admin-theme={adminTheme}
+			onKeyDown={(event) => {
+				if (event.key === 'Escape') setMobileMenuOpen(false);
+			}}
+		>
 			{mobileMenuOpen && <button className="admin-mobile-backdrop" aria-label="Đóng menu quản trị" onClick={() => setMobileMenuOpen(false)} />}
 			<div className="admin-sidebar-wrapper" id="admin-navigation">
 				<AdminSidebar activeView={activeView} onNavigate={(view) => { setActiveView(view); setMobileMenuOpen(false); }} />
@@ -379,6 +411,19 @@ const AdminPage: React.FC = () => {
 						</div>
 
 						<div className="header-actions">
+							<button
+								type="button"
+								className="header-btn theme-toggle"
+								onClick={toggleAdminTheme}
+								title={
+									adminTheme === 'light'
+										? 'Chuyển sang chế độ tối'
+										: 'Chuyển sang chế độ sáng'
+								}
+							>
+								{adminTheme === 'light' ? <FiMoon /> : <FiSun />}
+								<span>{adminTheme === 'light' ? 'Tối' : 'Sáng'}</span>
+							</button>
 							<button
 								className="header-btn home"
 								onClick={() => navigate('/')}

@@ -159,15 +159,12 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 			return;
 		}
 
-		const imageSrc = comic.coverImageUrl || comic.imageUrl;
-
-		if (startElementRect && cartIconRect && imageSrc) {
-			setAnimationData({
-				src: imageSrc,
-				startRect: startElementRect,
-				endRect: cartIconRect,
-			});
+		if (typeof comic.stockQuantity === 'number' && comic.stockQuantity <= 0) {
+			showNotification(`Truyện "${comic.title}" hiện đã hết hàng.`, 'error');
+			return;
 		}
+
+		const imageSrc = comic.coverImageUrl || comic.imageUrl;
 
 		if (currentUser && token) {
 			try {
@@ -181,10 +178,18 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 				});
 
 				if (response.ok) {
+					if (startElementRect && cartIconRect && imageSrc) {
+						setAnimationData({
+							src: imageSrc,
+							startRect: startElementRect,
+							endRect: cartIconRect,
+						});
+					}
 					await fetchCart();
 					showNotification(`Đã thêm ${comic.title} vào giỏ hàng.`, 'success');
 				} else {
-					showNotification('Lỗi khi thêm vào giỏ hàng.', 'error');
+					const errData = await response.json().catch(() => ({}));
+					showNotification(errData.message || 'Lỗi khi thêm vào giỏ hàng.', 'error');
 				}
 			} catch (error) {
 				console.error('Add to cart error:', error);
@@ -209,6 +214,9 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 
 			if (response.ok) {
 				await fetchCart();
+			} else {
+				const errData = await response.json().catch(() => ({}));
+				showNotification(errData.message || 'Không thể cập nhật số lượng.', 'warning');
 			}
 		} catch (error) {
 			console.error('Update cart error:', error);

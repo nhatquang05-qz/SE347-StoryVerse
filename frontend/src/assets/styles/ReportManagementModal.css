@@ -1,10 +1,7 @@
 .reportmodal-overlay {
 	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	background-color: rgba(0, 0, 0, 0.6);
+	inset: 0;
+	background-color: rgba(15, 22, 35, 0.6);
 	display: flex;
 	justify-content: center;
 	align-items: center;
@@ -14,220 +11,218 @@
 }
 
 .reportmodal-container {
-	background: white;
-	border-radius: 12px;
-	width: 700px;
+	background: var(--adm-surface);
+	border: 1px solid var(--adm-border);
+	border-radius: 0.95rem;
+	width: 43.75rem;
 	max-width: 95vw;
 	max-height: 90vh;
 	display: flex;
 	flex-direction: column;
-	box-shadow:
-		0 20px 25px -5px rgba(0, 0, 0, 0.1),
-		0 10px 10px -5px rgba(0, 0, 0, 0.04);
-	animation: slideUp 0.3s ease-out;
+	box-shadow: 0 20px 35px -5px rgba(0, 0, 0, 0.28);
+	animation: slideUp 0.25s ease-out;
 	overflow: hidden;
 }
 
 .reportmodal-header {
-	padding: 20px 24px;
-	border-bottom: 1px solid #e2e8f0;
+	padding: 1.15rem 1.5rem;
+	border-bottom: 1px solid var(--adm-border);
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	background-color: #fff;
+	background-color: var(--adm-surface);
 }
 
 .reportmodal-title {
 	margin: 0;
-	font-size: 18px;
+	font-size: 1.1rem;
 	font-weight: 700;
-	color: #2d3748;
+	color: var(--adm-text);
 	display: flex;
 	align-items: center;
-	gap: 10px;
+	gap: 0.6rem;
 }
 
 .reportmodal-title svg {
-	color: #e53e3e;
+	color: var(--adm-danger-text);
 }
 
 .reportmodal-close-btn {
 	background: transparent;
 	border: none;
-	color: #a0aec0;
-	font-size: 20px;
+	color: var(--adm-text-muted);
+	font-size: 1.25rem;
 	cursor: pointer;
-	padding: 4px;
+	padding: 0.35rem;
 	border-radius: 50%;
 	display: flex;
 	align-items: center;
 	justify-content: center;
-	transition: all 0.2s;
+	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .reportmodal-close-btn:hover {
-	background-color: #f7fafc;
-	color: #2d3748;
+	background-color: var(--adm-surface-hover);
+	color: var(--adm-text);
 }
 
 .reportmodal-body {
-	padding: 24px;
+	padding: 1.35rem 1.5rem;
 	overflow-y: auto;
-	background-color: #f8f9fa;
+	background-color: var(--adm-bg);
 	flex: 1;
 }
 
 .reportmodal-info-grid {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 16px;
-	margin-bottom: 24px;
+	gap: 1rem;
+	margin-bottom: 1.25rem;
 }
 
 .reportmodal-info-box {
-	background: white;
-	padding: 16px;
-	border-radius: 8px;
-	border: 1px solid #e2e8f0;
-	box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+	background: var(--adm-surface);
+	padding: 1rem;
+	border-radius: 0.65rem;
+	border: 1px solid var(--adm-border);
 }
 
 .reportmodal-label {
-	font-size: 12px;
+	font-size: 0.74rem;
 	text-transform: uppercase;
-	color: #718096;
+	color: var(--adm-text-muted);
 	font-weight: 600;
-	margin-bottom: 6px;
-	letter-spacing: 0.05em;
+	margin-bottom: 0.35rem;
+	letter-spacing: 0.04em;
 }
 
 .reportmodal-value {
-	font-size: 16px;
+	font-size: 0.98rem;
 	font-weight: 700;
-	color: #2d3748;
-	margin-bottom: 4px;
+	color: var(--adm-text);
+	margin-bottom: 0.25rem;
 }
 
 .reportmodal-reason {
-	font-size: 14px;
-	color: #e53e3e;
+	font-size: 0.86rem;
+	color: var(--adm-danger-text);
 	font-weight: 500;
 }
 
 .reportmodal-id {
-	font-size: 12px;
-	color: #a0aec0;
+	font-size: 0.76rem;
+	color: var(--adm-text-muted);
 	font-family: monospace;
 }
 
 .reportmodal-content-section {
-	background: white;
-	border: 1px solid #e2e8f0;
-	border-radius: 8px;
-	padding: 20px;
+	background: var(--adm-surface);
+	border: 1px solid var(--adm-border);
+	border-radius: 0.65rem;
+	padding: 1.15rem;
 }
 
 .reportmodal-content-title {
-	margin: 0 0 12px 0;
-	font-size: 14px;
+	margin: 0 0 0.75rem 0;
+	font-size: 0.86rem;
 	font-weight: 600;
-	color: #4a5568;
+	color: var(--adm-text-muted);
 }
 
 .reportmodal-content-box {
-	background-color: #f7fafc;
-	border-radius: 6px;
-	padding: 16px;
-	border: 1px dashed #cbd5e0;
+	background-color: var(--adm-surface-alt);
+	border-radius: 0.5rem;
+	padding: 1rem;
+	border: 1px dashed var(--adm-border-strong);
 }
 
 .reportmodal-text {
-	font-size: 15px;
+	font-size: 0.92rem;
 	line-height: 1.6;
-	color: #2d3748;
+	color: var(--adm-text);
 	white-space: pre-wrap;
 	margin: 0;
 }
 
 .reportmodal-text-empty {
-	color: #a0aec0;
+	color: var(--adm-text-muted);
 	font-style: italic;
-	font-size: 14px;
+	font-size: 0.86rem;
 	margin: 0;
 }
 
 .reportmodal-image-container,
 .reportmodal-sticker-container {
-	margin-top: 16px;
+	margin-top: 1rem;
 	display: flex;
 	justify-content: center;
-	background: #edf2f7;
-	padding: 10px;
-	border-radius: 6px;
+	background: var(--adm-surface-alt);
+	padding: 0.65rem;
+	border-radius: 0.5rem;
 }
 
 .reportmodal-image {
 	max-width: 100%;
-	max-height: 300px;
-	border-radius: 4px;
+	max-height: 18.75rem;
+	border-radius: 0.35rem;
 	object-fit: contain;
 }
 
 .reportmodal-sticker {
-	width: 120px;
-	height: 120px;
+	width: 7.5rem;
+	height: 7.5rem;
 	object-fit: contain;
 }
 
 .reportmodal-footer {
-	padding: 20px 24px;
-	border-top: 1px solid #e2e8f0;
-	background-color: #fff;
+	padding: 1rem 1.5rem;
+	border-top: 1px solid var(--adm-border);
+	background-color: var(--adm-surface);
 	display: flex;
 	justify-content: flex-end;
-	gap: 12px;
+	gap: 0.7rem;
 }
 
 .reportmodal-btn {
 	display: inline-flex;
 	align-items: center;
-	gap: 8px;
-	padding: 10px 20px;
-	border-radius: 6px;
+	gap: 0.45rem;
+	padding: 0.55rem 1.1rem;
+	border-radius: 0.5rem;
 	font-weight: 600;
-	font-size: 14px;
+	font-size: 0.85rem;
 	cursor: pointer;
 	border: none;
-	transition: all 0.2s;
+	transition: background-color 0.15s ease;
 }
 
 .reportmodal-btn-dismiss {
-	background-color: #edf2f7;
-	color: #4a5568;
-	border: 1px solid #cbd5e0;
+	background-color: var(--adm-surface-alt);
+	color: var(--adm-text);
+	border: 1px solid var(--adm-border);
 }
 
 .reportmodal-btn-dismiss:hover {
-	background-color: #e2e8f0;
-	color: #2d3748;
+	background-color: var(--adm-surface-hover);
 }
 
 .reportmodal-btn-delete {
-	background-color: #dd6b20;
-	color: white;
+	background-color: var(--adm-warn-bg);
+	color: var(--adm-warn-text);
 }
 
 .reportmodal-btn-delete:hover {
-	background-color: #c05621;
+	background-color: #d97706;
+	color: #ffffff;
 }
 
 .reportmodal-btn-ban {
-	background-color: #e53e3e;
-	color: white;
+	background-color: #dc2626;
+	color: #ffffff;
 }
 
 .reportmodal-btn-ban:hover {
-	background-color: #c53030;
+	background-color: #b91c1c;
 }
 
 @keyframes fadeIn {

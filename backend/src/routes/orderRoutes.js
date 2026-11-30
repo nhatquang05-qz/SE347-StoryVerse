@@ -11,6 +11,7 @@ router.get('/admin/all', authenticateAdmin, orderController.getAllOrders);
 router.put('/admin/:id/status', authenticateAdmin, orderController.adminUpdateStatus);
 router.get('/admin/:id/items', authenticateAdmin, orderController.getOrderDetails); 
 
+router.post('/:id/cancel-payment', authenticateToken, orderController.cancelPendingPayment);
 router.get('/:id', authenticateToken, orderController.getOrderById);
 
 module.exports = router;

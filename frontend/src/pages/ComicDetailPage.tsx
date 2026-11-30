@@ -313,7 +313,11 @@ const ComicDetailPage: React.FC = () => {
 	};
 
 	const handleQuantityChange = (amount: number) => {
-		setQuantity((prev) => Math.max(1, prev + amount));
+		const maxStock =
+			comic && !((comic.isDigital as any) === 1) && typeof comic.stockQuantity === 'number'
+				? Math.max(1, comic.stockQuantity)
+				: 999;
+		setQuantity((prev) => Math.min(maxStock, Math.max(1, prev + amount)));
 	};
 
 	const handleAddToCart = () => {
@@ -322,6 +326,10 @@ const ComicDetailPage: React.FC = () => {
 			return;
 		}
 		if (comic && !((comic.isDigital as any) === 1)) {
+			if ((comic.stockQuantity ?? 0) <= 0) {
+				showToast('Truyện này hiện đã hết hàng.', 'error');
+				return;
+			}
 			const rect = imgRef.current ? imgRef.current.getBoundingClientRect() : null;
 			addToCart(comicData as any, quantity, rect);
 		}
@@ -495,13 +503,29 @@ const ComicDetailPage: React.FC = () => {
 				</div>
 			);
 		}
+		const availableStock = Number(comic?.stockQuantity ?? 0);
+		if (availableStock <= 0) {
+			return (
+				<div className="detail-actions">
+					<button
+						type="button"
+						className="add-to-cart-btn main-cart-btn flex-center-btn"
+						disabled
+						style={{ opacity: 0.6, cursor: 'not-allowed', backgroundColor: '#64748b' }}
+					>
+						Tạm hết hàng
+					</button>
+				</div>
+			);
+		}
 		return (
-			<div className="detail-actions">
+			<div className="detail-actions" style={{ flexWrap: 'wrap', alignItems: 'center' }}>
 				<div className="quantity-selector">
 					<button
 						onClick={() => handleQuantityChange(-1)}
 						className="quantity-btn"
 						aria-label="Giảm số lượng"
+						disabled={quantity <= 1}
 					>
 						<FiMinus />
 					</button>
@@ -510,6 +534,7 @@ const ComicDetailPage: React.FC = () => {
 						onClick={() => handleQuantityChange(1)}
 						className="quantity-btn"
 						aria-label="Tăng số lượng"
+						disabled={quantity >= availableStock}
 					>
 						<FiPlus />
 					</button>
@@ -521,6 +546,16 @@ const ComicDetailPage: React.FC = () => {
 					<FiShoppingCart style={{ marginRight: '0.5rem' }} />
 					{hasFlashSale ? 'Săn Ngay' : 'Thêm vào giỏ hàng'}
 				</button>
+				<span
+					style={{
+						fontSize: '0.85rem',
+						color: 'var(--clr-text-secondary)',
+						width: '100%',
+						marginTop: '0.25rem',
+					}}
+				>
+					Còn {availableStock.toLocaleString('vi-VN')} cuốn trong kho
+				</span>
 			</div>
 		);
 	};

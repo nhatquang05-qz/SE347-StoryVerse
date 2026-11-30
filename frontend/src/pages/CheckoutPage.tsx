@@ -111,6 +111,17 @@ const CheckoutPage: React.FC = () => {
 				if (response.ok && data.paymentUrl) {
 					window.location.href = data.paymentUrl;
 				} else {
+					// Giải phóng tồn kho đã giữ chỗ nếu không khởi tạo được cổng thanh toán VNPAY
+					await fetch(`${API_URL}/orders/${realOrderId}/cancel-payment`, {
+						method: 'POST',
+						headers: {
+							'Content-Type': 'application/json',
+							Authorization: `Bearer ${token}`,
+						},
+						body: JSON.stringify({
+							reason: data.message || 'Lỗi khởi tạo cổng thanh toán VNPAY',
+						}),
+					}).catch(() => {});
 					throw new Error(data.message || 'Lỗi tạo cổng thanh toán');
 				}
 			}

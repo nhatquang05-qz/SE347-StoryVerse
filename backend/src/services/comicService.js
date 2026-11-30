@@ -3,14 +3,14 @@ const { getConnection } = require('../db/connection');
 const comicModel = require('../models/comicModel'); 
 const userModel = require('../models/userModel'); 
 
-const addComicService = async ({ title, author, description, coverImageUrl, status, isDigital, price, genres }) => {
+const addComicService = async ({ title, author, description, coverImageUrl, status, isDigital, price, genres, stockQuantity, costPrice, lowStockThreshold }) => {
     if (!title || !coverImageUrl) {
         throw { status: 400, error: 'Title and Cover Image URL are required' };
     }
 
     try {
         const comicId = await comicModel.createComicRaw({
-            title, author, description, coverImageUrl, status, isDigital, price, genres
+            title, author, description, coverImageUrl, status, isDigital, price, genres, stockQuantity, costPrice, lowStockThreshold
         });
 
         return { message: 'Comic added successfully', comicId: comicId, status: 201 };
@@ -60,14 +60,14 @@ const getAllGenresService = async () => {
     }
 };
 
-const getAllComicsService = async (page = 1, limit = 24) => {
+const getAllComicsService = async (page = 1, limit = 24, includeOutOfStock = false) => {
     try {
         const offset = (page - 1) * limit;
         
-        const totalItems = await comicModel.getComicCountRaw();
+        const totalItems = await comicModel.getComicCountRaw(includeOutOfStock);
         const totalPages = Math.ceil(totalItems / limit);
 
-        const rows = await comicModel.getComicListRaw(limit, offset);
+        const rows = await comicModel.getComicListRaw(limit, offset, includeOutOfStock);
 
         const comicsWithParsedGenres = rows.map(comic => ({
             ...comic,

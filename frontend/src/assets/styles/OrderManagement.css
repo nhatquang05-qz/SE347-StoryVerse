@@ -1,70 +1,121 @@
 .ordermgmt-container {
-	padding: 24px;
-	background-color: #f8f9fa;
-	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
+	gap: 1.1rem;
+	color: var(--adm-text);
+	font-variant-numeric: tabular-nums;
+}
+
+.ordermgmt-header {
+	display: flex;
+	align-items: flex-start;
+	justify-content: space-between;
+	gap: 1rem;
 }
 
 .ordermgmt-title {
-	font-size: 24px;
+	margin: 0 !important;
+	padding: 0 !important;
+	border: none !important;
+	font-size: 1.45rem !important;
 	font-weight: 700;
-	color: #2d3748;
-	margin-bottom: 24px;
-	border-left: 5px solid #3182ce;
-	padding-left: 12px;
+	color: var(--adm-text) !important;
+}
+
+.ordermgmt-subtitle {
+	margin: 0.25rem 0 0;
+	font-size: 0.875rem;
+	color: var(--adm-text-muted);
+}
+
+.ordermgmt-filters {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+.ordermgmt-filter-pill {
+	padding: 0.4rem 0.8rem;
+	border-radius: 0.45rem;
+	border: 1px solid var(--adm-border);
+	background: var(--adm-surface);
+	color: var(--adm-text-muted);
+	font-size: 0.82rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.ordermgmt-filter-pill:hover {
+	color: var(--adm-text);
+	background: var(--adm-surface-hover);
+}
+
+.ordermgmt-filter-pill.is-active {
+	background: var(--adm-accent);
+	border-color: var(--adm-accent);
+	color: #ffffff;
 }
 
 .ordermgmt-table-wrapper {
-	background: white;
-	border-radius: 12px;
-	box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+	background: var(--adm-surface);
+	border-radius: 0.75rem;
 	overflow: hidden;
 	overflow-x: auto;
-	border: 1px solid #e2e8f0;
+	border: 1px solid var(--adm-border);
 }
 
 .ordermgmt-table {
 	width: 100%;
 	border-collapse: collapse;
-	min-width: 900px;
+	min-width: 56rem;
 }
 
 .ordermgmt-table th {
-	background-color: #f7fafc;
-	padding: 16px;
+	background-color: var(--adm-surface-alt);
+	padding: 0.8rem 0.95rem;
 	text-align: left;
-	font-size: 13px;
-	font-weight: 600;
-	color: #4a5568;
+	font-size: 0.75rem;
+	font-weight: 700;
+	color: var(--adm-text-muted);
 	text-transform: uppercase;
-	letter-spacing: 0.05em;
-	border-bottom: 2px solid #edf2f7;
+	letter-spacing: 0.04em;
+	border-bottom: 1px solid var(--adm-border);
 }
 
 .ordermgmt-table td {
-	padding: 16px;
-	border-bottom: 1px solid #edf2f7;
-	color: #2d3748;
-	font-size: 14px;
+	padding: 0.85rem 0.95rem;
+	border-bottom: 1px solid var(--adm-border);
+	color: var(--adm-text);
+	font-size: 0.875rem;
 	vertical-align: middle;
 }
 
-.ordermgmt-table tr:hover {
-	background-color: #f8fafc;
+.ordermgmt-table tbody tr:hover {
+	background-color: var(--adm-surface-hover);
+}
+
+.ordermgmt-empty {
+	text-align: center !important;
+	padding: 2rem !important;
+	color: var(--adm-text-muted) !important;
 }
 
 .ordermgmt-trans-code {
-	font-family: 'Courier New', monospace;
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 	font-weight: 600;
-	color: #4a5568;
-	background: #edf2f7;
-	padding: 2px 6px;
-	border-radius: 4px;
-	font-size: 13px;
+	color: var(--adm-text);
+	background: var(--adm-surface-alt);
+	border: 1px solid var(--adm-border);
+	padding: 0.15rem 0.45rem;
+	border-radius: 0.3rem;
+	font-size: 0.8rem;
 }
 
 .ordermgmt-trans-placeholder {
-	color: #a0aec0;
-	font-style: italic;
+	color: var(--adm-text-muted);
+	font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	font-size: 0.82rem;
 }
 
 .ordermgmt-customer-info {
@@ -74,335 +125,322 @@
 
 .ordermgmt-cust-name {
 	font-weight: 600;
-	color: #2d3748;
+	color: var(--adm-text);
 }
 
 .ordermgmt-cust-phone {
-	font-size: 12px;
-	color: #718096;
+	font-size: 0.78rem;
+	color: var(--adm-text-muted);
 }
 
 .ordermgmt-total-amount {
 	font-weight: 700;
-	color: #e53e3e;
+	color: var(--adm-text);
+	white-space: nowrap;
+}
+
+.ordermgmt-pay-badge {
+	display: inline-block;
+	padding: 0.2rem 0.55rem;
+	border-radius: 0.35rem;
+	font-size: 0.75rem;
+	font-weight: 600;
+}
+
+.ordermgmt-pay-badge--cod {
+	background: var(--adm-warn-bg);
+	color: var(--adm-warn-text);
+}
+
+.ordermgmt-pay-badge--online {
+	background: var(--adm-info-bg);
+	color: var(--adm-info-text);
+}
+
+.ordermgmt-stock-tag {
+	display: inline-block;
+	font-size: 0.75rem;
+	font-weight: 600;
+	padding: 0.18rem 0.5rem;
+	border-radius: 0.35rem;
+	white-space: nowrap;
+	color: var(--adm-text-muted);
+}
+
+.ordermgmt-stock-tag--reserved {
+	background: var(--adm-ok-bg);
+	color: var(--adm-ok-text);
+}
+
+.ordermgmt-stock-tag--released {
+	background: var(--adm-surface-alt);
+	color: var(--adm-text-muted);
+	border: 1px solid var(--adm-border);
+}
+
+.ordermgmt-status-col {
+	display: flex;
+	flex-direction: column;
+	gap: 0.25rem;
+	align-items: flex-start;
+}
+
+.ordermgmt-fail-reason {
+	max-width: 14rem;
+	font-size: 0.74rem;
+	color: var(--adm-danger-text);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
 .ordermgmt-badge {
 	display: inline-flex;
 	align-items: center;
-	padding: 4px 10px;
-	border-radius: 20px;
-	font-size: 12px;
+	padding: 0.22rem 0.6rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
 	font-weight: 600;
 	white-space: nowrap;
 }
 
 .ordermgmt-badge--success {
-	background-color: #c6f6d5;
-	color: #22543d;
+	background-color: var(--adm-ok-bg);
+	color: var(--adm-ok-text);
 }
+
 .ordermgmt-badge--info {
-	background-color: #bee3f8;
-	color: #2a4365;
+	background-color: var(--adm-info-bg);
+	color: var(--adm-info-text);
 }
+
 .ordermgmt-badge--warning {
-	background-color: #fefcbf;
-	color: #744210;
+	background-color: var(--adm-warn-bg);
+	color: var(--adm-warn-text);
 }
+
 .ordermgmt-badge--danger {
-	background-color: #fed7d7;
-	color: #822727;
+	background-color: var(--adm-danger-bg);
+	color: var(--adm-danger-text);
 }
+
 .ordermgmt-badge--secondary {
-	background-color: #edf2f7;
-	color: #4a5568;
-}
-
-.ordermgmt-pay-badge {
-	font-size: 11px;
-	font-weight: 700;
-	padding: 2px 6px;
-	border-radius: 4px;
-	text-transform: uppercase;
-}
-
-.ordermgmt-pay-badge--cod {
-	background-color: #edf2f7;
-	color: #4a5568;
-	border: 1px solid #cbd5e0;
-}
-
-.ordermgmt-pay-badge--online {
-	background-color: #e6fffa;
-	color: #285e61;
-	border: 1px solid #81e6d9;
+	background-color: var(--adm-surface-alt);
+	color: var(--adm-text-muted);
 }
 
 .ordermgmt-action-buttons {
 	display: flex;
-	gap: 8px;
+	gap: 0.35rem;
+	align-items: center;
 }
 
 .ordermgmt-btn-icon {
-	width: 32px;
-	height: 32px;
-	border-radius: 6px;
-	border: none;
-	display: flex;
+	width: 2rem;
+	height: 2rem;
+	border-radius: 0.4rem;
+	border: 1px solid var(--adm-border);
+	background: var(--adm-bg);
+	color: var(--adm-text);
+	display: inline-flex;
 	align-items: center;
 	justify-content: center;
 	cursor: pointer;
-	transition: all 0.2s;
-	color: white;
+	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
-.ordermgmt-btn-view {
-	background-color: #4299e1;
-}
 .ordermgmt-btn-view:hover {
-	background-color: #3182ce;
+	background: var(--adm-info-bg);
+	color: var(--adm-info-text);
+}
+
+.ordermgmt-btn-ship:hover {
+	background: var(--adm-info-bg);
+	color: var(--adm-info-text);
 }
 
 .ordermgmt-btn-complete {
-	background-color: #48bb78;
+	color: var(--adm-ok-text);
 }
+
 .ordermgmt-btn-complete:hover {
-	background-color: #38a169;
+	background: var(--adm-ok-bg);
 }
 
 .ordermgmt-btn-cancel {
-	background-color: #f56565;
+	color: var(--adm-danger-text);
 }
+
 .ordermgmt-btn-cancel:hover {
-	background-color: #e53e3e;
+	background: var(--adm-danger-bg);
 }
 
 .ordermgmt-pagination {
 	display: flex;
 	justify-content: center;
 	align-items: center;
-	gap: 16px;
-	margin-top: 24px;
+	gap: 0.75rem;
+	font-size: 0.875rem;
+	color: var(--adm-text-muted);
 }
 
 .ordermgmt-pagination button {
-	padding: 8px 16px;
-	border: 1px solid #e2e8f0;
-	background: white;
-	border-radius: 6px;
+	padding: 0.4rem 0.85rem;
+	border-radius: 0.45rem;
+	border: 1px solid var(--adm-border);
+	background: var(--adm-surface);
+	color: var(--adm-text);
 	cursor: pointer;
-	font-size: 14px;
-	color: #4a5568;
-	transition: all 0.2s;
 }
 
 .ordermgmt-pagination button:disabled {
-	opacity: 0.5;
+	opacity: 0.45;
 	cursor: not-allowed;
-	background-color: #f7fafc;
 }
 
-.ordermgmt-pagination button:not(:disabled):hover {
-	border-color: #3182ce;
-	color: #3182ce;
-}
-
+/* Modal */
 .ordermgmt-modal-overlay {
 	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	background-color: rgba(0, 0, 0, 0.6);
+	inset: 0;
+	background: rgba(0, 0, 0, 0.55);
 	display: flex;
-	justify-content: center;
 	align-items: center;
-	z-index: 1000;
-	backdrop-filter: blur(2px);
-	animation: fadeIn 0.2s;
+	justify-content: center;
+	padding: 1rem;
+	z-index: 10050;
 }
 
 .ordermgmt-modal-content {
-	background: white;
-	border-radius: 12px;
-	width: 700px;
-	max-width: 90vw;
-	max-height: 90vh;
+	background: var(--adm-surface);
+	border: 1px solid var(--adm-border);
+	border-radius: 0.75rem;
+	width: 100%;
+	max-width: 38rem;
+	max-height: 88vh;
 	display: flex;
 	flex-direction: column;
-	box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
-	animation: slideUp 0.3s;
+	overflow: hidden;
+	color: var(--adm-text);
 }
 
 .ordermgmt-modal-header {
-	padding: 20px;
-	border-bottom: 1px solid #e2e8f0;
+	padding: 1rem 1.25rem;
+	border-bottom: 1px solid var(--adm-border);
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
 }
 
 .ordermgmt-modal-header h3 {
-	margin: 0;
-	font-size: 18px;
-	color: #2d3748;
+	margin: 0 !important;
+	font-size: 1.05rem !important;
+	color: var(--adm-text) !important;
 }
 
 .ordermgmt-close-modal {
-	background: none;
+	background: transparent;
 	border: none;
-	font-size: 24px;
-	color: #a0aec0;
+	font-size: 1.4rem;
+	color: var(--adm-text-muted);
 	cursor: pointer;
-	line-height: 1;
-}
-
-.ordermgmt-close-modal:hover {
-	color: #e53e3e;
 }
 
 .ordermgmt-modal-body {
-	padding: 20px;
+	padding: 1.25rem;
 	overflow-y: auto;
+	display: flex;
+	flex-direction: column;
+	gap: 0.9rem;
 }
 
 .ordermgmt-info-grid {
 	display: grid;
 	grid-template-columns: 1fr 1fr;
-	gap: 16px;
-	background: #f7fafc;
-	padding: 16px;
-	border-radius: 8px;
-	margin-bottom: 20px;
+	gap: 0.55rem 1rem;
+	font-size: 0.875rem;
 }
 
 .ordermgmt-info-grid p {
 	margin: 0;
-	font-size: 14px;
-	color: #4a5568;
 }
 
-.ordermgmt-info-grid strong {
-	color: #2d3748;
-	margin-right: 6px;
+.ordermgmt-failure-box {
+	padding: 0.7rem 0.9rem;
+	border-radius: 0.45rem;
+	background: var(--adm-danger-bg);
+	color: var(--adm-danger-text);
+	font-size: 0.85rem;
+}
+
+.ordermgmt-items-heading {
+	margin: 0.25rem 0 0;
+	font-size: 0.95rem;
+	color: var(--adm-text);
 }
 
 .ordermgmt-item-list {
 	list-style: none;
 	padding: 0;
 	margin: 0;
-	border: 1px solid #e2e8f0;
-	border-radius: 8px;
-	overflow: hidden;
+	display: flex;
+	flex-direction: column;
+	gap: 0.6rem;
 }
 
 .ordermgmt-item-row {
 	display: flex;
-	padding: 12px;
-	border-bottom: 1px solid #e2e8f0;
-	gap: 12px;
+	gap: 0.75rem;
 	align-items: center;
-}
-
-.ordermgmt-item-row:last-child {
-	border-bottom: none;
+	padding: 0.55rem;
+	border-radius: 0.5rem;
+	background: var(--adm-surface-alt);
+	border: 1px solid var(--adm-border);
 }
 
 .ordermgmt-item-thumb {
-	width: 60px;
-	height: 80px;
+	width: 2.5rem;
+	height: 3.3rem;
 	object-fit: cover;
-	border-radius: 4px;
-	border: 1px solid #e2e8f0;
+	border-radius: 0.3rem;
 }
 
 .ordermgmt-item-details {
-	flex: 1;
 	display: flex;
 	flex-direction: column;
+	gap: 0.2rem;
 }
 
 .ordermgmt-item-title {
 	font-weight: 600;
-	color: #2d3748;
-	font-size: 15px;
+	font-size: 0.9rem;
 }
 
 .ordermgmt-item-qty {
-	font-size: 13px;
-	color: #718096;
-}
-
-.ordermgmt-item-price {
-	font-weight: 700;
-	color: #e53e3e;
+	font-size: 0.8rem;
+	color: var(--adm-text-muted);
 }
 
 .ordermgmt-modal-total {
-	margin-top: 20px;
 	text-align: right;
-	font-size: 18px;
+	font-size: 1rem;
 	font-weight: 700;
-	color: #2d3748;
-}
-
-.ordermgmt-modal-total span {
-	color: #e53e3e;
-	font-size: 22px;
-	margin-left: 8px;
+	padding-top: 0.6rem;
+	border-top: 1px solid var(--adm-border);
 }
 
 .ordermgmt-modal-footer {
-	padding: 16px 20px;
-	border-top: 1px solid #e2e8f0;
+	padding: 0.85rem 1.25rem;
+	border-top: 1px solid var(--adm-border);
 	display: flex;
 	justify-content: flex-end;
-	gap: 12px;
-}
-
-.ordermgmt-btn-action {
-	padding: 10px 20px;
-	border-radius: 6px;
-	border: none;
-	font-weight: 600;
-	cursor: pointer;
-	background-color: #3182ce;
-	color: white;
-}
-
-.ordermgmt-btn-action:hover {
-	background-color: #2b6cb0;
 }
 
 .ordermgmt-btn-close {
-	padding: 10px 20px;
-	border-radius: 6px;
-	border: 1px solid #cbd5e0;
-	background-color: white;
-	color: #4a5568;
+	padding: 0.45rem 1rem;
+	border-radius: 0.45rem;
+	border: 1px solid var(--adm-border);
+	background: var(--adm-surface-alt);
+	color: var(--adm-text);
 	font-weight: 600;
 	cursor: pointer;
-}
-
-.ordermgmt-btn-close:hover {
-	background-color: #f7fafc;
-}
-
-@keyframes fadeIn {
-	from {
-		opacity: 0;
-	}
-	to {
-		opacity: 1;
-	}
-}
-@keyframes slideUp {
-	from {
-		transform: translateY(20px);
-		opacity: 0;
-	}
-	to {
-		transform: translateY(0);
-		opacity: 1;
-	}
 }

@@ -26,6 +26,8 @@ const AddComicForm: React.FC<AddComicFormProps> = ({
 	const [description, setDescription] = useState('');
 	const [status, setStatus] = useState<'Ongoing' | 'Completed' | 'Dropped'>('Ongoing');
 	const [price, setPrice] = useState(0);
+	const [stockQuantity, setStockQuantity] = useState(0);
+	const [costPrice, setCostPrice] = useState(0);
 	const [selectedGenres, setSelectedGenres] = useState<number[]>([]);
 	const [coverImageFile, setCoverImageFile] = useState<File | null>(null);
 	const [coverImageUrl, setCoverImageUrl] = useState('');
@@ -108,6 +110,8 @@ const AddComicForm: React.FC<AddComicFormProps> = ({
 					status,
 					isDigital: initialIsDigital,
 					price: initialIsDigital ? 0 : price,
+					stockQuantity: initialIsDigital ? 0 : stockQuantity,
+					costPrice: initialIsDigital ? 0 : costPrice,
 					genres: selectedGenres,
 				}),
 			});
@@ -228,6 +232,29 @@ const AddComicForm: React.FC<AddComicFormProps> = ({
 						</div>
 					)}
 				</div>
+
+				{!initialIsDigital && (
+					<div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '1rem' }}>
+						<div className="form-group">
+							<label>Tồn kho ban đầu (cuốn):</label>
+							<input
+								type="number"
+								value={stockQuantity}
+								onChange={(e) => setStockQuantity(Number(e.target.value))}
+								min="0"
+							/>
+						</div>
+						<div className="form-group">
+							<label>Giá nhập ban đầu (VNĐ / cuốn):</label>
+							<input
+								type="number"
+								value={costPrice}
+								onChange={(e) => setCostPrice(Number(e.target.value))}
+								min="0"
+							/>
+						</div>
+					</div>
+				)}
 
 				<div className="form-group">
 					<label>Thể loại:</label>

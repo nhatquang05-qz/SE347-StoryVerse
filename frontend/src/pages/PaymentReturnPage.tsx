@@ -102,13 +102,35 @@ const PaymentReturnPage: React.FC = () => {
 			</p>
 
 			{status === 'error' && (
-				<button
-					onClick={() => navigate('/')}
-					className="auth-button"
-					style={{ marginTop: '20px', maxWidth: '200px' }}
+				<div
+					style={{
+						marginTop: '16px',
+						display: 'flex',
+						flexDirection: 'column',
+						alignItems: 'center',
+						gap: '12px',
+					}}
 				>
-					Về trang chủ
-				</button>
+					<p style={{ color: 'var(--clr-text-secondary)', fontSize: '0.95rem', margin: 0 }}>
+						Số lượng sản phẩm trong đơn hàng chưa thanh toán đã được hoàn lại kho.
+					</p>
+					<div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center' }}>
+						<button
+							onClick={() => navigate('/cart')}
+							className="auth-button"
+							style={{ maxWidth: '200px' }}
+						>
+							Quay lại giỏ hàng
+						</button>
+						<button
+							onClick={() => navigate('/orders')}
+							className="auth-button"
+							style={{ maxWidth: '200px', backgroundColor: '#475569' }}
+						>
+							Xem đơn hàng
+						</button>
+					</div>
+				</div>
 			)}
 
 			<RechargeSuccessPopup

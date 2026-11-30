@@ -88,6 +88,23 @@ const CartPage: React.FC = () => {
 			return;
 		}
 
+		const invalidStockItem = cartItems.find(
+			(item: any) =>
+				!item.isDigital &&
+				typeof item.stockQuantity === 'number' &&
+				(item.stockQuantity <= 0 || item.quantity > item.stockQuantity),
+		);
+		if (invalidStockItem) {
+			const stock = Number((invalidStockItem as any).stockQuantity ?? 0);
+			showToast(
+				stock <= 0
+					? `"${invalidStockItem.title}" đã hết hàng. Vui lòng xóa khỏi giỏ trước khi thanh toán.`
+					: `"${invalidStockItem.title}" chỉ còn ${stock} cuốn trong kho. Vui lòng giảm số lượng.`,
+				'error',
+			);
+			return;
+		}
+
 		navigate('/checkout');
 	};
 
@@ -181,6 +198,27 @@ const CartPage: React.FC = () => {
 									{item.saleNote && !item.isMixedSale && (
 										<span className="sale-note-text">{item.saleNote}</span>
 									)}
+									{!item.isDigital && typeof item.stockQuantity === 'number' && (
+										<span
+											style={{
+												display: 'block',
+												marginTop: '4px',
+												fontSize: '0.82rem',
+												fontWeight: 600,
+												color:
+													item.stockQuantity <= 0 ||
+													item.quantity > item.stockQuantity
+														? '#dc2626'
+														: 'var(--clr-text-secondary)',
+											}}
+										>
+											{item.stockQuantity <= 0
+												? 'Sản phẩm đã hết hàng'
+												: item.quantity > item.stockQuantity
+													? `Kho chỉ còn ${item.stockQuantity} cuốn (vui lòng giảm số lượng)`
+													: `Còn ${item.stockQuantity} cuốn trong kho`}
+										</span>
+									)}
 								</div>
 
 								<div className="cart-item-actions">
@@ -197,6 +235,11 @@ const CartPage: React.FC = () => {
 										<button
 											onClick={() =>
 												updateQuantity(item.id, item.quantity + 1)
+											}
+											disabled={
+												!item.isDigital &&
+												typeof item.stockQuantity === 'number' &&
+												item.quantity >= item.stockQuantity
 											}
 										>
 											<FiPlus />

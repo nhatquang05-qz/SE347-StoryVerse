@@ -21,6 +21,9 @@ export interface ComicSummary {
 	status: 'Ongoing' | 'Completed' | 'Dropped';
 	isDigital: boolean;
 	price: number;
+	stockQuantity?: number;
+	costPrice?: number;
+	lowStockThreshold?: number;
 	flashSalePrice?: number | null;
 	views: number;
 	updatedAt: string;

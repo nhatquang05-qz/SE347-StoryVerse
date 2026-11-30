@@ -1,116 +1,113 @@
 .reportmgmt-container {
-	padding: 24px;
-	background-color: #f8f9fa;
-	min-height: 100vh;
+	padding: 0;
+	background-color: transparent;
 }
 
 .reportmgmt-title {
-	font-size: 24px;
+	font-size: 1.45rem;
 	font-weight: 700;
-	color: #2d3748;
-	margin-bottom: 24px;
-	border-left: 5px solid #3182ce;
-	padding-left: 12px;
+	color: var(--adm-text);
+	margin: 0 0 1.25rem 0;
+	border-left: 4px solid var(--adm-accent);
+	padding-left: 0.75rem;
 }
 
 .reportmgmt-tabs {
 	display: flex;
-	gap: 12px;
-	margin-bottom: 24px;
-	background: white;
-	padding: 8px;
-	border-radius: 12px;
-	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+	gap: 0.5rem;
+	margin-bottom: 1.25rem;
+	background: var(--adm-surface);
+	border: 1px solid var(--adm-border);
+	padding: 0.35rem;
+	border-radius: 0.7rem;
+	box-shadow: var(--adm-shadow-sm);
 	width: fit-content;
 }
 
 .reportmgmt-tab-btn {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	padding: 10px 20px;
+	gap: 0.45rem;
+	padding: 0.55rem 1rem;
 	border: none;
 	background: transparent;
-	color: #718096;
+	color: var(--adm-text-muted);
 	font-weight: 600;
-	font-size: 14px;
-	border-radius: 8px;
+	font-size: 0.86rem;
+	border-radius: 0.5rem;
 	cursor: pointer;
-	transition: all 0.2s;
+	transition: background-color 0.15s ease, color 0.15s ease;
 }
 
 .reportmgmt-tab-btn:hover {
-	background-color: #f7fafc;
-	color: #4a5568;
+	background-color: var(--adm-surface-hover);
+	color: var(--adm-text);
 }
 
 .reportmgmt-tab-btn.active {
-	background-color: #ebf8ff;
-	color: #3182ce;
+	background-color: var(--adm-accent);
+	color: #ffffff;
 }
 
 .reportmgmt-list-grid {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
-	gap: 20px;
+	grid-template-columns: repeat(auto-fill, minmax(21rem, 1fr));
+	gap: 1.15rem;
 }
 
 .reportmgmt-card {
-	background: white;
-	border-radius: 12px;
-	padding: 20px;
-	border: 1px solid #e2e8f0;
-	box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+	background: var(--adm-surface);
+	border-radius: 0.85rem;
+	padding: 1.15rem 1.25rem;
+	border: 1px solid var(--adm-border);
+	box-shadow: var(--adm-shadow-sm);
 	display: flex;
 	flex-direction: column;
 	justify-content: space-between;
-	transition:
-		transform 0.2s,
-		box-shadow 0.2s;
+	transition: transform 0.18s ease, border-color 0.18s ease;
 }
 
 .reportmgmt-card:hover {
 	transform: translateY(-2px);
-	box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-	border-color: #cbd5e0;
+	border-color: var(--adm-accent-border);
 }
 
 .reportmgmt-card-header {
 	display: flex;
 	align-items: center;
-	gap: 8px;
-	margin-bottom: 12px;
+	gap: 0.5rem;
+	margin-bottom: 0.75rem;
 	font-weight: 700;
-	font-size: 15px;
-	color: #e53e3e;
+	font-size: 0.92rem;
+	color: var(--adm-danger-text);
 }
 
 .reportmgmt-card-body {
-	margin-bottom: 16px;
+	margin-bottom: 1rem;
 	flex: 1;
 }
 
 .reportmgmt-info-row {
-	font-size: 14px;
-	color: #4a5568;
-	margin-bottom: 8px;
+	font-size: 0.86rem;
+	color: var(--adm-text-muted);
+	margin-bottom: 0.45rem;
 	display: flex;
-	gap: 6px;
+	gap: 0.4rem;
 }
 
 .reportmgmt-label {
 	font-weight: 600;
-	color: #2d3748;
+	color: var(--adm-text);
 }
 
 .reportmgmt-content-preview {
-	background-color: #f7fafc;
-	padding: 10px;
-	border-radius: 6px;
-	font-size: 13px;
-	color: #4a5568;
-	border: 1px dashed #cbd5e0;
-	margin-top: 8px;
+	background-color: var(--adm-surface-alt);
+	padding: 0.65rem 0.75rem;
+	border-radius: 0.45rem;
+	font-size: 0.82rem;
+	color: var(--adm-text);
+	border: 1px dashed var(--adm-border-strong);
+	margin-top: 0.5rem;
 	font-style: italic;
 	display: -webkit-box;
 	-webkit-line-clamp: 2;
@@ -123,45 +120,45 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	border-top: 1px solid #edf2f7;
-	padding-top: 12px;
+	border-top: 1px solid var(--adm-border);
+	padding-top: 0.75rem;
 	margin-top: auto;
 }
 
 .reportmgmt-date {
-	font-size: 12px;
-	color: #a0aec0;
+	font-size: 0.76rem;
+	color: var(--adm-text-muted);
 }
 
 .reportmgmt-btn-action {
-	background-color: #3182ce;
-	color: white;
+	background-color: var(--adm-accent);
+	color: #ffffff;
 	border: none;
-	padding: 8px 16px;
-	border-radius: 6px;
-	font-size: 13px;
+	padding: 0.45rem 0.95rem;
+	border-radius: 0.45rem;
+	font-size: 0.82rem;
 	font-weight: 600;
 	cursor: pointer;
-	transition: background-color 0.2s;
+	transition: background-color 0.15s ease;
 }
 
 .reportmgmt-btn-action:hover {
-	background-color: #2b6cb0;
+	background-color: var(--adm-accent-hover);
 }
 
 .reportmgmt-empty {
 	text-align: center;
-	padding: 40px;
-	color: #a0aec0;
+	padding: 2.5rem;
+	color: var(--adm-text-muted);
 	font-style: italic;
-	background: white;
-	border-radius: 12px;
-	border: 1px solid #e2e8f0;
+	background: var(--adm-surface);
+	border-radius: 0.85rem;
+	border: 1px solid var(--adm-border);
 }
 
 .reportmgmt-loading {
 	text-align: center;
-	padding: 40px;
-	color: #3182ce;
+	padding: 2.5rem;
+	color: var(--adm-accent);
 	font-weight: 600;
 }

@@ -30,7 +30,10 @@ const getAllGenresRaw = async () => {
 
 const createComicRaw = async (comicData) => {
     const connection = getConnection();
-    const { title, author, description, coverImageUrl, status, isDigital, price, genres } = comicData;
+    const {
+        title, author, description, coverImageUrl, status, isDigital, price, genres,
+        stockQuantity, costPrice, lowStockThreshold
+    } = comicData;
     const safeTitle = title || null;
     const safeAuthor = author || null;
     const safeDescription = description || null;
@@ -38,12 +41,30 @@ const createComicRaw = async (comicData) => {
     const safeStatus = status || 'Ongoing';
     const safeIsDigital = isDigital ? 1 : 0;
     const safePrice = price || 0;
+    const safeStock = safeIsDigital ? 0 : Math.max(0, parseInt(stockQuantity, 10) || 0);
+    const safeCostPrice = safeIsDigital ? 0 : Math.max(0, Number(costPrice) || 0);
+    const safeThreshold = Math.max(0, parseInt(lowStockThreshold, 10) || 10);
 
     const [result] = await connection.execute(
-        'INSERT INTO comics (title, author, description, coverImageUrl, status, isDigital, price, viewCount, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW())',
-        [safeTitle, safeAuthor, safeDescription, safeCover, safeStatus, safeIsDigital, safePrice]
+        `INSERT INTO comics
+            (title, author, description, coverImageUrl, status, isDigital, price, stockQuantity, costPrice, lowStockThreshold, viewCount, createdAt, updatedAt)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, NOW(), NOW())`,
+        [safeTitle, safeAuthor, safeDescription, safeCover, safeStatus, safeIsDigital, safePrice, safeStock, safeCostPrice, safeThreshold]
     );
     const newComicId = result.insertId;
+
+    if (!safeIsDigital && safeStock > 0) {
+        try {
+            await connection.execute(
+                `INSERT INTO inventory_transactions
+                    (comicId, type, quantityChange, stockBefore, stockAfter, unitCost, totalCost, referenceType, note)
+                 VALUES (?, 'IMPORT', ?, 0, ?, ?, ?, 'INITIAL_STOCK', 'Tồn kho ban đầu khi tạo truyện')`,
+                [newComicId, safeStock, safeStock, safeCostPrice, Number((safeStock * safeCostPrice).toFixed(2))]
+            );
+        } catch (invErr) {
+            console.error('Log initial stock error:', invErr.message);
+        }
+    }
 
     if (genres && Array.isArray(genres) && genres.length > 0) {
         const genreValues = genres.map(gId => [newComicId, gId]);
@@ -125,20 +146,22 @@ const insertComicGenresRaw = async (genreValues) => {
     }
 };
 
-const getComicCountRaw = async () => {
+const getComicCountRaw = async (includeOutOfStock = false) => {
     const connection = getConnection();
-    const [rows] = await connection.execute('SELECT COUNT(*) as total FROM comics');
+    const whereClause = includeOutOfStock ? '' : 'WHERE (isDigital = 1 OR stockQuantity > 0)';
+    const [rows] = await connection.execute(`SELECT COUNT(*) as total FROM comics ${whereClause}`);
     return rows[0].total;
 };
 
-const getComicListRaw = async (limit, offset) => {
+const getComicListRaw = async (limit, offset, includeOutOfStock = false) => {
     const connection = getConnection();
     const limitInt = Number(limit) || 20;
     const offsetInt = Number(offset) || 0;
+    const whereClause = includeOutOfStock ? '' : 'WHERE (c.isDigital = 1 OR c.stockQuantity > 0)';
 
     const [rows] = await connection.query(
         `SELECT 
-            c.id, c.title, c.coverImageUrl, c.status, c.isDigital, c.price, c.author, 
+            c.id, c.title, c.coverImageUrl, c.status, c.isDigital, c.price, c.stockQuantity, c.costPrice, c.lowStockThreshold, c.author, 
             c.viewCount, c.createdAt, c.updatedAt,
             ${SELECT_FLASH_SALE_FIELDS},
             (
@@ -158,6 +181,7 @@ const getComicListRaw = async (limit, offset) => {
             (SELECT AVG(rating) FROM reviews WHERE comicId = c.id) AS averageRating,
             (SELECT COUNT(id) FROM reviews WHERE comicId = c.id) AS totalReviews
          FROM comics c
+         ${whereClause}
          ORDER BY c.updatedAt DESC
          LIMIT ? OFFSET ?`, 
         [limitInt, offsetInt]
@@ -169,7 +193,7 @@ const getComicDetailRaw = async (id) => {
     const connection = getConnection();
     const [rows] = await connection.execute(
         `SELECT 
-            c.id, c.title, c.author, c.description, c.coverImageUrl, c.status, c.isDigital, c.price, 
+            c.id, c.title, c.author, c.description, c.coverImageUrl, c.status, c.isDigital, c.price, c.stockQuantity, c.costPrice, c.lowStockThreshold, 
             c.viewCount, c.createdAt, c.updatedAt,
             ${SELECT_FLASH_SALE_FIELDS},
             (
@@ -369,7 +393,7 @@ const getTopComicsRaw = async (startDate, endDate) => {
                     SUM(s.daily_view_count) AS periodViewCount
                 FROM daily_comic_stats s
                 JOIN comics c ON s.comic_id = c.id
-                WHERE s.view_date >= ? AND s.view_date < ?
+                WHERE s.view_date >= ? AND s.view_date < ? AND (c.isDigital = 1 OR c.stockQuantity > 0)
                 GROUP BY c.id
                 ORDER BY periodViewCount DESC
                 LIMIT 10`,
@@ -380,11 +404,12 @@ const getTopComicsRaw = async (startDate, endDate) => {
     }
     const [rows] = await connection.execute(
         `SELECT 
-            c.id, c.title, c.coverImageUrl, c.status, c.isDigital, c.price, c.author, c.viewCount,
+            c.id, c.title, c.coverImageUrl, c.status, c.isDigital, c.price, c.stockQuantity, c.author, c.viewCount,
             ${SELECT_FLASH_SALE_FIELDS},
             (SELECT AVG(rating) FROM reviews WHERE comicId = c.id) AS averageRating,
             (SELECT COUNT(id) FROM reviews WHERE comicId = c.id) AS totalReviews
         FROM comics c
+        WHERE (c.isDigital = 1 OR c.stockQuantity > 0)
         ORDER BY c.viewCount DESC 
         LIMIT 10`
     );
@@ -413,7 +438,8 @@ const searchComicsRaw = async (searchQuery, limit, offset) => {
          FROM comics c
          LEFT JOIN comic_genres cg ON c.id = cg.comicId
          LEFT JOIN genres g ON cg.genreId = g.id
-         WHERE c.title LIKE ? OR c.author LIKE ? OR g.name LIKE ?
+         WHERE (c.title LIKE ? OR c.author LIKE ? OR g.name LIKE ?)
+         AND (c.isDigital = 1 OR c.stockQuantity > 0)
          GROUP BY c.id
          LIMIT ? OFFSET ?`,
         [searchQuery, searchQuery, searchQuery, limitInt, offsetInt]
@@ -428,7 +454,8 @@ const getSearchComicsCountRaw = async (searchQuery) => {
          FROM comics c
          LEFT JOIN comic_genres cg ON c.id = cg.comicId
          LEFT JOIN genres g ON cg.genreId = g.id
-         WHERE c.title LIKE ? OR c.author LIKE ? OR g.name LIKE ?`,
+         WHERE (c.title LIKE ? OR c.author LIKE ? OR g.name LIKE ?)
+         AND (c.isDigital = 1 OR c.stockQuantity > 0)`,
         [searchQuery, searchQuery, searchQuery]
     );
     return rows[0].total;
@@ -441,7 +468,7 @@ const getComicsByGenreRaw = async (genre, limit, offset) => {
     
     const [rows] = await connection.query(
         `SELECT 
-            c.id, c.title, c.coverImageUrl, c.status, c.isDigital, c.price, c.author, 
+            c.id, c.title, c.coverImageUrl, c.status, c.isDigital, c.price, c.stockQuantity, c.author, 
             c.viewCount,
             ${SELECT_FLASH_SALE_FIELDS},
             (
@@ -456,7 +483,7 @@ const getComicsByGenreRaw = async (genre, limit, offset) => {
          FROM comics c
          JOIN comic_genres cg ON c.id = cg.comicId
          JOIN genres g ON cg.genreId = g.id
-         WHERE g.name = ?
+         WHERE g.name = ? AND (c.isDigital = 1 OR c.stockQuantity > 0)
          LIMIT ? OFFSET ?`,
         [genre, limitInt, offsetInt]
     );
@@ -470,7 +497,7 @@ const getComicsByGenreCountRaw = async (genre) => {
          FROM comics c
          JOIN comic_genres cg ON c.id = cg.comicId
          JOIN genres g ON cg.genreId = g.id
-         WHERE g.name = ?`,
+         WHERE g.name = ? AND (c.isDigital = 1 OR c.stockQuantity > 0)`,
         [genre]
     );
     return rows[0].total;

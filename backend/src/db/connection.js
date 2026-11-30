@@ -2,33 +2,74 @@ const mysql = require('mysql2/promise');
 const dbConfig = require('../config/dbConfig');
 
 let connection;
+let pool;
 
 const connectDB = async () => {
-  try {
-    connection = await mysql.createConnection(dbConfig);
-    console.log('Connected to MySQL database!');
-  } catch (error) {
-    console.error('Error connecting to database:', error);
-    throw error;
-  }
+	try {
+		connection = await mysql.createConnection(dbConfig);
+		pool = mysql.createPool({
+			...dbConfig,
+			waitForConnections: true,
+			connectionLimit: 10,
+			queueLimit: 0,
+		});
+		console.log('Connected to MySQL database!');
+	} catch (error) {
+		console.error('Error connecting to database:', error);
+		throw error;
+	}
 };
 
 const getConnection = () => {
-    if (!connection) {
-        throw new Error('Database connection has not been established.');
-    }
-    return connection;
+	if (!connection) {
+		throw new Error('Database connection has not been established.');
+	}
+	return connection;
+};
+
+const getPool = () => {
+	if (!pool) {
+		throw new Error('Database pool has not been established.');
+	}
+	return pool;
+};
+
+/**
+ * Chạy callback trong một MySQL transaction độc lập lấy từ pool.
+ * Đảm bảo khóa dòng (SELECT ... FOR UPDATE) hoạt động chính xác giữa các request đồng thời.
+ */
+const withTransaction = async (callback) => {
+	const dbPool = getPool();
+	const conn = await dbPool.getConnection();
+	await conn.beginTransaction();
+	try {
+		const result = await callback(conn);
+		await conn.commit();
+		return result;
+	} catch (error) {
+		await conn.rollback();
+		throw error;
+	} finally {
+		conn.release();
+	}
 };
 
 const closeDB = async () => {
-    if (connection) {
-        try {
-            await connection.end();
-            console.log('Database connection closed.');
-        } catch(err) {
-            console.error("Error closing DB connection:", err);
-        }
-    }
+	if (pool) {
+		try {
+			await pool.end();
+		} catch (err) {
+			console.error('Error closing DB pool:', err);
+		}
+	}
+	if (connection) {
+		try {
+			await connection.end();
+			console.log('Database connection closed.');
+		} catch (err) {
+			console.error('Error closing DB connection:', err);
+		}
+	}
 };
 
-module.exports = { connectDB, getConnection, closeDB };
+module.exports = { connectDB, getConnection, getPool, withTransaction, closeDB };

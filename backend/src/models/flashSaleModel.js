@@ -78,10 +78,10 @@ const FlashSaleModel = {
     const activeSale = rows[0];
     
     const [items] = await connection.execute(`
-      SELECT fsi.*, c.title, c.coverImageUrl as coverImage, c.price as originalPrice 
+      SELECT fsi.*, c.title, c.coverImageUrl as coverImage, c.price as originalPrice, c.stockQuantity
       FROM flash_sale_items fsi
       JOIN comics c ON fsi.comicId = c.id
-      WHERE fsi.flashSaleId = ?
+      WHERE fsi.flashSaleId = ? AND (c.isDigital = 1 OR c.stockQuantity > 0)
     `, [activeSale.id]);
 
     return { ...activeSale, items };

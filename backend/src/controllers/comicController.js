@@ -55,9 +55,10 @@ const getAllGenres = async (req, res) => {
 const getAllComics = async (req, res) => {
     try {
         const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 24; 
+        const limit = parseInt(req.query.limit) || 24;
+        const includeOutOfStock = req.query.includeOutOfStock === 'true';
 
-        const result = await comicService.getAllComicsService(page, limit);
+        const result = await comicService.getAllComicsService(page, limit, includeOutOfStock);
         res.json(result);
     } catch (error) {
         const status = error.status || 500;
