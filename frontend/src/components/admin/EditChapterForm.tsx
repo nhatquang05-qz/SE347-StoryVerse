@@ -75,7 +75,7 @@ const EditChapterForm: React.FC<EditChapterFormProps> = ({
 			document.body.removeChild(a);
 		} catch (error) {
 			console.error('Download failed:', error);
-			window.open(url, '_blank');
+			window.open(url, '_blank', 'noopener,noreferrer');
 		}
 	};
 

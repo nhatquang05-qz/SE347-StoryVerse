@@ -4,6 +4,7 @@ import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/AuthPage.css';
 
 import { getApiBaseUrl } from '../utils/apiConfig';
+import { isValidRegistrationPassword } from '../utils/validationUtils';
 
 const API_URL = getApiBaseUrl();
 
@@ -26,8 +27,8 @@ const ResetPasswordPage: React.FC = () => {
 			return;
 		}
 
-		if (password.length < 6) {
-			setError('Mật khẩu phải có ít nhất 6 ký tự.');
+		if (!isValidRegistrationPassword(password)) {
+			setError('Mật khẩu phải có ít nhất 8 ký tự, bao gồm cả chữ hoa và chữ thường.');
 			return;
 		}
 

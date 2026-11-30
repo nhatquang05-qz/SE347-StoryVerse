@@ -86,7 +86,7 @@ const EditComicForm: React.FC<EditComicFormProps> = ({ comic, allGenres, onCance
 			document.body.removeChild(a);
 		} catch (error) {
 			console.error('Download failed:', error);
-			window.open(previewCoverUrl, '_blank');
+			window.open(previewCoverUrl, '_blank', 'noopener,noreferrer');
 		}
 	};
 

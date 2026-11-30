@@ -155,7 +155,11 @@ const AvatarApprovalManagement: React.FC = () => {
 												alt="Pending"
 												className="avatar-mgmt-img pending"
 												onClick={() =>
-													window.open(user.pendingAvatarUrl, '_blank')
+													window.open(
+														user.pendingAvatarUrl,
+														'_blank',
+														'noopener,noreferrer',
+													)
 												}
 												title="Nhấn để xem ảnh gốc"
 											/>
