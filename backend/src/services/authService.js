@@ -60,8 +60,9 @@ const loginService = async ({ email, password }) => {
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) throw { status: 401, error: 'Invalid email or password' };
+  if (Number(user.isBanned) === 1) throw { status: 403, error: 'Tài khoản đã bị khóa.' };
 
-  const { password: userPassword, ...userWithoutPassword } = user;
+  const { password: userPassword, resetPasswordToken, resetPasswordExpires, otpCode, otpExpires, ...userWithoutPassword } = user;
   const token = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '1h' });
 
   const userData = ensureUserDataTypes(userWithoutPassword);
@@ -105,6 +106,7 @@ const googleLoginService = async ({ token }) => {
     statusCode = 201;
   }
 
+  if (Number(user.isBanned) === 1) throw { status: 403, error: 'Tài khoản đã bị khóa.' };
   const { password: userPassword, ...userWithoutPassword } = user;
   const jwtToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '1h' });
 
@@ -149,6 +151,7 @@ const facebookLoginService = async ({ accessToken }) => {
     statusCode = 201;
   }
 
+  if (Number(user.isBanned) === 1) throw { status: 403, error: 'Tài khoản đã bị khóa.' };
   const { password: userPassword, ...userWithoutPassword } = user;
   const jwtToken = jwt.sign({ id: user.id, email: user.email }, JWT_SECRET, { expiresIn: '1h' });
 

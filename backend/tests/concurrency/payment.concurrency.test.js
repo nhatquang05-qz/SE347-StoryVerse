@@ -2,41 +2,23 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loader, response } = require('../helpers/load.helper');
 const { callback } = require('../helpers/payment.helper');
+const { paymentDatabase } = require('../mocks/paymentDatabase.mock');
 
-test('BUG-RACE-01 simultaneous recharge callbacks must credit only once (mock schedule)', async () => {
-	let reads = 0;
-	let credits = 0;
-	let writes = 0;
-	let release;
-	const barrier = new Promise((resolve) => {
-		release = resolve;
-	});
-	const controller = loader({
-		'models/paymentModel.js': {
-			getTransactionByCode: async () => {
-				if (++reads === 2) release();
-				await barrier;
-				return null;
-			},
-			createTransactionRaw: async () => {
-				if (++writes === 2)
-					throw Object.assign(new Error('duplicate'), { code: 'ER_DUP_ENTRY' });
-			},
-		},
-		'services/rewardService.js': {
-			addExpService: async () => {
-				credits++;
-				return { coinBalance: credits * 550 };
-			},
-		},
-		'models/notificationModel.js': { create: async () => {} },
-	})('controllers/paymentController.js');
-	const results = [response(), response()];
-	await Promise.all(results.map((res) => controller.vnpayReturn({ body: callback() }, res)));
-	assert.equal(reads, 2);
-	assert.equal(
-		credits,
-		1,
-		'Hai callback đã gọi cộng xu trước khi unique transaction từ chối bản ghi thứ hai',
-	);
+test('BUG-RACE-01 simultaneous recharge callbacks must credit only once (mock schedule)', async (t) => {
+ const database = paymentDatabase();
+ let notifications = 0;
+ const load = loader({ ...database.mocks, 'models/notificationModel.js': { create: async () => { notifications++; } } });
+ const db = load('db/connection.js');
+ await db.connectDB();
+ t.after(() => db.closeDB());
+ const controller = load('controllers/paymentController.js');
+ const results = [response(), response()];
+ await Promise.all(results.map((res) => controller.vnpayReturn({ body: callback() }, res)));
+ assert.deepEqual(results.map((res) => res.body.status), ['success', 'success']);
+ assert.equal(database.events.filter((event) => event === 'lock').length, 2);
+ assert.equal(database.events.filter((event) => event === 'credit').length, 1);
+ assert.equal(database.events.filter((event) => event === 'insert').length, 1);
+ assert.equal(database.events.filter((event) => event === 'release').length, 2);
+ assert.equal(database.state.user.coinBalance, 550);
+ assert.equal(notifications, 1);
 });

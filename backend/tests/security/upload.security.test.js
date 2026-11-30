@@ -32,3 +32,14 @@ test('upload accepts PNG metadata', () => {
 		},
 	);
 });
+test('AUDIT-MED-02 upload rejects spoofed MIME and unanchored extension', () => {
+	const { fileFilter } = filter();
+	for (const file of [
+		{ originalname: 'cover.png', mimetype: 'text/html;png' },
+		{ originalname: 'cover.png', mimetype: 'application/x-png-executable' },
+		{ originalname: 'evil.png_exe', mimetype: 'image/png' },
+		{ originalname: 'shell.jpg.php', mimetype: 'image/jpeg' },
+	]) {
+		fileFilter({}, file, (err) => assert.ok(err instanceof Error));
+	}
+});

@@ -34,7 +34,11 @@ for (const [name, price, userId, purchased, unlocked, expected] of [
 	});
 test('chapter unlock rejects insufficient coins before writing', async () => {
 	const service = loader({
-		'models/comicModel.js': { findChapterForUnlock: async () => ({ price: 20, comicId: 1 }) },
+		'db/connection.js': { withTransaction: async (fn) => fn({}) },
+		'models/comicModel.js': {
+			findChapterForUnlock: async () => ({ price: 20, comicId: 1 }),
+			findUnlockedChapter: async () => false,
+		},
 		'models/userModel.js': {
 			findUserById: async () => ({ coinBalance: 10, level: 1, exp: 0 }),
 		},

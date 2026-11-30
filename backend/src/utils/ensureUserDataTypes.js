@@ -2,6 +2,7 @@ const { normalizeExperience } = require('./experience');
 const ensureUserDataTypes = (userData) => {
     if (!userData) return null;
     const safeData = { ...userData };
+    for (const key of ['password', 'resetPasswordToken', 'resetPasswordExpires', 'otpCode', 'otpExpires']) delete safeData[key];
 
     try {
         safeData.exp = parseFloat(safeData.exp || 0);

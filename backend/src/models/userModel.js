@@ -7,8 +7,7 @@ const findUserByEmail = async (email) => {
     return rows.length > 0 ? rows[0] : null;
 };
 
-const findUserById = async (id, lock = false) => {
-    const connection = getConnection();
+const findUserById = async (id, lock = false, connection = getConnection()) => {
     // Repair legacy giftcode overflow atomically, preserving all earned levels.
     await connection.execute(
         'UPDATE users SET level = GREATEST(1, COALESCE(level, 1)) + FLOOR(GREATEST(0, COALESCE(exp, 0)) / 100), exp = MOD(GREATEST(0, COALESCE(exp, 0)), 100) WHERE id = ? AND (exp >= 100 OR exp < 0 OR exp IS NULL OR level < 1 OR level IS NULL)',
@@ -177,14 +176,19 @@ const toggleWishlistRemove = async (userId, comicId) => {
     );
 };
 
-const updateUserBalanceAndExpRaw = async (id, newCoinBalance, currentLevel, currentExp) => {
+const updateUserBalanceAndExpRaw = async (
+    id,
+    newCoinBalance,
+    currentLevel,
+    currentExp,
+    connection = getConnection(),
+) => {
     ({ level: currentLevel, exp: currentExp } = normalizeExperience(currentLevel, currentExp));
-    const connection = getConnection();
     await connection.execute(
         'UPDATE users SET coinBalance = ?, level = ?, exp = ? WHERE id = ?',
         [newCoinBalance, currentLevel, currentExp.toFixed(2), id]
     );
-}
+};
 
 const updateAdminUserRaw = async (id, coinBalance, level, exp) => {
     ({ level, exp } = normalizeExperience(level, exp));

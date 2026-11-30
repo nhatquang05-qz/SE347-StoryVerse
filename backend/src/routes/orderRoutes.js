@@ -5,7 +5,7 @@ const { authenticateToken, authenticateAdmin } = require('../middleware/authMidd
 
 router.post('/', authenticateToken, orderController.createOrder);
 router.get('/my-orders', authenticateToken, orderController.getMyOrders);
-router.post('/create', orderController.createOrder);
+router.post('/create', authenticateToken, orderController.createOrder);
 
 router.get('/admin/all', authenticateAdmin, orderController.getAllOrders);
 router.put('/admin/:id/status', authenticateAdmin, orderController.adminUpdateStatus);

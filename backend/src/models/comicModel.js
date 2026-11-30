@@ -345,8 +345,7 @@ const findFullPurchase = async (userId, comicId) => {
     } catch (e) { return false; }
 };
 
-const findUnlockedChapter = async (userId, chapterId) => {
-    const connection = getConnection();
+const findUnlockedChapter = async (userId, chapterId, connection = getConnection()) => {
     const [rows] = await connection.execute(
         'SELECT 1 FROM user_unlocked_chapters WHERE userId = ? AND chapterId = ?',
         [userId, chapterId]
@@ -368,14 +367,12 @@ const incrementChapterViewCount = async (comicId, chapterId) => {
     } catch (logError) {}
 };
 
-const findChapterForUnlock = async (chapterId) => {
-    const connection = getConnection();
+const findChapterForUnlock = async (chapterId, connection = getConnection()) => {
     const [rows] = await connection.execute('SELECT price, comicId FROM chapters WHERE id = ?', [chapterId]);
     return rows.length > 0 ? rows[0] : null;
 };
 
-const insertUnlockedChapter = async (userId, chapterId) => {
-    const connection = getConnection();
+const insertUnlockedChapter = async (userId, chapterId, connection = getConnection()) => {
     await connection.execute('INSERT INTO user_unlocked_chapters (userId, chapterId) VALUES (?, ?)', [userId, chapterId]);
 };
 

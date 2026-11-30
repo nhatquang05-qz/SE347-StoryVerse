@@ -2,6 +2,7 @@ const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { loader, response } = require('../helpers/load.helper');
 const { sign, callback } = require('../helpers/payment.helper');
+const { paymentDatabase } = require('../mocks/paymentDatabase.mock');
 
 test('VNPay recharge uses server price and independently verifiable signature', async () => {
 	const controller = loader()('controllers/paymentController.js');
@@ -33,16 +34,17 @@ for (const patch of [{ vnp_SecureHash: 'invalid' }, { vnp_Amount: '100' }])
 		assert.equal(res.body.status, 'error');
 		assert.match(res.body.message, /Chữ ký/);
 	});
-test('VNPay repeated successful transaction does not credit again', async () => {
-	const controller = loader({
-		'models/paymentModel.js': {
-			getTransactionByCode: async () => ({ status: 'SUCCESS', type: 'RECHARGE' }),
-		},
-		'services/rewardService.js': {},
-	})('controllers/paymentController.js');
+test('VNPay repeated successful transaction does not credit again', async (t) => {
+	const database = paymentDatabase({ transaction: { status: 'SUCCESS', type: 'RECHARGE', userId: 7, orderId: 1, amount: 20000 } });
+	const load = loader(database.mocks);
+	const db = load('db/connection.js');
+	await db.connectDB();
+	t.after(() => db.closeDB());
+	const controller = load('controllers/paymentController.js');
 	const res = response();
 	await controller.vnpayReturn({ body: callback() }, res);
 	assert.equal(res.body.status, 'success');
+	assert.equal(database.events.includes('credit'), false);
 });
 test('BUG-PAY-01 signed callback with wrong amount must not credit coins', async () => {
 	let credits = 0;
@@ -51,8 +53,8 @@ test('BUG-PAY-01 signed callback with wrong amount must not credit coins', async
 			getTransactionByCode: async () => null,
 			createTransactionRaw: async () => {},
 		},
-		'services/rewardService.js': {
-			addExpService: async () => {
+		'services/paymentService.js': {
+			processRecharge: async () => {
 				credits++;
 				return { coinBalance: 550 };
 			},

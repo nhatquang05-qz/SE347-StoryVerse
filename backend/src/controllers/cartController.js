@@ -128,6 +128,10 @@ const updateQuantity = async (req, res) => {
         const comicId = Number(req.body.comicId);
         const quantity = Number(req.body.quantity);
 
+        if (!Number.isSafeInteger(comicId) || comicId <= 0 || !Number.isSafeInteger(quantity)) {
+            return res.status(400).json({ message: 'Thông tin sản phẩm hoặc số lượng không hợp lệ.' });
+        }
+
         if (quantity <= 0) {
             await cartModel.removeFromCartRaw(userId, comicId);
         } else {

@@ -1,5 +1,6 @@
 const { addCoinExperience } = require('../utils/experience');
 const { getConnection } = require('../db/connection'); 
+const { withTransaction } = require('../db/connection');
 const comicModel = require('../models/comicModel'); 
 const userModel = require('../models/userModel'); 
 
@@ -224,54 +225,52 @@ const unlockChapterService = async (userId, chapterId) => {
     }
 
     try {
-        const chapterData = await comicModel.findChapterForUnlock(chapterId);
-        if (!chapterData) {
-            throw { status: 404, error: 'Chapter not found.' };
-        }
-        const chapterPrice = parseInt(chapterData.price);
-        const comicId = chapterData.comicId; 
+        return await withTransaction(async (conn) => {
+            const chapterData = await comicModel.findChapterForUnlock(chapterId, conn);
+            if (!chapterData) {
+                throw { status: 404, error: 'Chapter not found.' };
+            }
+            const chapterPrice = parseInt(chapterData.price, 10);
 
-        const user = await userModel.findUserById(userId, false); 
-        if (!user) {
-            throw { status: 404, error: 'User not found.' };
-        }
-        
-        let { coinBalance, level, exp } = user;
-        coinBalance = parseInt(coinBalance);
-        level = parseInt(level);
-        exp = parseFloat(exp);
-        const initialLevel = level;
+            const user = await userModel.findUserById(userId, true, conn);
+            if (!user) {
+                throw { status: 404, error: 'User not found.' };
+            }
 
-        if (chapterPrice === 0) {
-             const existingFreeUnlock = await comicModel.findUnlockedChapter(userId, chapterId);
-             if (!existingFreeUnlock) {
-                 await comicModel.insertUnlockedChapter(userId, chapterId);
-             }
-             return { message: 'Chapter is free and unlocked.', level, exp, coinBalance, levelUpOccurred: false };
-        }
+            let { coinBalance, level, exp } = user;
+            coinBalance = parseInt(coinBalance, 10);
+            level = parseInt(level, 10);
+            exp = parseFloat(exp);
+            const initialLevel = level;
 
-        if (coinBalance < chapterPrice) {
-            throw { status: 400, error: 'Số dư Xu không đủ. Vui lòng nạp thêm Xu.' };
-        }
+            const existingUnlock = await comicModel.findUnlockedChapter(userId, chapterId, conn);
+            if (existingUnlock) {
+                return { message: 'Chapter already unlocked.', level, exp, coinBalance, levelUpOccurred: false };
+            }
 
-        const existingUnlock = await comicModel.findUnlockedChapter(userId, chapterId);
-        if (existingUnlock) {
-            return { message: 'Chapter already unlocked.', level, exp, coinBalance, levelUpOccurred: false };
-        }
-        await comicModel.insertUnlockedChapter(userId, chapterId);
+            if (chapterPrice === 0) {
+                await comicModel.insertUnlockedChapter(userId, chapterId, conn);
+                return { message: 'Chapter is free and unlocked.', level, exp, coinBalance, levelUpOccurred: false };
+            }
 
-        const newCoinBalance = coinBalance - chapterPrice;
-        const { level: currentLevel, exp: currentExp } = addCoinExperience(level, exp, chapterPrice);
+            if (coinBalance < chapterPrice) {
+                throw { status: 400, error: 'Số dư Xu không đủ. Vui lòng nạp thêm Xu.' };
+            }
 
-        await userModel.updateUserBalanceAndExpRaw(userId, newCoinBalance, currentLevel, currentExp);
+            await comicModel.insertUnlockedChapter(userId, chapterId, conn);
 
-        return {
-            level: currentLevel,
-            exp: currentExp,
-            coinBalance: newCoinBalance,
-            levelUpOccurred: currentLevel > initialLevel
-        };
+            const newCoinBalance = coinBalance - chapterPrice;
+            const { level: currentLevel, exp: currentExp } = addCoinExperience(level, exp, chapterPrice);
 
+            await userModel.updateUserBalanceAndExpRaw(userId, newCoinBalance, currentLevel, currentExp, conn);
+
+            return {
+                level: currentLevel,
+                exp: currentExp,
+                coinBalance: newCoinBalance,
+                levelUpOccurred: currentLevel > initialLevel,
+            };
+        });
     } catch (error) {
         console.error('Unlock chapter error in service:', error);
         throw { status: error.status || 500, error: error.error || 'Failed to unlock chapter' };

@@ -100,8 +100,8 @@ test('BUG-ORDER-01 order must reject or recompute tampered total', async () => {
 			return [{ insertId: 42, affectedRows: 1 }];
 		},
 	};
-	await order(conn).createOrderWithStockLock({ ...input, totalAmount: 1 });
-	assert.ok(storedTotal >= 200, `Tổng lưu=${storedTotal}, riêng tiền hàng=200`);
+	await assert.rejects(order(conn).createOrderWithStockLock({ ...input, totalAmount: 1 }), { status: 409 });
+	assert.equal(storedTotal, undefined, 'Không ghi đơn có tổng tiền bị sửa');
 });
 test('voucher SQL keeps hostile code in parameter binding', async () => {
 	const value = "x' OR 1=1 --";

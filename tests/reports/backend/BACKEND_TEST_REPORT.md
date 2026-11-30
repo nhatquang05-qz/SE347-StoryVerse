@@ -117,3 +117,15 @@ Không có production source change cần mô tả refactor. Không commit/push/
    bằng DI chuẩn nếu muốn giảm phụ thuộc Module._compile (API nội bộ Node của harness).
 4. Đưa npm test và coverage lên CI khi có chính sách xử lý known failures. Không dùng
    continue-on-error để che bug và không coi coverage hiện tại là production readiness.
+
+---
+
+## Cập nhật sau Handoff Bug Fixing (2026-12-01 — Codex + Antigravity)
+
+Sau khi Codex sửa 10 bug thực thi ban đầu (+ `AUDIT-MED-04`) và Antigravity tiếp quản sửa thêm 3 bug từ static audit (`AUDIT-HIGH-02`, `AUDIT-MED-01`, `AUDIT-MED-02`):
+
+- **Tổng kết thực thi**: **138/138 PASS, 0 fail, 0 skipped** trên cả 2 lần chạy liên tiếp (`npm test` exit `0`).
+  - `test:unit`: 80/80 | `test:api`: 11/11 | `test:integration`: 19/19 | `test:security`: 16/16 | `test:concurrency`: 1/1 | `test:database`: 11/11.
+- **Native V8 Coverage (`src/**/*.js`)**: **40.96% lines, 69.79% branches, 28.48% functions**.
+- **Syntax check (`node --check`)**: **140/140 file JS pass**.
+- Chi tiết bàn giao và bằng chứng từng bug xem tại [BACKEND_HANDOFF_REPORT.md](BACKEND_HANDOFF_REPORT.md) và [BACKEND_BUG_FIX_REPORT.md](BACKEND_BUG_FIX_REPORT.md).

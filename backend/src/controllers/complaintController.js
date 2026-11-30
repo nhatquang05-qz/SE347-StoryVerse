@@ -6,6 +6,10 @@ const createComplaint = async (req, res) => {
         const { orderId, description, images, video } = req.body;
         const userId = req.userId;
 
+        if (!await complaintModel.isOrderOwner(orderId, userId)) {
+            return res.status(404).json({ message: 'Không tìm thấy đơn hàng.' });
+        }
+
         const existing = await complaintModel.getComplaintByOrderRaw(orderId);
         if (existing) {
             return res.status(400).json({ message: 'Đơn hàng này đã có khiếu nại.' });
@@ -23,6 +27,9 @@ const getComplaintByOrder = async (req, res) => {
     try {
         const { orderId } = req.params;
         const complaint = await complaintModel.getComplaintByOrderRaw(orderId);
+        if (complaint && Number(complaint.userId) !== Number(req.userId)) {
+            return res.status(404).json({ message: 'Không tìm thấy khiếu nại.' });
+        }
         res.json({ complaint });
     } catch (error) {
         res.status(500).json({ message: 'Lỗi server' });

@@ -15,15 +15,6 @@ const startServer = async () => {
         io.on('connection', (clientSocket) => {
             console.log('Client connected:', clientSocket.id);
 
-            clientSocket.on('join_room', (room) => {
-                clientSocket.join(room);
-                console.log(`User ${clientSocket.id} joined room: ${room}`);
-            });
-
-            clientSocket.on('leave_room', (room) => {
-                clientSocket.leave(room);
-                console.log(`User ${clientSocket.id} left room: ${room}`);
-            });
             
             clientSocket.on('disconnect', () => {
                 console.log('Client disconnected:', clientSocket.id);

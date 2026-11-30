@@ -18,6 +18,13 @@ const getComplaintByOrderRaw = async (orderId) => {
     return rows[0] || null;
 };
 
+const isOrderOwner = async (orderId, userId) => {
+    const [rows] = await getConnection().execute(
+        'SELECT id FROM orders WHERE id = ? AND userId = ?', [orderId, userId]
+    );
+    return rows.length > 0;
+};
+
 const updateComplaintStatusRaw = async (id, adminReply, status) => {
     const connection = getConnection();
     await connection.execute(
@@ -62,6 +69,7 @@ const getComplaintByIdRaw = async (id) => {
 };
 
 module.exports = {
+    isOrderOwner,
     createComplaintRaw,
     getComplaintByOrderRaw,
     updateComplaintStatusRaw,

@@ -41,13 +41,19 @@ const getPool = () => {
 const withTransaction = async (callback) => {
 	const dbPool = getPool();
 	const conn = await dbPool.getConnection();
-	await conn.beginTransaction();
+	let started = false;
 	try {
+		await conn.beginTransaction();
+		started = true;
 		const result = await callback(conn);
 		await conn.commit();
 		return result;
 	} catch (error) {
-		await conn.rollback();
+		if (started) {
+			try { await conn.rollback(); } catch (rollbackError) {
+				console.error('Transaction rollback failed:', rollbackError);
+			}
+		}
 		throw error;
 	} finally {
 		conn.release();

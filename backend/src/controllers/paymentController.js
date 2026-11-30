@@ -2,7 +2,7 @@ const moment = require('moment');
 const qs = require('qs');
 const crypto = require('crypto');
 const { VNP_TMN_CODE, VNP_HASH_SECRET, VNP_URL, VNP_RETURN_URL } = require('../config/appConfig');
-const rewardService = require('../services/rewardService');
+const paymentService = require('../services/paymentService');
 const paymentModel = require('../models/paymentModel');
 const inventoryService = require('../services/inventoryService');
 const inventoryModel = require('../models/inventoryModel');
@@ -61,7 +61,7 @@ const decodeOrderInfo = (rawInfo) => {
 
 const createPaymentUrl = async (req, res) => {
 	try {
-		const { paymentType, packId, amount, orderReference } = req.body;
+		const { paymentType, packId, orderReference } = req.body;
 
 		if (!req.userId) {
 			return res.status(401).json({ message: 'Không tìm thấy thông tin người dùng' });
@@ -80,11 +80,13 @@ const createPaymentUrl = async (req, res) => {
 			orderInfo = `Nap xu goi ${packId} cho user ${userId}`;
 			orderId = generateTransactionCode('RC', userId);
 		} else if (paymentType === 'PURCHASE') {
-			if (!amount || amount <= 0)
-				return res.status(400).json({ message: 'Số tiền không hợp lệ' });
-
-			finalAmount = amount;
-			const refId = orderReference || userId;
+			const refId = Number(orderReference);
+			if (!Number.isSafeInteger(refId) || refId <= 0) return res.status(400).json({ message: 'Mã đơn hàng không hợp lệ.' });
+			const order = await paymentModel.findPurchaseOrder(refId, userId);
+			if (!order) return res.status(404).json({ message: 'Không tìm thấy đơn hàng.' });
+			if (order.paymentMethod !== 'VNPAY' || order.status !== 'PENDING') return res.status(409).json({ message: 'Đơn hàng không ở trạng thái chờ thanh toán VNPAY.' });
+			finalAmount = Number(order.totalAmount);
+			if (!Number.isFinite(finalAmount) || finalAmount <= 0 || !Number.isSafeInteger(Math.round(finalAmount * 100))) return res.status(400).json({ message: 'Số tiền không hợp lệ.' });
 			orderId = generateTransactionCode('SV', refId);
 			orderInfo = `Thanh toan don hang ${refId} user ${userId}`;
 		} else {
@@ -109,7 +111,7 @@ const createPaymentUrl = async (req, res) => {
 		vnp_Params['vnp_TxnRef'] = orderId;
 		vnp_Params['vnp_OrderInfo'] = orderInfo;
 		vnp_Params['vnp_OrderType'] = 'other';
-		vnp_Params['vnp_Amount'] = finalAmount * 100;
+		vnp_Params['vnp_Amount'] = Math.round(finalAmount * 100);
 		vnp_Params['vnp_ReturnUrl'] = VNP_RETURN_URL;
 		vnp_Params['vnp_IpAddr'] = ipAddr;
 		vnp_Params['vnp_CreateDate'] = createDate;
@@ -143,18 +145,22 @@ const vnpayReturn = async (req, res) => {
 	const hmac = crypto.createHmac('sha512', VNP_HASH_SECRET);
 	const signed = hmac.update(Buffer.from(signData, 'utf-8')).digest('hex');
 
-	if (secureHash !== signed) {
+	if (typeof secureHash !== 'string' || !/^[a-fA-F0-9]{128}$/.test(secureHash) || !crypto.timingSafeEqual(Buffer.from(secureHash, 'hex'), Buffer.from(signed, 'hex'))) {
 		return res.json({ status: 'error', message: 'Chữ ký không hợp lệ' });
 	}
 
 	const responseCode = vnp_Params['vnp_ResponseCode'];
 	const orderInfo = decodeOrderInfo(vnp_Params['vnp_OrderInfo']);
 	const vnpTxnRef = vnp_Params['vnp_TxnRef'];
-	const vnpAmount = parseInt(vnp_Params['vnp_Amount'], 10) / 100;
+	const rawAmount = req.body.vnp_Amount;
+	if (!/^\d+$/.test(String(rawAmount)) || !Number.isSafeInteger(Number(rawAmount)) || Number(rawAmount) <= 0 || !vnpTxnRef) {
+		return res.status(400).json({ status: 'error', message: 'Dữ liệu giao dịch không hợp lệ.' });
+	}
+	const vnpAmount = Number(rawAmount) / 100;
 
-	const rechargeMatch = orderInfo.match(/Nap xu goi\s*(\d+)\s*cho user\s*(\d+)/);
+	const rechargeMatch = orderInfo.match(/^Nap xu goi\s*(\d+)\s*cho user\s*(\d+)$/);
 	const purchaseMatch = orderInfo.match(
-		/Thanh toan don hang\s*([a-zA-Z0-9]+)\s*user\s*(\d+)/,
+		/^Thanh toan don hang\s*(\d+)\s*user\s*(\d+)$/,
 	);
 
 	// ------------------------------------------------------------------------
@@ -162,90 +168,40 @@ const vnpayReturn = async (req, res) => {
 	// ------------------------------------------------------------------------
 	if (responseCode === '00') {
 		try {
-			const existingTransaction = await paymentModel.getTransactionByCode(vnpTxnRef);
-			if (existingTransaction) {
-				if (existingTransaction.status === 'SUCCESS') {
-					return res.json({
-						status: 'success',
-						type: existingTransaction.type,
-						message: 'Giao dịch đã được xử lý thành công',
-						data: {
-							orderId: existingTransaction.orderId,
-							amount: vnpAmount,
-						},
-					});
-				}
-			}
-
 			if (rechargeMatch) {
 				const packId = parseInt(rechargeMatch[1], 10);
 				const userId = parseInt(rechargeMatch[2], 10);
 				const pack = rechargePacks.find((p) => p.id === packId);
 
-				if (pack) {
-					const totalCoinsToAdd = pack.coins + pack.bonus;
-					const expToAdd = totalCoinsToAdd;
-					const result = await rewardService.addExpService(userId, {
-						amount: expToAdd,
-						source: 'recharge',
-						coinIncrease: totalCoinsToAdd,
-					});
-
-					await paymentModel.createTransactionRaw(
-						userId,
-						packId,
-						vnpAmount,
-						'SUCCESS',
-						'RECHARGE',
-						`Nạp gói ${packId}: ${totalCoinsToAdd} Xu`,
-						vnpTxnRef,
-					);
-
-					await Notification.create({
-						userId: userId,
-						type: 'RECHARGE',
-						title: 'Nạp xu thành công',
-						message: `Bạn đã nạp thành công gói <b>${packId}</b>. Tài khoản được cộng <b>${totalCoinsToAdd}</b> xu.`,
-						referenceId: packId,
-						referenceType: 'RECHARGE',
-					});
-
-					return res.json({
-						status: 'success',
-						type: 'RECHARGE',
-						message: 'Nạp xu thành công',
-						data: {
-							amount: totalCoinsToAdd,
-							newBalance: result.coinBalance,
-							level: result.level,
-							levelUpOccurred: result.levelUpOccurred,
-						},
-					});
-				}
-			}
+                if (!pack || vnpAmount !== pack.price) {
+                    return res.status(400).json({ status: 'error', message: 'Số tiền hoặc gói nạp không hợp lệ.' });
+                }
+                const totalCoinsToAdd = pack.coins + pack.bonus;
+                const result = await paymentService.processRecharge(userId, pack, vnpAmount, vnpTxnRef);
+                if (!result.duplicate) {
+                    try {
+                        await Notification.create({ userId, type: 'RECHARGE', title: 'Nạp xu thành công', message: 'Bạn đã nạp thành công ' + totalCoinsToAdd + ' xu.', referenceId: packId, referenceType: 'RECHARGE' });
+                    } catch (error) { console.error('Recharge notification error:', error); }
+                }
+                return res.json({ status: 'success', type: 'RECHARGE', message: 'Nạp xu thành công', data: { amount: totalCoinsToAdd, newBalance: result.coinBalance, level: result.level, levelUpOccurred: result.levelUpOccurred } });
+            }
 
 			if (purchaseMatch) {
 				const orderRef = purchaseMatch[1];
 				const userId = parseInt(purchaseMatch[2], 10);
 
 				const outcome = await withTransaction(async (conn) => {
-					const [existingRows] = await conn.execute(
-						'SELECT id, status FROM payment_transactions WHERE transactionCode = ? FOR UPDATE',
-						[vnpTxnRef],
-					);
-					if (existingRows.length > 0 && existingRows[0].status === 'SUCCESS') {
-						return { duplicate: true };
-					}
-
-					const [orderRows] = await conn.execute(
-						'SELECT id, status, stockReserved FROM orders WHERE id = ? FOR UPDATE',
-						[orderRef],
-					);
-					if (orderRows.length === 0) {
-						throw { status: 404, error: 'Không tìm thấy đơn hàng tương ứng.' };
-					}
-
-					const order = orderRows[0];
+                    const order = await paymentModel.lockPurchaseOrder(conn, orderRef);
+                    if (!order) throw { status: 404, error: 'Không tìm thấy đơn hàng tương ứng.' };
+                    if (Number(order.userId) !== userId || Number(order.totalAmount) !== vnpAmount || order.paymentMethod !== 'VNPAY') {
+                        throw { status: 400, error: 'Giao dịch không khớp đơn hàng.' };
+                    }
+                    const existing = await paymentModel.getTransactionByCode(vnpTxnRef, conn);
+                    if (existing) {
+                        if (existing.status === 'SUCCESS' && existing.type === 'PURCHASE' && Number(existing.userId) === userId && String(existing.orderId) === String(orderRef) && Number(existing.amount) === vnpAmount) return { duplicate: true };
+                        throw { status: 409, error: 'Giao dịch đã được xử lý hoặc không khớp đơn hàng.' };
+                    }
+                    if (!['PENDING', 'PAYMENT_FAILED'].includes(order.status)) throw { status: 409, error: 'Trạng thái đơn hàng không cho phép thanh toán.' };
 					const [orderItems] = await conn.execute(
 						`SELECT oi.comicId, oi.quantity, oi.costPrice, c.isDigital, c.title
 						FROM order_items oi
@@ -390,22 +346,11 @@ const vnpayReturn = async (req, res) => {
 				message: 'Không nhận diện được loại giao dịch: ' + orderInfo,
 			});
 		} catch (error) {
-			if (error.code === 'ER_DUP_ENTRY') {
-				return res.json({
-					status: 'success',
-					type: purchaseMatch ? 'PURCHASE' : 'RECHARGE',
-					message: 'Giao dịch đã được xử lý thành công',
-					data: {
-						orderId: purchaseMatch ? purchaseMatch[1] : undefined,
-						amount: vnpAmount,
-					},
-				});
-			}
 
 			console.error('DB Update Error:', error);
 			return res
-				.status(500)
-				.json({ status: 'error', message: 'Lỗi cập nhật dữ liệu: ' + error.message });
+				.status(error.status || 500)
+				.json({ status: 'error', message: error.error || 'Lỗi cập nhật dữ liệu.' });
 		}
 	}
 
@@ -422,6 +367,12 @@ const vnpayReturn = async (req, res) => {
 			const userId = parseInt(purchaseMatch[2], 10);
 
 			const releaseResult = await withTransaction(async (conn) => {
+                const order = await paymentModel.lockPurchaseOrder(conn, orderRef);
+                if (!order || Number(order.userId) !== userId || Number(order.totalAmount) !== vnpAmount || order.paymentMethod !== 'VNPAY') throw { status: 400, error: 'Giao dịch không khớp đơn hàng.' };
+                if (!['PENDING', 'PAYMENT_FAILED'].includes(order.status)) throw { status: 409, error: 'Đơn hàng đã được xử lý, không thể hoàn kho.' };
+                const existing = await paymentModel.getTransactionByCode(vnpTxnRef, conn);
+                if (existing && existing.status === 'SUCCESS') throw { status: 409, error: 'Giao dịch đã thanh toán thành công.' };
+
 				const resRelease = await inventoryService.releaseOrderStockInTx(
 					conn,
 					orderRef,
@@ -504,6 +455,7 @@ const vnpayReturn = async (req, res) => {
 		}
 	} catch (err) {
 		console.error('Handle VNPAY Failure Error:', err);
+		return res.status(err.status || 500).json({ status: 'error', message: err.error || 'Lỗi cập nhật giao dịch.' });
 	}
 
 	return res.json({

@@ -104,7 +104,7 @@ test('BUG-ROUTE-01 order create alias must require authentication', async (t) =>
 });
 test('BUG-ROLE-01 ordinary member must not read moderation reports', async (t) => {
 	const request = await api(t, {
-		'db/connection.js': { getConnection: () => ({ query: async () => [[]] }) },
+		'db/connection.js': { getConnection: () => ({ query: async () => [[]], execute: async () => [[{ email: 'reader@example.test' }]] }) },
 	});
 	assert.equal((await request('/api/reports/pending', { token: token() })).status, 403);
 });

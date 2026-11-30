@@ -1,7 +1,6 @@
 const orderModel = require('../models/orderModel');
 const cartModel = require('../models/cartModel');
 const comicModel = require('../models/comicModel');
-const voucherModel = require('../models/voucherModel');
 const paymentModel = require('../models/paymentModel');
 const Notification = require('../models/notificationModel');
 const inventoryService = require('../services/inventoryService');
@@ -26,27 +25,6 @@ const createOrder = async (req, res) => {
 			console.error('Release expired orders warning:', expErr.message);
 		}
 
-		if (voucherCode) {
-			const voucher = await voucherModel.getVoucherByCode(voucherCode);
-			if (voucher) {
-				const hasUsed = await voucherModel.checkUserUsage(userId, voucher.id);
-				if (hasUsed) {
-					return res.status(400).json({ message: 'Bạn đã sử dụng mã giảm giá này rồi.' });
-				}
-
-				if (voucher.usageLimit !== null && voucher.usedCount >= voucher.usageLimit) {
-					return res.status(400).json({ message: 'Mã giảm giá đã hết lượt sử dụng.' });
-				}
-				const now = new Date();
-				if (voucher.endDate && new Date(voucher.endDate) < now) {
-					return res.status(400).json({ message: 'Mã giảm giá đã hết hạn.' });
-				}
-			} else {
-				return res.status(404).json({ message: 'Mã giảm giá không tồn tại.' });
-			}
-		}
-
-		// Tạo đơn + khóa dòng + trừ kho atomic (chống overselling khi race condition)
 		const orderId = await orderModel.createOrderWithStockLock({
 			userId,
 			fullName,
@@ -55,15 +33,8 @@ const createOrder = async (req, res) => {
 			totalAmount,
 			paymentMethod,
 			items,
+			voucherCode,
 		});
-
-		if (voucherCode) {
-			try {
-				await voucherModel.incrementVoucherUsage(voucherCode, userId);
-			} catch (vErr) {
-				console.error('Lỗi voucher:', vErr);
-			}
-		}
 
 		if (paymentMethod === 'COD') {
 			await cartModel.clearCartRaw(userId);
@@ -247,9 +218,24 @@ const getAllOrders = async (req, res) => {
 	}
 };
 
+const ALLOWED_ADMIN_ORDER_STATUSES = new Set([
+	'PENDING',
+	'PAID',
+	'PROCESSING',
+	'SHIPPING',
+	'DELIVERED',
+	'COMPLETED',
+	'CANCELLED',
+]);
+const TERMINAL_ORDER_STATUSES = new Set(['CANCELLED', 'PAYMENT_FAILED', 'COMPLETED']);
+
 const adminUpdateStatus = async (req, res) => {
 	const { id } = req.params;
 	const { status } = req.body;
+
+	if (typeof status !== 'string' || !ALLOWED_ADMIN_ORDER_STATUSES.has(status)) {
+		return res.status(400).json({ message: 'Trạng thái đơn hàng không hợp lệ.' });
+	}
 
 	try {
 		const connection = getConnection();
@@ -282,6 +268,19 @@ const adminUpdateStatus = async (req, res) => {
 			});
 
 			return res.json({ message: 'Đã hủy đơn hàng và hoàn lại tồn kho thành công' });
+		}
+
+		const [currentRows] = await connection.execute('SELECT status FROM orders WHERE id = ?', [
+			id,
+		]);
+		if (currentRows.length === 0) {
+			return res.status(404).json({ message: 'Không tìm thấy đơn hàng' });
+		}
+		const currentStatus = currentRows[0].status;
+		if (TERMINAL_ORDER_STATUSES.has(currentStatus) && status !== currentStatus) {
+			return res.status(400).json({
+				message: 'Không thể thay đổi trạng thái đơn hàng đã hoàn tất hoặc đã hủy.',
+			});
 		}
 
 		await orderModel.updateOrderStatusRaw(id, status);

@@ -1,7 +1,6 @@
 const { getConnection } = require('../db/connection');
 
-const createTransactionRaw = async (userId, orderId, amount, status, type, description, transactionCode) => {
-    const connection = getConnection();
+const createTransactionRaw = async (userId, orderId, amount, status, type, description, transactionCode, connection = getConnection()) => {
     
     const [result] = await connection.execute(
         'INSERT INTO payment_transactions (userId, orderId, amount, status, type, description, transactionCode) VALUES (?, ?, ?, ?, ?, ?, ?)',
@@ -57,8 +56,7 @@ const getTransactionHistoryRaw = async (userId) => {
     }
 };
 
-const getTransactionByCode = async (transactionCode) => {
-    const connection = getConnection();
+const getTransactionByCode = async (transactionCode, connection = getConnection()) => {
     const [rows] = await connection.execute(
         'SELECT * FROM payment_transactions WHERE transactionCode = ?',
         [transactionCode]
@@ -68,7 +66,27 @@ const getTransactionByCode = async (transactionCode) => {
 
 const createPayment = createTransactionRaw;
 
+const lockRechargeUser = async (connection, userId) => {
+    const [rows] = await connection.execute('SELECT id, coinBalance, level, exp FROM users WHERE id = ? FOR UPDATE', [userId]);
+    return rows[0];
+};
+const saveRechargeProgress = async (connection, userId, balance, level, exp) => {
+    await connection.execute('UPDATE users SET coinBalance = ?, level = ?, exp = ? WHERE id = ?', [balance, level, exp, userId]);
+};
+const findPurchaseOrder = async (orderId, userId) => {
+    const [rows] = await getConnection().execute('SELECT id, totalAmount, status, paymentMethod FROM orders WHERE id = ? AND userId = ?', [orderId, userId]);
+    return rows[0];
+};
+const lockPurchaseOrder = async (connection, orderId) => {
+    const [rows] = await connection.execute('SELECT id, userId, totalAmount, paymentMethod, status, stockReserved FROM orders WHERE id = ? FOR UPDATE', [orderId]);
+    return rows[0];
+};
+
 module.exports = { 
+    lockRechargeUser,
+    saveRechargeProgress,
+    findPurchaseOrder,
+    lockPurchaseOrder,
     createTransactionRaw, 
     getTransactionHistoryRaw,
     createPayment,

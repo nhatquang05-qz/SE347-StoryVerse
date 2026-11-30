@@ -1,5 +1,6 @@
 const { getConnection, withTransaction } = require('../db/connection');
 const inventoryModel = require('./inventoryModel');
+const { calculateOrderTotal } = require('../utils/orderPricing');
 
 /**
  * Tạo đơn hàng kèm khóa dòng tồn kho (SELECT ... FOR UPDATE) và trừ kho atomic
@@ -13,8 +14,12 @@ const createOrderWithStockLock = async ({
 	totalAmount,
 	paymentMethod,
 	items,
+	voucherCode,
 }) => {
 	return withTransaction(async (conn) => {
+		if (!Number.isSafeInteger(Number(userId)) || Number(userId) <= 0 || !Array.isArray(items) || !items.length || !['COD', 'VNPAY'].includes(paymentMethod)) {
+			throw { status: 400, error: 'Dữ liệu đơn hàng không hợp lệ.' };
+		}
 		// Gộp các item trùng comicId (nếu có) và sắp xếp theo comicId ASC để tránh deadlock
 		const mergedMap = new Map();
 		for (const item of items) {
@@ -29,6 +34,7 @@ const createOrderWithStockLock = async ({
 			const existing = mergedMap.get(comicId);
 			if (existing) {
 				existing.quantity += qty;
+				if (!Number.isSafeInteger(existing.quantity)) throw { status: 400, error: 'Số lượng mua không hợp lệ.' };
 			} else {
 				mergedMap.set(comicId, { ...item, id: comicId, quantity: qty });
 			}
@@ -56,6 +62,7 @@ const createOrderWithStockLock = async ({
 
 			const comic = comicRows[0];
 			const isPhysical = Number(comic.isDigital) === 0;
+			if (!isPhysical) throw { status: 400, error: 'Truyện Online không thể thêm vào đơn hàng giấy.' };
 			let activeFlashSaleItem = null;
 
 			if (isPhysical) {
@@ -117,6 +124,20 @@ const createOrderWithStockLock = async ({
 			});
 		}
 
+		let voucher = null;
+		if (voucherCode) {
+			const [rows] = await conn.execute('SELECT * FROM vouchers WHERE code = ? FOR UPDATE', [voucherCode]);
+			voucher = rows[0];
+			if (!voucher) throw { status: 404, error: 'Mã giảm giá không tồn tại.' };
+			const [usage] = await conn.execute('SELECT id FROM user_voucher_usage WHERE userId = ? AND voucherId = ?', [userId, voucher.id]);
+			if (usage.length) throw { status: 400, error: 'Bạn đã sử dụng mã giảm giá này rồi.' };
+		}
+		const subtotal = lockedDetails.reduce((sum, { item, comic, activeFlashSaleItem }) => sum + item.quantity * Number(activeFlashSaleItem ? activeFlashSaleItem.salePrice : comic.price), 0);
+		const verifiedTotal = calculateOrderTotal(subtotal, voucher);
+		if (!Number.isFinite(Number(totalAmount)) || Math.round(Number(totalAmount) * 100) !== Math.round(verifiedTotal * 100)) {
+			throw { status: 409, error: 'Tổng tiền đã thay đổi. Vui lòng kiểm tra lại giỏ hàng.' };
+		}
+
 		// Tạo đơn hàng (đánh dấu stockReserved = 1 nếu có truyện giấy; VNPAY có hạn 15 phút)
 		const stockReserved = hasPhysicalItem ? 1 : 0;
 		const isVnpay = paymentMethod === 'VNPAY';
@@ -124,7 +145,7 @@ const createOrderWithStockLock = async ({
 			`INSERT INTO orders
 				(userId, fullName, phone, address, totalAmount, paymentMethod, status, stockReserved, expiresAt, createdAt)
 			VALUES (?, ?, ?, ?, ?, ?, 'PENDING', ?, ${isVnpay ? 'DATE_ADD(NOW(), INTERVAL 15 MINUTE)' : 'NULL'}, NOW())`,
-			[userId, fullName, phone, address, totalAmount, paymentMethod, stockReserved],
+			[userId, fullName, phone, address, verifiedTotal, paymentMethod, stockReserved],
 		);
 		const orderId = orderResult.insertId;
 
@@ -212,6 +233,10 @@ const createOrderWithStockLock = async ({
 			);
 		}
 
+		if (voucher) {
+			await conn.execute('UPDATE vouchers SET usedCount = usedCount + 1 WHERE id = ?', [voucher.id]);
+			await conn.execute('INSERT INTO user_voucher_usage (userId, voucherId) VALUES (?, ?)', [userId, voucher.id]);
+		}
 		return orderId;
 	});
 };
