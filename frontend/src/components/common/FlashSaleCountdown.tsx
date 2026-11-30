@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../../assets/styles/FlashSaleCountdown.css';
-import { calculateCountdownTimeLeft } from '../../utils/shoppingUtils';
+import { calculateCountdownTimeLeft, formatCountdownDigits } from '../../utils/shoppingUtils';
 
 interface FlashSaleCountdownProps {
 	targetDate: string;
@@ -39,14 +39,13 @@ const SlidingDigit = ({ digit }: { digit: string }) => {
 };
 
 const TimeBlock = ({ value }: { value: number }) => {
-	const strVal = value < 10 ? `0${value}` : value.toString();
-	const digit1 = strVal.charAt(0);
-	const digit2 = strVal.charAt(1);
+	const digits = formatCountdownDigits(value);
 
 	return (
 		<>
-			<SlidingDigit digit={digit1} />
-			<SlidingDigit digit={digit2} />
+			{digits.map((digit, index) => (
+				<SlidingDigit key={index} digit={digit} />
+			))}
 		</>
 	);
 };

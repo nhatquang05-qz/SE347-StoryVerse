@@ -7,6 +7,7 @@ import {
 	calculateCountdownTimeLeft,
 	calculateFinalAmount,
 	filterOrdersByTab,
+	formatCountdownDigits,
 	formatVndPrice,
 	normalizeOrderImageUrl,
 } from '../../src/utils/shoppingUtils.ts';
@@ -123,6 +124,14 @@ describe('shoppingUtils', () => {
 				seconds: 0,
 				isExpired: true,
 			});
+		});
+
+		it('formats countdown digits without truncating values >= 100 (FE-BUG-007 regression)', () => {
+			assert.deepEqual(formatCountdownDigits(0), ['0', '0']);
+			assert.deepEqual(formatCountdownDigits(5), ['0', '5']);
+			assert.deepEqual(formatCountdownDigits(42), ['4', '2']);
+			assert.deepEqual(formatCountdownDigits(120), ['1', '2', '0']);
+			assert.deepEqual(formatCountdownDigits(-3), ['0', '0']);
 		});
 	});
 });

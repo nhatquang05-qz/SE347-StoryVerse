@@ -79,3 +79,8 @@ export const calculateCountdownTimeLeft = (
 
 	return { hours: 0, minutes: 0, seconds: 0, isExpired: true };
 };
+
+export const formatCountdownDigits = (value: number): string[] => {
+	const safe = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+	return String(safe).padStart(2, '0').split('');
+};
