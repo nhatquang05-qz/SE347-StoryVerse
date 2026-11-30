@@ -464,3 +464,200 @@ html[data-theme='night'] .comm-empty-state {
 	color: var(--clr-primary);
 	background: color-mix(in srgb, var(--clr-primary) 12%, transparent);
 }
+
+.comm-trending-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.375rem;
+}
+
+.comm-trending-item {
+	width: 100%;
+	display: flex;
+	align-items: center;
+	gap: 0.625rem;
+	padding: 0.55rem 0.625rem;
+	border-radius: 0.625rem;
+	border: 1px solid transparent;
+	background: transparent;
+	color: var(--clr-text);
+	cursor: pointer;
+	text-align: left;
+	transition:
+		background-color 0.2s ease,
+		border-color 0.2s ease;
+}
+
+.comm-trending-item:hover {
+	background-color: var(--clr-background);
+	border-color: var(--clr-border-light);
+}
+
+.comm-trending-item.active {
+	background-color: color-mix(in srgb, var(--clr-primary) 12%, transparent);
+	border-color: var(--clr-primary);
+}
+
+html[data-theme='night'] .comm-trending-item {
+	color: #ffffff;
+}
+
+html[data-theme='night'] .comm-trending-item:hover {
+	background-color: #2b2b2b;
+	border-color: #444;
+}
+
+.comm-trending-rank {
+	width: 1.75rem;
+	font-size: 0.78rem;
+	font-weight: 700;
+	color: var(--clr-text-secondary);
+	flex-shrink: 0;
+}
+
+.comm-trending-item:nth-child(1) .comm-trending-rank,
+.comm-trending-item:nth-child(2) .comm-trending-rank,
+.comm-trending-item:nth-child(3) .comm-trending-rank {
+	color: var(--clr-primary);
+}
+
+.comm-trending-main {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	flex: 1;
+}
+
+.comm-trending-name {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.2rem;
+	font-size: 0.92rem;
+	font-weight: 600;
+	color: inherit;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.comm-trending-count {
+	font-size: 0.76rem;
+	color: var(--clr-text-secondary);
+	margin-top: 0.1rem;
+}
+
+html[data-theme='night'] .comm-trending-count,
+html[data-theme='night'] .comm-trending-rank {
+	color: #bdbdbd;
+}
+
+.comm-trending-empty {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--clr-text-secondary);
+	line-height: 1.45;
+}
+
+.comm-tag.active {
+	border-color: var(--clr-primary);
+	color: var(--clr-primary);
+	background-color: color-mix(in srgb, var(--clr-primary) 12%, transparent);
+	font-weight: 600;
+}
+
+.comm-tag-count {
+	font-size: 0.75rem;
+	opacity: 0.8;
+	margin-left: 0.15rem;
+}
+
+.comm-active-tag-banner {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	padding: 0.65rem 1rem;
+	margin-bottom: 1rem;
+	border-radius: 0.75rem;
+	background-color: color-mix(in srgb, var(--clr-primary) 10%, var(--clr-card-bg));
+	border: 1px solid color-mix(in srgb, var(--clr-primary) 35%, var(--clr-border-light));
+	color: var(--clr-text);
+	font-size: 0.9rem;
+}
+
+html[data-theme='night'] .comm-active-tag-banner {
+	background-color: rgba(100, 108, 255, 0.16);
+	border-color: rgba(100, 108, 255, 0.4);
+	color: #ffffff;
+}
+
+.comm-active-tag-text {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	flex-wrap: wrap;
+}
+
+.comm-clear-tag-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.3rem 0.65rem;
+	border-radius: 999rem;
+	border: 1px solid var(--clr-border-light);
+	background-color: var(--clr-card-bg);
+	color: var(--clr-text);
+	font-size: 0.8rem;
+	font-weight: 600;
+	cursor: pointer;
+	flex-shrink: 0;
+	transition: border-color 0.2s ease, color 0.2s ease;
+}
+
+.comm-clear-tag-btn:hover {
+	border-color: var(--clr-primary);
+	color: var(--clr-primary);
+}
+
+html[data-theme='night'] .comm-clear-tag-btn {
+	background-color: #2b2b2b;
+	border-color: #555;
+	color: #ffffff;
+}
+
+.comm-mobile-trending {
+	display: flex;
+	flex-direction: column;
+	gap: 0.5rem;
+	margin-bottom: 1rem;
+	padding: 0.75rem 0.875rem;
+	background-color: var(--clr-card-bg);
+	border: 1px solid var(--clr-border-light);
+	border-radius: 0.75rem;
+}
+
+html[data-theme='night'] .comm-mobile-trending {
+	background-color: #1e1e1e;
+	border-color: #444;
+}
+
+.comm-mobile-trending-label {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	font-size: 0.82rem;
+	font-weight: 700;
+	color: var(--clr-text-secondary);
+}
+
+.comm-mobile-trending-list {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.45rem;
+}
+
+@media (min-width: 64rem) {
+	.comm-mobile-trending {
+		display: none;
+	}
+}

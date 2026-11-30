@@ -1,5 +1,6 @@
 const { getConnection } = require('../db/connection');
-const Notification = require('../models/notificationModel'); 
+const Notification = require('../models/notificationModel');
+const hashtagService = require('../services/hashtagService');
 async function getActorInfo(connection, userId) {
     const [rows] = await connection.execute('SELECT fullName, avatarUrl FROM users WHERE id = ?', [userId]);
     return rows[0] || { fullName: 'Ai đó', avatarUrl: null };
@@ -8,7 +9,14 @@ async function getActorInfo(connection, userId) {
 const getPosts = async (req, res) => {
     try {
         const connection = getConnection();
-        const currentUserId = req.userId || 0; 
+        const currentUserId = req.userId || 0;
+        const normalizedTag = hashtagService.normalizeTagName(req.query.tag || '');
+
+        const tagJoin = normalizedTag
+            ? `INNER JOIN post_hashtags ph ON ph.postId = p.id
+               INNER JOIN hashtags h ON h.id = ph.hashtagId AND h.normalizedName = ?`
+            : '';
+
         const query = `
             SELECT 
                 p.*, 
@@ -23,12 +31,15 @@ const getPosts = async (req, res) => {
                 (SELECT COUNT(*) FROM post_likes WHERE postId = p.id AND userId = ?) as isLiked
             FROM posts p
             JOIN users u ON p.userId = u.id
+            ${tagJoin}
             ORDER BY p.createdAt DESC
         `;
-        const [rows] = await connection.execute(query, [currentUserId]);
+        const params = normalizedTag ? [currentUserId, normalizedTag] : [currentUserId];
+        const [rows] = await connection.execute(query, params);
         const posts = rows.map(post => ({ ...post, isLiked: post.isLiked > 0 }));
         res.status(200).json(posts);
     } catch (error) {
+        console.error('Get posts error:', error);
         res.status(500).json({ message: 'Lỗi server' });
     }
 };
@@ -42,13 +53,22 @@ const createPost = async (req, res) => {
             'INSERT INTO posts (userId, content, imageUrl) VALUES (?, ?, ?)',
             [userId, content, imageUrl || null]
         );
+
+        let hashtags = [];
+        try {
+            hashtags = await hashtagService.syncPostHashtags(result.insertId, content || '');
+        } catch (hashtagError) {
+            console.error('Sync post hashtags error:', hashtagError);
+        }
+
         const [newPost] = await connection.execute(
             `SELECT p.*, u.fullName as userName, u.avatarUrl as avatar
              FROM posts p JOIN users u ON p.userId = u.id WHERE p.id = ?`, 
             [result.insertId]
         );
-        res.status(201).json({ ...newPost[0], likeCount: 0, commentCount: 0, isLiked: false });
+        res.status(201).json({ ...newPost[0], likeCount: 0, commentCount: 0, isLiked: false, hashtags });
     } catch (error) {
+        console.error('Create post error:', error);
         res.status(500).json({ message: 'Lỗi khi đăng bài' });
     }
 };

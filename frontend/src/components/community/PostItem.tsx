@@ -9,6 +9,7 @@ import {
 	FaTrash,
 } from 'react-icons/fa';
 import type { Post } from '../../types/community';
+import { splitContentWithHashtags } from '../../utils/hashtagUtils';
 import defaultAvatar from '../../assets/images/defaultAvatar.webp';
 import '../../assets/styles/PostItem.css';
 
@@ -20,6 +21,7 @@ interface PostItemProps {
 	onDelete: (id: number) => void;
 	onReport: (id: number) => void;
 	onUserClick: (userId: string) => void;
+	onHashtagClick?: (tagName: string) => void;
 	activeMenuId: { id: number; type: 'post' | 'comment' } | null;
 	setActiveMenuId: (val: { id: number; type: 'post' | 'comment' } | null) => void;
 	children?: React.ReactNode;
@@ -38,12 +40,14 @@ const PostItem: React.FC<PostItemProps> = ({
 	onDelete,
 	onReport,
 	onUserClick,
+	onHashtagClick,
 	activeMenuId,
 	setActiveMenuId,
 	children,
 }) => {
 	const isOwner = Number(currentUser?.id) === post.userId;
 	const showMenu = activeMenuId?.id === post.id && activeMenuId.type === 'post';
+	const contentSegments = splitContentWithHashtags(post.content || '');
 
 	return (
 		<div className="post-item">
@@ -88,7 +92,22 @@ const PostItem: React.FC<PostItemProps> = ({
 					)}
 				</div>
 			</div>
-			<div className="post-content">{post.content}</div>
+			<div className="post-content">
+				{contentSegments.map((segment, idx) =>
+					segment.type === 'hashtag' && segment.tag ? (
+						<button
+							key={`${segment.tag}-${idx}`}
+							type="button"
+							className="post-hashtag"
+							onClick={() => onHashtagClick?.(segment.tag!)}
+						>
+							{segment.value}
+						</button>
+					) : (
+						<React.Fragment key={idx}>{segment.value}</React.Fragment>
+					),
+				)}
+			</div>
 			{post.imageUrl && (
 				<div className="post-image-wrapper">
 					<img src={post.imageUrl} className="post-image" alt="content" />

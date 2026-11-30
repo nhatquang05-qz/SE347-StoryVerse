@@ -65,6 +65,24 @@
 	line-height: 1.4;
 }
 
+.post-hashtag {
+	display: inline;
+	padding: 0;
+	margin: 0;
+	border: none;
+	background: none;
+	color: var(--clr-primary);
+	font: inherit;
+	font-weight: 600;
+	cursor: pointer;
+	transition: opacity 0.15s ease;
+}
+
+.post-hashtag:hover {
+	text-decoration: underline;
+	opacity: 0.85;
+}
+
 .post-image-wrapper {
 	width: 100%;
 	background-color: var(--clr-footer-bg);

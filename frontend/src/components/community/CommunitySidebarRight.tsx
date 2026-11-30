@@ -1,11 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { FiAward, FiTrendingUp, FiBook, FiHash, FiEye, FiEdit2 } from 'react-icons/fi';
+import type { HashtagItem } from '../../types/community';
+import { normalizeHashtag } from '../../utils/hashtagUtils';
 import defaultAvatar from '../../assets/images/defaultAvatar.webp';
 import UserDetailModal from '../common/UserDetailModal';
 import { getEquivalentLevelTitle, getLevelColor } from '../../utils/authUtils';
 import '../../assets/styles/CommunityModern.css';
 
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env.VITE_API_BASE_URL || '/api';
 
 interface TopUser {
 	id: number;
@@ -24,12 +26,24 @@ interface SuggestedComic {
 	viewCount: number;
 }
 
-const CommunitySidebarRight: React.FC = () => {
+interface CommunitySidebarRightProps {
+	trendingTags: HashtagItem[];
+	selectedTag: string | null;
+	onSelectTag: (tagName: string) => void;
+}
+
+const CommunitySidebarRight: React.FC<CommunitySidebarRightProps> = ({
+	trendingTags,
+	selectedTag,
+	onSelectTag,
+}) => {
 	const [topUsers, setTopUsers] = useState<TopUser[]>([]);
 	const [comics, setComics] = useState<SuggestedComic[]>([]);
 
 	const [selectedUserId, setSelectedUserId] = useState<string | null>(null);
 	const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+
+	const normalizedSelectedTag = selectedTag ? normalizeHashtag(selectedTag) : null;
 
 	useEffect(() => {
 		fetch(`${API_URL}/community/top-contributors`)
@@ -129,23 +143,42 @@ const CommunitySidebarRight: React.FC = () => {
 			{}
 			<div className="comm-card">
 				<h4 className="comm-widget-title">
-					<FiTrendingUp /> Chủ Đề Nóng
+					<FiTrendingUp /> Chủ Đề Đang Thịnh Hành
 				</h4>
-				<div className="comm-tags-container">
-					{[
-						'StoryVerse',
-						'ReviewTruyen',
-						'Spoiler',
-						'TuTien',
-						'Anime',
-						'Manga',
-						'FanArt',
-					].map((tag) => (
-						<div key={tag} className="comm-tag">
-							<FiHash size={12} /> {tag}
-						</div>
-					))}
-				</div>
+				{trendingTags.length > 0 ? (
+					<div className="comm-trending-list">
+						{trendingTags.map((tag, index) => {
+							const isActive = normalizedSelectedTag === tag.normalizedName;
+							return (
+								<button
+									key={tag.id}
+									type="button"
+									className={`comm-trending-item ${isActive ? 'active' : ''}`}
+									onClick={() => onSelectTag(tag.name)}
+									aria-pressed={isActive}
+								>
+									<span className="comm-trending-rank">#{index + 1}</span>
+									<span className="comm-trending-main">
+										<span className="comm-trending-name">
+											<FiHash size={13} />
+											{tag.name}
+										</span>
+										<span className="comm-trending-count">
+											{tag.postCount.toLocaleString('vi-VN')} bài viết
+											{tag.recentPostCount && tag.recentPostCount > 0
+												? ` · ${tag.recentPostCount} mới tuần này`
+												: ''}
+										</span>
+									</span>
+								</button>
+							);
+						})}
+					</div>
+				) : (
+					<p className="comm-trending-empty">
+						Chưa có chủ đề thịnh hành. Hãy gõ # khi viết bài để tạo thẻ đầu tiên!
+					</p>
+				)}
 			</div>
 
 			{}

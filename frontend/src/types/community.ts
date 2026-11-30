@@ -13,6 +13,21 @@ export interface Comment {
 	isLiked: boolean;
 }
 
+export interface HashtagItem {
+	id: number;
+	name: string;
+	normalizedName: string;
+	postCount: number;
+	recentPostCount?: number;
+}
+
+export interface HashtagSuggestResponse {
+	query: string;
+	normalizedQuery: string;
+	exactMatch: boolean;
+	suggestions: HashtagItem[];
+}
+
 export interface Post {
 	lastActivityAt?: string;
 	id: number;
@@ -26,4 +41,5 @@ export interface Post {
 	commentCount: number;
 	isLiked: boolean;
 	comments?: Comment[];
+	hashtags?: Pick<HashtagItem, 'id' | 'name' | 'normalizedName'>[];
 }

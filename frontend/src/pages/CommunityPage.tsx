@@ -9,8 +9,9 @@ import UserDetailModal from '../components/common/UserDetailModal';
 import ConfirmModal from '../components/popups/ConfirmModal';
 import CommunitySidebarLeft from '../components/community/CommunitySidebarLeft';
 import CommunitySidebarRight from '../components/community/CommunitySidebarRight';
-import { FiClock, FiTrendingUp, FiInbox, FiHeart } from 'react-icons/fi';
-import type { Post } from '../types/community';
+import { FiClock, FiTrendingUp, FiInbox, FiHeart, FiHash, FiX } from 'react-icons/fi';
+import type { HashtagItem, Post } from '../types/community';
+import { normalizeHashtag } from '../utils/hashtagUtils';
 import '../assets/styles/CommunityModern.css';
 
 const CommunityPage: React.FC = () => {
@@ -51,6 +52,8 @@ const CommunityPage: React.FC = () => {
 	const [feedFilter, setFeedFilter] = useState<'new' | 'activity'>('new');
 
 	const [likedOnly, setLikedOnly] = useState(false);
+	const [selectedTag, setSelectedTag] = useState<string | null>(null);
+	const [trendingTags, setTrendingTags] = useState<HashtagItem[]>([]);
 	const pendingLikes = useRef(new Set<number>());
 
 	const handleUserClick = (userId: string) => {
@@ -58,8 +61,32 @@ const CommunityPage: React.FC = () => {
 		setIsUserModalOpen(true);
 	};
 
+	const fetchTrendingTags = async () => {
+		try {
+			const res = await fetch(`${API_URL}/hashtags/trending?limit=10`);
+			if (res.ok) {
+				const data = await res.json();
+				setTrendingTags(Array.isArray(data) ? data : []);
+			}
+		} catch (error) {
+			console.error('Error fetching trending hashtags:', error);
+		}
+	};
+
+	const handleSelectTag = (tagName: string) => {
+		const cleaned = tagName.trim().replace(/^#+/, '');
+		if (!cleaned) return;
+		setSelectedTag((prev) =>
+			prev && normalizeHashtag(prev) === normalizeHashtag(cleaned) ? null : cleaned,
+		);
+	};
+
 	useEffect(() => {
-		fetchPosts();
+		fetchTrendingTags();
+	}, []);
+
+	useEffect(() => {
+		fetchPosts(selectedTag);
 		const handleClickOutside = (event: MouseEvent) => {
 			const target = event.target as Element;
 			if (!target.closest('.post-options-menu') && !target.closest('.btn-options')) {
@@ -71,12 +98,14 @@ const CommunityPage: React.FC = () => {
 		};
 		document.addEventListener('mousedown', handleClickOutside);
 		return () => document.removeEventListener('mousedown', handleClickOutside);
-	}, [token]);
+	}, [token, selectedTag]);
 
-	const fetchPosts = async () => {
+	const fetchPosts = async (tagFilter: string | null = selectedTag) => {
+		setLoading(true);
 		try {
 			const headers: HeadersInit = token ? { Authorization: `Bearer ${token}` } : {};
-			const res = await fetch(`${API_URL}/posts`, { headers });
+			const query = tagFilter ? `?tag=${encodeURIComponent(tagFilter)}` : '';
+			const res = await fetch(`${API_URL}/posts${query}`, { headers });
 			if (res.ok) {
 				const data = await res.json();
 				setPosts(Array.isArray(data) ? data : []);
@@ -151,10 +180,23 @@ const CommunityPage: React.FC = () => {
 				body: JSON.stringify({ content: newPostContent, imageUrl: newPostImage }),
 			});
 			if (res.ok) {
-				const newPost = await res.json();
-				setPosts((prev) => [newPost, ...prev]);
+				const newPost: Post = await res.json();
+				const normalizedSelected = selectedTag ? normalizeHashtag(selectedTag) : null;
+				const matchesSelectedTag =
+					!normalizedSelected ||
+					Boolean(
+						newPost.hashtags?.some((tag) => tag.normalizedName === normalizedSelected),
+					);
+
+				if (matchesSelectedTag) {
+					setPosts((prev) => [newPost, ...prev]);
+				} else {
+					setSelectedTag(null);
+				}
+
 				setNewPostContent('');
 				setNewPostImage(null);
+				fetchTrendingTags();
 				showToast('Đăng bài thành công!', 'success');
 			} else {
 				showToast('Đăng bài thất bại', 'error');
@@ -218,7 +260,8 @@ const CommunityPage: React.FC = () => {
 					headers: headers,
 				});
 				if (res.ok) {
-					setPosts(posts.filter((p) => p.id !== id));
+					setPosts((prev) => prev.filter((p) => p.id !== id));
+					fetchTrendingTags();
 					showToast('Đã xoá bài viết', 'success');
 				} else {
 					showToast('Không thể xoá bài viết', 'error');
@@ -445,6 +488,48 @@ const CommunityPage: React.FC = () => {
 					</button>
 				</div>
 
+				{trendingTags.length > 0 && (
+					<div className="comm-mobile-trending">
+						<span className="comm-mobile-trending-label">
+							<FiTrendingUp size={14} /> Đang thịnh hành:
+						</span>
+						<div className="comm-mobile-trending-list">
+							{trendingTags.slice(0, 6).map((tag) => {
+								const isActive =
+									selectedTag !== null &&
+									normalizeHashtag(selectedTag) === tag.normalizedName;
+								return (
+									<button
+										key={tag.id}
+										type="button"
+										className={`comm-tag ${isActive ? 'active' : ''}`}
+										onClick={() => handleSelectTag(tag.name)}
+									>
+										<FiHash size={12} /> {tag.name}
+										<span className="comm-tag-count">{tag.postCount}</span>
+									</button>
+								);
+							})}
+						</div>
+					</div>
+				)}
+
+				{selectedTag && (
+					<div className="comm-active-tag-banner">
+						<span className="comm-active-tag-text">
+							<FiHash /> Đang xem chủ đề <strong>#{selectedTag}</strong> (
+							{sortedPosts.length} bài viết)
+						</span>
+						<button
+							type="button"
+							className="comm-clear-tag-btn"
+							onClick={() => setSelectedTag(null)}
+						>
+							<FiX size={14} /> Bỏ lọc
+						</button>
+					</div>
+				)}
+
 				{currentUser && (
 					<CreatePost
 						currentUser={currentUser}
@@ -490,6 +575,7 @@ const CommunityPage: React.FC = () => {
 								onDelete={handleDeletePostClick}
 								onReport={(id) => handleOpenReport(id, 'post')}
 								onUserClick={handleUserClick}
+								onHashtagClick={handleSelectTag}
 								activeMenuId={activeMenuId}
 								setActiveMenuId={setActiveMenuId}
 							>
@@ -527,19 +613,29 @@ const CommunityPage: React.FC = () => {
 					<div className="comm-empty-state">
 						<FiInbox className="comm-empty-icon" />
 						<h3>
-							{likedOnly ? 'Chưa có bài viết đã thích.' : 'Chưa có bài đăng nào.'}
+							{selectedTag
+								? `Chưa có bài viết nào với #${selectedTag}.`
+								: likedOnly
+									? 'Chưa có bài viết đã thích.'
+									: 'Chưa có bài đăng nào.'}
 						</h3>
 						<p>
-							{likedOnly
-								? 'Các bài viết bạn thích sẽ xuất hiện ở đây.'
-								: 'Hãy là người đầu tiên chia sẻ suy nghĩ của bạn!'}
+							{selectedTag
+								? 'Hãy đăng bài kèm thẻ này để mở đầu cuộc thảo luận!'
+								: likedOnly
+									? 'Các bài viết bạn thích sẽ xuất hiện ở đây.'
+									: 'Hãy là người đầu tiên chia sẻ suy nghĩ của bạn!'}
 						</p>
 					</div>
 				)}
 			</main>
 
 			{}
-			<CommunitySidebarRight />
+			<CommunitySidebarRight
+				trendingTags={trendingTags}
+				selectedTag={selectedTag}
+				onSelectTag={handleSelectTag}
+			/>
 
 			{}
 			<ReportModal
