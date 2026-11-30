@@ -27,6 +27,7 @@ import NewsletterManagement from '../components/admin/NewsletterManagement';
 
 import '../assets/styles/AdminPage.css';
 import defaultAvatarImg from '../assets/images/defaultAvatar.webp';
+import { isAdminUser } from '../utils/authDecisionUtils';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
@@ -72,7 +73,7 @@ const AdminPage: React.FC = () => {
 	const [statusFilter, setStatusFilter] = useState('all');
 	const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
 
-	const isAdmin = currentUser?.email === 'admin@123';
+	const isAdmin = isAdminUser(currentUser);
 
 	useEffect(() => {
 		const html = document.documentElement;

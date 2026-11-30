@@ -1,11 +1,14 @@
 export type NotificationCategory = 'SYSTEM' | 'ORDER' | 'COMIC' | 'COMMUNITY' | 'RECHARGE';
 export type ToastKind = 'success' | 'error' | 'info' | 'warning';
 
+export const isAdminUser = (user: { role?: string } | null | undefined): boolean =>
+	typeof user?.role === 'string' && user.role.trim().toLowerCase() === 'admin';
+
 export const getPostLoginRedirectPath = (
 	user: { role?: string } | null | undefined,
 	fromPath?: string,
 ): string => {
-	if (user && user.role === 'admin') {
+	if (isAdminUser(user)) {
 		return '/admin';
 	}
 	return fromPath === '/christmas-event' ? '/christmas-event' : '/';

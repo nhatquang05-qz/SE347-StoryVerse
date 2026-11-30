@@ -12,6 +12,7 @@ import {
 import {
 	getNotificationToastType,
 	getPostLoginRedirectPath,
+	isAdminUser,
 } from '../../src/utils/authDecisionUtils.ts';
 import { validRawUserFixture } from '../fixtures/users.fixture.ts';
 
@@ -104,6 +105,18 @@ describe('authUtils & gamification', () => {
 	});
 
 	describe('authDecisionUtils', () => {
+		it('authorizes admin strictly by role rather than hardcoded email (FE-SEC-002 regression)', () => {
+			assert.equal(isAdminUser({ role: 'admin' }), true);
+			assert.equal(isAdminUser({ role: 'ADMIN' }), true);
+			assert.equal(isAdminUser({ role: 'user' }), false);
+			assert.equal(
+				isAdminUser({ email: 'admin@123', role: 'user' } as { role?: string }),
+				false,
+			);
+			assert.equal(isAdminUser(null), false);
+			assert.equal(isAdminUser(undefined), false);
+		});
+
 		it('redirects admin users to /admin and regular users to /christmas-event or /', () => {
 			assert.equal(getPostLoginRedirectPath({ role: 'admin' }, '/'), '/admin');
 			assert.equal(

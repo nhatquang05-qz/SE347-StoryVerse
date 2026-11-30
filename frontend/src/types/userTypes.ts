@@ -20,4 +20,5 @@ export interface User {
 	exp: number;
 	avatarUrl: string;
 	levelSystem?: string;
+	role?: string;
 }
