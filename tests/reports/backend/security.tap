@@ -1,0 +1,134 @@
+﻿
+> backend@1.0.0 test:security
+> node tests/run-tests.js security
+
+TAP version 13
+# Subtest: real app middleware strips nested body XSS and sets security headers
+ok 1 - real app middleware strips nested body XSS and sets security headers
+  ---
+  duration_ms: 67.1628
+  type: 'test'
+  ...
+# Subtest: default loader blocks database, email and provider access
+ok 2 - default loader blocks database, email and provider access
+  ---
+  duration_ms: 1.4532
+  type: 'test'
+  ...
+# Cancel Pending Payment Error: { status: 403, error: 'Bạn không có quyền thao tác đơn hàng này' }
+# Subtest: cancel payment denies other owner before stock release
+ok 3 - cancel payment denies other owner before stock release
+  ---
+  duration_ms: 6.6574
+  type: 'test'
+  ...
+# Subtest: notification mark-read scopes SQL to authenticated owner
+ok 4 - notification mark-read scopes SQL to authenticated owner
+  ---
+  duration_ms: 0.4131
+  type: 'test'
+  ...
+# Subtest: BUG-IDOR-01 complaint lookup must not disclose another owner data
+not ok 5 - BUG-IDOR-01 complaint lookup must not disclose another owner data
+  ---
+  duration_ms: 1.0048
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\security\\ownership.security.test.js:30:1'
+  failureType: 'testCodeFailure'
+  error: 'Đã trả HTTP 200 với dữ liệu user 99'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\security\ownership.security.test.js:42:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: VNPay recharge uses server price and independently verifiable signature
+ok 6 - VNPay recharge uses server price and independently verifiable signature
+  ---
+  duration_ms: 46.0571
+  type: 'test'
+  ...
+# Subtest: VNPay rejects tampering {"vnp_SecureHash":"invalid"}
+ok 7 - VNPay rejects tampering {"vnp_SecureHash":"invalid"}
+  ---
+  duration_ms: 1.681
+  type: 'test'
+  ...
+# Subtest: VNPay rejects tampering {"vnp_Amount":"100"}
+ok 8 - VNPay rejects tampering {"vnp_Amount":"100"}
+  ---
+  duration_ms: 1.1188
+  type: 'test'
+  ...
+# Subtest: VNPay repeated successful transaction does not credit again
+ok 9 - VNPay repeated successful transaction does not credit again
+  ---
+  duration_ms: 0.843
+  type: 'test'
+  ...
+# Subtest: BUG-PAY-01 signed callback with wrong amount must not credit coins
+not ok 10 - BUG-PAY-01 signed callback with wrong amount must not credit coins
+  ---
+  duration_ms: 1.4237
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\security\\payment.security.test.js:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Gói 20.000đ được cộng xu với callback 1đ
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\security\payment.security.test.js:64:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: BUG-SOCKET-01 Socket.IO must reject anonymous namespace connection
+not ok 11 - BUG-SOCKET-01 Socket.IO must reject anonymous namespace connection
+  ---
+  duration_ms: 128.805
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\security\\socket.security.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: 'Anonymous CONNECT được chấp nhận: 40{"sid":"NfnyKhTh5DdXQoWLAAAB"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '40{"sid":"NfnyKhTh5DdXQoWLAAAB"}'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\security\socket.security.test.js:34:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: upload rejects executable metadata
+ok 12 - upload rejects executable metadata
+  ---
+  duration_ms: 134.9755
+  type: 'test'
+  ...
+# Subtest: upload accepts PNG metadata
+ok 13 - upload accepts PNG metadata
+  ---
+  duration_ms: 1.1843
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 10
+# fail 3
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 825.9005

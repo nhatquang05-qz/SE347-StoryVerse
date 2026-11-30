@@ -8,6 +8,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/AuthPage.css';
 import bgLogin from '../assets/images/bg-login.avif';
+import { getPostLoginRedirectPath } from '../utils/authDecisionUtils';
 
 const FACEBOOK_APP_ID = import.meta.env.VITE_FACEBOOK_APP_ID || '';
 
@@ -36,11 +37,7 @@ const LoginPage: React.FC = () => {
 	}, [showToast]);
 
 	const checkRoleAndRedirect = (user: any) => {
-		if (user && user.role === 'admin') {
-			navigate('/admin');
-		} else {
-			navigate(location.state?.from === '/christmas-event' ? '/christmas-event' : '/');
-		}
+		navigate(getPostLoginRedirectPath(user, location.state?.from));
 	};
 
 	const handlePostLogin = (user: any) => {

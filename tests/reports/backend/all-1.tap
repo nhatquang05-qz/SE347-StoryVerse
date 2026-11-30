@@ -1,0 +1,950 @@
+﻿
+> backend@1.0.0 test
+> node tests/run-tests.js
+
+TAP version 13
+# Subtest: protected real routes reject anonymous requests
+ok 1 - protected real routes reject anonymous requests
+  ---
+  duration_ms: 90.098
+  type: 'test'
+  ...
+# Subtest: JWT invalid rejected through real order route
+ok 2 - JWT invalid rejected through real order route
+  ---
+  duration_ms: 13.7271
+  type: 'test'
+  ...
+# Subtest: JWT expired rejected through real order route
+ok 3 - JWT expired rejected through real order route
+  ---
+  duration_ms: 10.7263
+  type: 'test'
+  ...
+# Subtest: JWT wrong signature rejected through real order route
+ok 4 - JWT wrong signature rejected through real order route
+  ---
+  duration_ms: 10.0202
+  type: 'test'
+  ...
+# JWT Valid but missing user ID
+# Subtest: JWT missing id rejected through real order route
+ok 5 - JWT missing id rejected through real order route
+  ---
+  duration_ms: 9.3517
+  type: 'test'
+  ...
+# Subtest: non-admin denied inventory access using persisted identity
+ok 6 - non-admin denied inventory access using persisted identity
+  ---
+  duration_ms: 10.7872
+  type: 'test'
+  ...
+# Login error: { status: 401, error: 'Invalid email or password' }
+# Subtest: auth API missing fields, wrong credentials, unknown route
+ok 7 - auth API missing fields, wrong credentials, unknown route
+  ---
+  duration_ms: 19.1386
+  type: 'test'
+  ...
+# Subtest: order API rejects empty cart
+ok 8 - order API rejects empty cart
+  ---
+  duration_ms: 10.2757
+  type: 'test'
+  ...
+# Subtest: order lookup binds owner and returns 404 for foreign object
+ok 9 - order lookup binds owner and returns 404 for foreign object
+  ---
+  duration_ms: 8.7606
+  type: 'test'
+  ...
+# Subtest: BUG-ROUTE-01 order create alias must require authentication
+not ok 10 - BUG-ROUTE-01 order create alias must require authentication
+  ---
+  duration_ms: 8.4473
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\api\\critical.api.test.js:101:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    400 !== 401
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 401
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\api\critical.api.test.js:103:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: BUG-ROLE-01 ordinary member must not read moderation reports
+not ok 11 - BUG-ROLE-01 ordinary member must not read moderation reports
+  ---
+  duration_ms: 7.9618
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\api\\critical.api.test.js:105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 403
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 403
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\api\critical.api.test.js:109:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: BUG-RACE-01 simultaneous recharge callbacks must credit only once (mock schedule)
+not ok 12 - BUG-RACE-01 simultaneous recharge callbacks must credit only once (mock schedule)
+  ---
+  duration_ms: 41.889
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\concurrency\\payment.concurrency.test.js:6:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Hai callback đã gọi cộng xu trước khi unique transaction từ chối bản ghi thứ hai
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\concurrency\payment.concurrency.test.js:37:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: order rejects invalid quantity -1 before SQL
+ok 13 - order rejects invalid quantity -1 before SQL
+  ---
+  duration_ms: 2.9827
+  type: 'test'
+  ...
+# Subtest: order rejects invalid quantity 0 before SQL
+ok 14 - order rejects invalid quantity 0 before SQL
+  ---
+  duration_ms: 1.1398
+  type: 'test'
+  ...
+# Subtest: order rejects invalid quantity 1.5 before SQL
+ok 15 - order rejects invalid quantity 1.5 before SQL
+  ---
+  duration_ms: 0.3651
+  type: 'test'
+  ...
+# Subtest: order rejects invalid quantity 9007199254740992 before SQL
+ok 16 - order rejects invalid quantity 9007199254740992 before SQL
+  ---
+  duration_ms: 0.3849
+  type: 'test'
+  ...
+# Subtest: order rejects missing product
+ok 17 - order rejects missing product
+  ---
+  duration_ms: 1.0115
+  type: 'test'
+  ...
+# Subtest: order rejects out of stock
+ok 18 - order rejects out of stock
+  ---
+  duration_ms: 0.5613
+  type: 'test'
+  ...
+# Subtest: order rejects insufficient stock
+ok 19 - order rejects insufficient stock
+  ---
+  duration_ms: 0.492
+  type: 'test'
+  ...
+# Subtest: order rejects stale price
+ok 20 - order rejects stale price
+  ---
+  duration_ms: 0.3884
+  type: 'test'
+  ...
+# Subtest: order merges duplicate lines and conditionally deducts physical stock
+ok 21 - order merges duplicate lines and conditionally deducts physical stock
+  ---
+  duration_ms: 0.6309
+  type: 'test'
+  ...
+# Subtest: BUG-ORDER-01 order must reject or recompute tampered total
+not ok 22 - BUG-ORDER-01 order must reject or recompute tampered total
+  ---
+  duration_ms: 0.9095
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\database\\order.database.test.js:92:1'
+  failureType: 'testCodeFailure'
+  error: 'Tổng lưu=1, riêng tiền hàng=200'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\database\order.database.test.js:104:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: voucher SQL keeps hostile code in parameter binding
+ok 23 - voucher SQL keeps hostile code in parameter binding
+  ---
+  duration_ms: 0.4912
+  type: 'test'
+  ...
+# Subtest: giftcode missing has correct transaction lifecycle
+ok 24 - giftcode missing has correct transaction lifecycle
+  ---
+  duration_ms: 2.1487
+  type: 'test'
+  ...
+# Subtest: giftcode inactive has correct transaction lifecycle
+ok 25 - giftcode inactive has correct transaction lifecycle
+  ---
+  duration_ms: 0.3507
+  type: 'test'
+  ...
+# Subtest: giftcode expired has correct transaction lifecycle
+ok 26 - giftcode expired has correct transaction lifecycle
+  ---
+  duration_ms: 0.3205
+  type: 'test'
+  ...
+# Subtest: giftcode exhausted has correct transaction lifecycle
+ok 27 - giftcode exhausted has correct transaction lifecycle
+  ---
+  duration_ms: 0.982
+  type: 'test'
+  ...
+# Subtest: giftcode duplicate redemption has correct transaction lifecycle
+ok 28 - giftcode duplicate redemption has correct transaction lifecycle
+  ---
+  duration_ms: 0.3778
+  type: 'test'
+  ...
+# Subtest: giftcode valid has correct transaction lifecycle
+ok 29 - giftcode valid has correct transaction lifecycle
+  ---
+  duration_ms: 0.3785
+  type: 'test'
+  ...
+# Connected to MySQL database!
+# Database connection closed.
+# Connected to MySQL database!
+# Database connection closed.
+# Connected to MySQL database!
+# Database connection closed.
+# Connected to MySQL database!
+# Database connection closed.
+# Subtest: transaction commits and releases connection
+ok 30 - transaction commits and releases connection
+  ---
+  duration_ms: 2.6631
+  type: 'test'
+  ...
+# Subtest: transaction rolls back and preserves callback error
+ok 31 - transaction rolls back and preserves callback error
+  ---
+  duration_ms: 1.0849
+  type: 'test'
+  ...
+# Subtest: commit failure rolls back and releases connection
+ok 32 - commit failure rolls back and releases connection
+  ---
+  duration_ms: 1.2891
+  type: 'test'
+  ...
+# Subtest: BUG-DB-01 begin failure must release pooled connection
+not ok 33 - BUG-DB-01 begin failure must release pooled connection
+  ---
+  duration_ms: 1.3651
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\integration\\transaction.integration.test.js:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'beginTransaction',
+    -   'release'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'beginTransaction'
+    1: 'release'
+  actual:
+    0: 'beginTransaction'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\integration\transaction.integration.test.js:62:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: real app middleware strips nested body XSS and sets security headers
+ok 34 - real app middleware strips nested body XSS and sets security headers
+  ---
+  duration_ms: 79.3898
+  type: 'test'
+  ...
+# Subtest: default loader blocks database, email and provider access
+ok 35 - default loader blocks database, email and provider access
+  ---
+  duration_ms: 1.7043
+  type: 'test'
+  ...
+# Cancel Pending Payment Error: { status: 403, error: 'Bạn không có quyền thao tác đơn hàng này' }
+# Subtest: cancel payment denies other owner before stock release
+ok 36 - cancel payment denies other owner before stock release
+  ---
+  duration_ms: 7.3717
+  type: 'test'
+  ...
+# Subtest: notification mark-read scopes SQL to authenticated owner
+ok 37 - notification mark-read scopes SQL to authenticated owner
+  ---
+  duration_ms: 0.3724
+  type: 'test'
+  ...
+# Subtest: BUG-IDOR-01 complaint lookup must not disclose another owner data
+not ok 38 - BUG-IDOR-01 complaint lookup must not disclose another owner data
+  ---
+  duration_ms: 0.9154
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\security\\ownership.security.test.js:30:1'
+  failureType: 'testCodeFailure'
+  error: 'Đã trả HTTP 200 với dữ liệu user 99'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\security\ownership.security.test.js:42:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: VNPay recharge uses server price and independently verifiable signature
+ok 39 - VNPay recharge uses server price and independently verifiable signature
+  ---
+  duration_ms: 45.3324
+  type: 'test'
+  ...
+# Subtest: VNPay rejects tampering {"vnp_SecureHash":"invalid"}
+ok 40 - VNPay rejects tampering {"vnp_SecureHash":"invalid"}
+  ---
+  duration_ms: 1.6258
+  type: 'test'
+  ...
+# Subtest: VNPay rejects tampering {"vnp_Amount":"100"}
+ok 41 - VNPay rejects tampering {"vnp_Amount":"100"}
+  ---
+  duration_ms: 1.0337
+  type: 'test'
+  ...
+# Subtest: VNPay repeated successful transaction does not credit again
+ok 42 - VNPay repeated successful transaction does not credit again
+  ---
+  duration_ms: 0.8857
+  type: 'test'
+  ...
+# Subtest: BUG-PAY-01 signed callback with wrong amount must not credit coins
+not ok 43 - BUG-PAY-01 signed callback with wrong amount must not credit coins
+  ---
+  duration_ms: 1.4575
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\security\\payment.security.test.js:47:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Gói 20.000đ được cộng xu với callback 1đ
+    
+    1 !== 0
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 0
+  actual: 1
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\security\payment.security.test.js:64:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: BUG-SOCKET-01 Socket.IO must reject anonymous namespace connection
+not ok 44 - BUG-SOCKET-01 Socket.IO must reject anonymous namespace connection
+  ---
+  duration_ms: 129.6602
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\security\\socket.security.test.js:8:1'
+  failureType: 'testCodeFailure'
+  error: 'Anonymous CONNECT được chấp nhận: 40{"sid":"svXDfU6VfVZ2oJVGAAAB"}'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+  actual: '40{"sid":"svXDfU6VfVZ2oJVGAAAB"}'
+  operator: 'match'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\security\socket.security.test.js:34:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+# Subtest: upload rejects executable metadata
+ok 45 - upload rejects executable metadata
+  ---
+  duration_ms: 153.1186
+  type: 'test'
+  ...
+# Subtest: upload accepts PNG metadata
+ok 46 - upload accepts PNG metadata
+  ---
+  duration_ms: 0.8129
+  type: 'test'
+  ...
+# Subtest: register rejects missing/short credentials {}
+ok 47 - register rejects missing/short credentials {}
+  ---
+  duration_ms: 5.0547
+  type: 'test'
+  ...
+# Subtest: register rejects missing/short credentials {"email":"reader@example.test"}
+ok 48 - register rejects missing/short credentials {"email":"reader@example.test"}
+  ---
+  duration_ms: 1.6742
+  type: 'test'
+  ...
+# Subtest: register rejects missing/short credentials {"email":"reader@example.test","password":"12345"}
+ok 49 - register rejects missing/short credentials {"email":"reader@example.test","password":"12345"}
+  ---
+  duration_ms: 1.5306
+  type: 'test'
+  ...
+# Subtest: register rejects duplicate email
+ok 50 - register rejects duplicate email
+  ---
+  duration_ms: 1.8981
+  type: 'test'
+  ...
+# Subtest: register hashes password before storage
+ok 51 - register hashes password before storage
+  ---
+  duration_ms: 131.727
+  type: 'test'
+  ...
+# Subtest: login rejects absent user and wrong password
+ok 52 - login rejects absent user and wrong password
+  ---
+  duration_ms: 5.4771
+  type: 'test'
+  ...
+# Subtest: login signs one-hour JWT and omits password
+ok 53 - login signs one-hour JWT and omits password
+  ---
+  duration_ms: 7.2475
+  type: 'test'
+  ...
+# Subtest: reset rejects unknown or expired reset token
+ok 54 - reset rejects unknown or expired reset token
+  ---
+  duration_ms: 1.5749
+  type: 'test'
+  ...
+# Subtest: BUG-AUTH-01 banned account must not receive a login token
+not ok 55 - BUG-AUTH-01 banned account must not receive a login token
+  ---
+  duration_ms: 4.9904
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\unit\\auth.unit.test.js:81:1'
+  failureType: 'testCodeFailure'
+  error: 'Missing expected rejection.'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    status: 403
+  operator: 'rejects'
+  stack: |-
+    async TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\unit\auth.unit.test.js:90:2)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Groq API Error in service: { status: 429 }
+# Groq API Error in service: { status: 503 }
+# Groq API Error in service: Error: timeout
+#     at Object.<anonymous> (D:\\Project\\se347_storyverse\\backend\\tests\\unit\\chatbot.unit.test.js:49:24)
+#     at Module._compile (node:internal/modules/cjs/loader:1872:14)
+#     at Object..js (node:internal/modules/cjs/loader:2003:10)
+#     at Module.load (node:internal/modules/cjs/loader:1594:32)
+#     at Module._load (node:internal/modules/cjs/loader:1396:12)
+#     at wrapModuleLoad (node:internal/modules/cjs/loader:255:19)
+#     at Module.executeUserEntryPoint [as runMain] (node:internal/modules/run_main:154:5)
+#     at node:internal/main/run_main_module:33:47
+# Subtest: chatbot validates identity and prompt before provider call
+ok 56 - chatbot validates identity and prompt before provider call
+  ---
+  duration_ms: 4.4839
+  type: 'test'
+  ...
+# Subtest: chatbot drops system history injection and escapes provider HTML
+ok 57 - chatbot drops system history injection and escapes provider HTML
+  ---
+  duration_ms: 5.2584
+  type: 'test'
+  ...
+# Subtest: chatbot handles empty provider output with fallback
+ok 58 - chatbot handles empty provider output with fallback
+  ---
+  duration_ms: 1.8037
+  type: 'test'
+  ...
+# Subtest: chatbot handles rate limit
+ok 59 - chatbot handles rate limit
+  ---
+  duration_ms: 1.5924
+  type: 'test'
+  ...
+# Subtest: chatbot handles provider unavailable
+ok 60 - chatbot handles provider unavailable
+  ---
+  duration_ms: 1.4743
+  type: 'test'
+  ...
+# Subtest: chatbot handles timeout rejection
+ok 61 - chatbot handles timeout rejection
+  ---
+  duration_ms: 1.2409
+  type: 'test'
+  ...
+# Subtest: voucher percentage
+ok 62 - voucher percentage
+  ---
+  duration_ms: 66.1745
+  type: 'test'
+  ...
+# Subtest: voucher maximum discount
+ok 63 - voucher maximum discount
+  ---
+  duration_ms: 0.4726
+  type: 'test'
+  ...
+# Subtest: voucher fixed capped at total
+ok 64 - voucher fixed capped at total
+  ---
+  duration_ms: 0.4055
+  type: 'test'
+  ...
+# Subtest: voucher minimum boundary
+ok 65 - voucher minimum boundary
+  ---
+  duration_ms: 0.5245
+  type: 'test'
+  ...
+# Subtest: voucher below minimum
+ok 66 - voucher below minimum
+  ---
+  duration_ms: 16.8918
+  type: 'test'
+  ...
+# Subtest: voucher inactive
+ok 67 - voucher inactive
+  ---
+  duration_ms: 0.4309
+  type: 'test'
+  ...
+# Subtest: voucher expired
+ok 68 - voucher expired
+  ---
+  duration_ms: 0.3551
+  type: 'test'
+  ...
+# Subtest: voucher not started
+ok 69 - voucher not started
+  ---
+  duration_ms: 0.281
+  type: 'test'
+  ...
+# Subtest: voucher exhausted
+ok 70 - voucher exhausted
+  ---
+  duration_ms: 0.364
+  type: 'test'
+  ...
+# Subtest: flash sale accepts future interval and trims name
+ok 71 - flash sale accepts future interval and trims name
+  ---
+  duration_ms: 0.4119
+  type: 'test'
+  ...
+# Subtest: flash sale rejects empty name
+ok 72 - flash sale rejects empty name
+  ---
+  duration_ms: 0.7943
+  type: 'test'
+  ...
+# Subtest: flash sale rejects end boundary
+ok 73 - flash sale rejects end boundary
+  ---
+  duration_ms: 0.1965
+  type: 'test'
+  ...
+# Subtest: flash sale rejects reversed interval
+ok 74 - flash sale rejects reversed interval
+  ---
+  duration_ms: 0.107
+  type: 'test'
+  ...
+# Subtest: flash sale rejects empty items
+ok 75 - flash sale rejects empty items
+  ---
+  duration_ms: 0.1128
+  type: 'test'
+  ...
+# Subtest: flash sale rejects duplicate items
+ok 76 - flash sale rejects duplicate items
+  ---
+  duration_ms: 0.1428
+  type: 'test'
+  ...
+# Subtest: flash sale rejects negative price
+ok 77 - flash sale rejects negative price
+  ---
+  duration_ms: 0.1314
+  type: 'test'
+  ...
+# Subtest: flash sale rejects fractional limit
+ok 78 - flash sale rejects fractional limit
+  ---
+  duration_ms: 0.0905
+  type: 'test'
+  ...
+# Subtest: flash sale cannot lower limit below sold quantity
+ok 79 - flash sale cannot lower limit below sold quantity
+  ---
+  duration_ms: 0.2545
+  type: 'test'
+  ...
+# Subtest: ended flash sale cannot be edited
+ok 80 - ended flash sale cannot be edited
+  ---
+  duration_ms: 0.1648
+  type: 'test'
+  ...
+# Subtest: cart rejects quantity 0
+ok 81 - cart rejects quantity 0
+  ---
+  duration_ms: 1.8263
+  type: 'test'
+  ...
+# Subtest: cart rejects quantity -1
+ok 82 - cart rejects quantity -1
+  ---
+  duration_ms: 0.3783
+  type: 'test'
+  ...
+# Subtest: cart rejects quantity 1.5
+ok 83 - cart rejects quantity 1.5
+  ---
+  duration_ms: 0.3297
+  type: 'test'
+  ...
+# Subtest: cart rejects quantity bad
+ok 84 - cart rejects quantity bad
+  ---
+  duration_ms: 0.2585
+  type: 'test'
+  ...
+# Subtest: cart checks aggregate quantity against inventory
+ok 85 - cart checks aggregate quantity against inventory
+  ---
+  duration_ms: 0.3789
+  type: 'test'
+  ...
+# Subtest: cart computes mixed flash-sale subtotal
+ok 86 - cart computes mixed flash-sale subtotal
+  ---
+  duration_ms: 0.7553
+  type: 'test'
+  ...
+# Subtest: BUG-CART-01 update must reject fractional quantity
+not ok 87 - BUG-CART-01 update must reject fractional quantity
+  ---
+  duration_ms: 1.2986
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\unit\\commerce.unit.test.js:113:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Đã ghi quantity=1.5
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\unit\commerce.unit.test.js:126:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: normalize experience 1/99.999
+ok 88 - normalize experience 1/99.999
+  ---
+  duration_ms: 1.3936
+  type: 'test'
+  ...
+# Subtest: normalize experience 2/250.25
+ok 89 - normalize experience 2/250.25
+  ---
+  duration_ms: 0.143
+  type: 'test'
+  ...
+# Subtest: normalize experience -1/-20
+ok 90 - normalize experience -1/-20
+  ---
+  duration_ms: 0.0822
+  type: 'test'
+  ...
+# Subtest: normalize experience NaN/Infinity
+ok 91 - normalize experience NaN/Infinity
+  ---
+  duration_ms: 0.0732
+  type: 'test'
+  ...
+# Subtest: EXP addition carries across levels
+ok 92 - EXP addition carries across levels
+  ---
+  duration_ms: 0.1528
+  type: 'test'
+  ...
+# Subtest: coin EXP changes rate after level boundary
+ok 93 - coin EXP changes rate after level boundary
+  ---
+  duration_ms: 0.767
+  type: 'test'
+  ...
+# Subtest: high level coin EXP terminates at rate cutoff
+ok 94 - high level coin EXP terminates at rate cutoff
+  ---
+  duration_ms: 0.1623
+  type: 'test'
+  ...
+# Subtest: reject invalid experience gain -1
+ok 95 - reject invalid experience gain -1
+  ---
+  duration_ms: 0.3744
+  type: 'test'
+  ...
+# Subtest: reject invalid coins -1
+ok 96 - reject invalid coins -1
+  ---
+  duration_ms: 0.1493
+  type: 'test'
+  ...
+# Subtest: reject invalid experience gain NaN
+ok 97 - reject invalid experience gain NaN
+  ---
+  duration_ms: 0.1447
+  type: 'test'
+  ...
+# Subtest: reject invalid coins NaN
+ok 98 - reject invalid coins NaN
+  ---
+  duration_ms: 0.0763
+  type: 'test'
+  ...
+# Subtest: reject invalid experience gain Infinity
+ok 99 - reject invalid experience gain Infinity
+  ---
+  duration_ms: 0.1036
+  type: 'test'
+  ...
+# Subtest: reject invalid coins Infinity
+ok 100 - reject invalid coins Infinity
+  ---
+  duration_ms: 0.0573
+  type: 'test'
+  ...
+# Subtest: reject unsafe EXP overflow
+ok 101 - reject unsafe EXP overflow
+  ---
+  duration_ms: 0.0747
+  type: 'test'
+  ...
+# Subtest: normalize user without mutating input
+ok 102 - normalize user without mutating input
+  ---
+  duration_ms: 0.2183
+  type: 'test'
+  ...
+# Subtest: inventory import validation {"comicId":0}
+ok 103 - inventory import validation {"comicId":0}
+  ---
+  duration_ms: 4.2245
+  type: 'test'
+  ...
+# Subtest: inventory import validation {"quantity":0}
+ok 104 - inventory import validation {"quantity":0}
+  ---
+  duration_ms: 1.1176
+  type: 'test'
+  ...
+# Subtest: inventory import validation {"quantity":1.5}
+ok 105 - inventory import validation {"quantity":1.5}
+  ---
+  duration_ms: 0.6193
+  type: 'test'
+  ...
+# Subtest: inventory import validation {"unitCost":-1}
+ok 106 - inventory import validation {"unitCost":-1}
+  ---
+  duration_ms: 0.4665
+  type: 'test'
+  ...
+# Subtest: inventory import validation {"unitCost":null}
+ok 107 - inventory import validation {"unitCost":null}
+  ---
+  duration_ms: 0.4241
+  type: 'test'
+  ...
+# Subtest: inventory import computes weighted average and audit ledger
+ok 108 - inventory import computes weighted average and audit ledger
+  ---
+  duration_ms: 1.1703
+  type: 'test'
+  ...
+# Subtest: inventory release skips already restored order
+ok 109 - inventory release skips already restored order
+  ---
+  duration_ms: 0.8431
+  type: 'test'
+  ...
+# Error fetching chapter content in service: { status: 401, error: 'You must be logged in to read this chapter' }
+# Error fetching chapter content in service: { status: 403, error: 'You do not have access to this chapter.' }
+# Unlock chapter error in service: { status: 400, error: 'Số dư Xu không đủ. Vui lòng nạp thêm Xu.' }
+# Subtest: chapter access free
+ok 110 - chapter access free
+  ---
+  duration_ms: 6.4916
+  type: 'test'
+  ...
+# Subtest: chapter access paid anonymous
+ok 111 - chapter access paid anonymous
+  ---
+  duration_ms: 1.5784
+  type: 'test'
+  ...
+# Subtest: chapter access paid denied
+ok 112 - chapter access paid denied
+  ---
+  duration_ms: 0.8272
+  type: 'test'
+  ...
+# Subtest: chapter access full purchase
+ok 113 - chapter access full purchase
+  ---
+  duration_ms: 0.4808
+  type: 'test'
+  ...
+# Subtest: chapter access unlocked
+ok 114 - chapter access unlocked
+  ---
+  duration_ms: 0.4787
+  type: 'test'
+  ...
+# Subtest: chapter unlock rejects insufficient coins before writing
+ok 115 - chapter unlock rejects insufficient coins before writing
+  ---
+  duration_ms: 0.8707
+  type: 'test'
+  ...
+# Subtest: comic and chapter require mandatory fields
+ok 116 - comic and chapter require mandatory fields
+  ---
+  duration_ms: 1.9122
+  type: 'test'
+  ...
+# Subtest: bookmark clamps page and scopes write to owner and chapter
+ok 117 - bookmark clamps page and scopes write to owner and chapter
+  ---
+  duration_ms: 1.473
+  type: 'test'
+  ...
+# Subtest: bookmark rejects chapter belonging to another comic
+ok 118 - bookmark rejects chapter belonging to another comic
+  ---
+  duration_ms: 0.7096
+  type: 'test'
+  ...
+# Subtest: hashtag normalization preserves Vietnamese and deduplicates
+ok 119 - hashtag normalization preserves Vietnamese and deduplicates
+  ---
+  duration_ms: 4.9629
+  type: 'test'
+  ...
+# Subtest: chat rejects empty content and formats persisted message
+ok 120 - chat rejects empty content and formats persisted message
+  ---
+  duration_ms: 13.7685
+  type: 'test'
+  ...
+# Claim reward error in service: { status: 400, error: 'Bạn đã nhận thưởng hôm nay rồi!' }
+# Subtest: reward rejects invalid input {"amount":-1,"source":"reading"}
+ok 121 - reward rejects invalid input {"amount":-1,"source":"reading"}
+  ---
+  duration_ms: 5.4678
+  type: 'test'
+  ...
+# Subtest: reward rejects invalid input {"amount":1,"source":"unknown"}
+ok 122 - reward rejects invalid input {"amount":1,"source":"unknown"}
+  ---
+  duration_ms: 1.6547
+  type: 'test'
+  ...
+# Subtest: reward rejects invalid input {"amount":1,"source":"recharge","coinIncrease":-1}
+ok 123 - reward rejects invalid input {"amount":1,"source":"recharge","coinIncrease":-1}
+  ---
+  duration_ms: 0.6004
+  type: 'test'
+  ...
+# Subtest: reading reward calculates EXP and preserves balance
+ok 124 - reading reward calculates EXP and preserves balance
+  ---
+  duration_ms: 1.0098
+  type: 'test'
+  ...
+# Subtest: daily reward rejects duplicate claim at fixed clock
+ok 125 - daily reward rejects duplicate claim at fixed clock
+  ---
+  duration_ms: 1.7694
+  type: 'test'
+  ...
+# Subtest: wishlist adds only existing comic and scopes owner
+ok 126 - wishlist adds only existing comic and scopes owner
+  ---
+  duration_ms: 1.948
+  type: 'test'
+  ...
+1..126
+# tests 126
+# suites 0
+# pass 116
+# fail 10
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 2550.577

@@ -10,6 +10,11 @@ import React, {
 import { useAuth } from './AuthContext';
 import { useNotification } from './NotificationContext';
 import type { ComicSummary } from '../types/comicTypes';
+import {
+	calculateCartCount,
+	calculateCartSubtotal,
+	calculateFinalAmount,
+} from '../utils/shoppingUtils';
 
 export interface CartItem extends ComicSummary {
 	quantity: number;
@@ -104,15 +109,11 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 	}, [fetchCart]);
 
 	const subtotal = useMemo(() => {
-		return cartItems
-			.filter((item) => !item.isDigital)
-			.reduce((total, item) => total + Number(item.price) * item.quantity, 0);
+		return calculateCartSubtotal(cartItems);
 	}, [cartItems]);
 
 	const cartCount = useMemo(() => {
-		return cartItems
-			.filter((item) => !item.isDigital)
-			.reduce((count, item) => count + item.quantity, 0);
+		return calculateCartCount(cartItems);
 	}, [cartItems]);
 
 	useEffect(() => {
@@ -147,7 +148,7 @@ export const CartProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
 	};
 
 	const discount = appliedVoucher ? appliedVoucher.calculatedDiscount : 0;
-	const total = Math.max(0, subtotal - discount);
+	const total = calculateFinalAmount(subtotal, discount);
 
 	const addToCart = async (
 		comic: ComicSummary | any,

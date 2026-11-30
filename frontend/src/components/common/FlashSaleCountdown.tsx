@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../../assets/styles/FlashSaleCountdown.css';
+import { calculateCountdownTimeLeft } from '../../utils/shoppingUtils';
 
 interface FlashSaleCountdownProps {
 	targetDate: string;
@@ -59,19 +60,10 @@ const FlashSaleCountdown: React.FC<FlashSaleCountdownProps> = ({
 
 	useEffect(() => {
 		const calculateTimeLeft = () => {
-			const now = new Date().getTime();
-			const target = new Date(targetDate).getTime();
-			const difference = target - now;
-
-			if (difference > 0) {
-				const hours = Math.floor(difference / (1000 * 60 * 60));
-				const minutes = Math.floor((difference / 1000 / 60) % 60);
-				const seconds = Math.floor((difference / 1000) % 60);
-
-				setTimeLeft({ hours, minutes, seconds });
-			} else {
-				setTimeLeft({ hours: 0, minutes: 0, seconds: 0 });
-				if (onTimeUp) onTimeUp();
+			const next = calculateCountdownTimeLeft(targetDate);
+			setTimeLeft({ hours: next.hours, minutes: next.minutes, seconds: next.seconds });
+			if (next.isExpired && onTimeUp) {
+				onTimeUp();
 			}
 		};
 

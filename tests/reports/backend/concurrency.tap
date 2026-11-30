@@ -1,0 +1,36 @@
+﻿
+> backend@1.0.0 test:concurrency
+> node tests/run-tests.js concurrency
+
+TAP version 13
+# Subtest: BUG-RACE-01 simultaneous recharge callbacks must credit only once (mock schedule)
+not ok 1 - BUG-RACE-01 simultaneous recharge callbacks must credit only once (mock schedule)
+  ---
+  duration_ms: 60.9572
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\concurrency\\payment.concurrency.test.js:6:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Hai callback đã gọi cộng xu trước khi unique transaction từ chối bản ghi thứ hai
+    
+    2 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 2
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\concurrency\payment.concurrency.test.js:37:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:387:3)
+  ...
+1..1
+# tests 1
+# suites 0
+# pass 0
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 136.671

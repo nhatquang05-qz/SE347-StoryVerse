@@ -9,6 +9,7 @@ import React, {
 import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
+import { getNotificationToastType } from '../utils/authDecisionUtils';
 
 export interface Notification {
 	id: number;
@@ -50,20 +51,6 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 	const [loading, setLoading] = useState(false);
 
 	const userId = currentUser?.id;
-
-	const getToastType = (type: Notification['type']): 'success' | 'error' | 'info' | 'warning' => {
-		switch (type) {
-			case 'ORDER':
-			case 'RECHARGE':
-				return 'success';
-			case 'SYSTEM':
-				return 'warning';
-			case 'COMMUNITY':
-			case 'COMIC':
-			default:
-				return 'info';
-		}
-	};
 
 	const showNotification = useCallback(
 		(
@@ -159,7 +146,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 				tempDiv.innerHTML = newNotif.message;
 				const plainMessage = tempDiv.textContent || tempDiv.innerText || newNotif.message;
 
-				const toastType = getToastType(newNotif.type);
+				const toastType = getNotificationToastType(newNotif.type);
 				showToast(plainMessage, toastType, 5000);
 			});
 

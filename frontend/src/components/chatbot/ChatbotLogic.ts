@@ -1,4 +1,4 @@
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
 export interface ChatHistory {
 	role: 'user' | 'model';
@@ -6,21 +6,24 @@ export interface ChatHistory {
 	timestamp?: string;
 }
 
-const stripHtml = (value: string): string =>
+export const stripHtml = (value: string): string =>
 	value
 		.replace(/<[^>]*>?/gm, ' ')
 		.replace(/\s+/g, ' ')
 		.trim();
+
+export const formatChatHistory = (history: ChatHistory[]) =>
+	history.map((item) => ({
+		role: item.role === 'model' ? 'assistant' : item.role,
+		content: stripHtml(item.parts),
+	}));
 
 export const getBotResponse = async (
 	message: string,
 	history: ChatHistory[],
 	token: string,
 ): Promise<string> => {
-	const formattedHistory = history.map((item) => ({
-		role: item.role === 'model' ? 'assistant' : item.role,
-		content: stripHtml(item.parts),
-	}));
+	const formattedHistory = formatChatHistory(history);
 
 	try {
 		const response = await fetch(`${API_URL}/chatbot/ask`, {

@@ -4,6 +4,13 @@ import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/AuthPage.css';
 import bgRegister from '../assets/images/bg-reg.avif';
 import axios from 'axios';
+import {
+	calculatePasswordStrength,
+	getPasswordStrengthLabel,
+	isValidEmail,
+	isValidOtp,
+	isValidRegistrationPassword,
+} from '../utils/validationUtils';
 
 const API_URL = 'http://localhost:3000/api/auth';
 
@@ -19,34 +26,16 @@ const RegisterPage: React.FC = () => {
 	const [error, setError] = useState('');
 	const [isSubmitting, setIsSubmitting] = useState(false);
 
-	const calculateStrength = (pwd: string) => {
-		let score = 0;
-		if (!pwd) return 0;
-		if (pwd.length >= 8) score += 1;
-		if (/[a-z]/.test(pwd)) score += 1;
-		if (/[A-Z]/.test(pwd)) score += 1;
-		if (/[0-9!@#$%^&*]/.test(pwd)) score += 1;
-		return score;
-	};
-
-	const getStrengthLabel = (score: number) => {
-		if (score === 0) return '';
-		if (score < 3) return 'Yếu';
-		if (score === 3) return 'Trung bình';
-		return 'Mạnh';
-	};
-
-	const strengthScore = calculateStrength(password);
+	const strengthScore = calculatePasswordStrength(password);
 
 	const handleSendOtp = async () => {
 		setError('');
-		const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 
 		if (!email) {
 			setError('Vui lòng nhập email.');
 			return;
 		}
-		if (!emailRegex.test(email)) {
+		if (!isValidEmail(email)) {
 			setError('Định dạng email không hợp lệ (ví dụ: ten@domain.com).');
 			return;
 		}
@@ -71,9 +60,7 @@ const RegisterPage: React.FC = () => {
 		e.preventDefault();
 		setError('');
 
-		const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z]).{8,}$/;
-
-		if (!passwordRegex.test(password)) {
+		if (!isValidRegistrationPassword(password)) {
 			const msg = 'Mật khẩu phải có ít nhất 8 ký tự, bao gồm cả chữ hoa và chữ thường.';
 			setError(msg);
 			showToast(msg, 'warning');
@@ -86,7 +73,7 @@ const RegisterPage: React.FC = () => {
 			return;
 		}
 
-		if (!otp || otp.length !== 6) {
+		if (!isValidOtp(otp)) {
 			setError('Vui lòng nhập mã OTP 6 số.');
 			showToast('Vui lòng nhập mã OTP 6 số.', 'warning');
 			return;
@@ -197,7 +184,7 @@ const RegisterPage: React.FC = () => {
 											))}
 										</div>
 										<span className="strength-label" data-score={strengthScore}>
-											{getStrengthLabel(strengthScore)}
+											{getPasswordStrengthLabel(strengthScore)}
 										</span>
 									</div>
 								)}

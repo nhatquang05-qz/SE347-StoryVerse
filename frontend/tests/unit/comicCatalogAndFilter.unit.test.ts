@@ -1,0 +1,175 @@
+import { describe, it } from 'node:test';
+import assert from 'node:assert/strict';
+import { parseGenres } from '../../src/utils/comicCatalog.ts';
+import { filterComics, type FilterState } from '../../src/utils/filterComics.ts';
+import { sampleCatalogFixture } from '../fixtures/comics.fixture.ts';
+
+const defaultFilters: FilterState = {
+	authors: [],
+	genres: [],
+	mediaType: 'all',
+	ratingRange: [],
+};
+
+describe('comicCatalog.parseGenres', () => {
+	it('parses arrays of genre objects and strings while trimming whitespace', () => {
+		assert.deepEqual(
+			parseGenres([
+				{ id: 10, name: ' Action ' },
+				{ name: 'Fantasy' },
+				' Romance ',
+				null,
+				{ id: 99 },
+			]),
+			[
+				{ id: 10, name: 'Action' },
+				{ id: 1, name: 'Fantasy' },
+				{ id: 2, name: 'Romance' },
+			],
+		);
+	});
+
+	it('parses JSON-encoded strings and comma-separated strings', () => {
+		assert.deepEqual(parseGenres('[{"id":5,"name":"Sci-Fi"}]'), [{ id: 5, name: 'Sci-Fi' }]);
+		assert.deepEqual(parseGenres('Action, Comedy , Drama'), [
+			{ id: 0, name: 'Action' },
+			{ id: 1, name: 'Comedy' },
+			{ id: 2, name: 'Drama' },
+		]);
+	});
+
+	it('returns empty array for null, undefined, numbers, and plain objects', () => {
+		assert.deepEqual(parseGenres(null), []);
+		assert.deepEqual(parseGenres(undefined), []);
+		assert.deepEqual(parseGenres(123), []);
+		assert.deepEqual(parseGenres({ name: 'Action' }), []);
+	});
+});
+
+describe('filterComics', () => {
+	it('does not mutate the input catalog array', () => {
+		const snapshot = [...sampleCatalogFixture];
+		filterComics(sampleCatalogFixture, defaultFilters, { value: 'price-asc', time: null, alpha: null }, '');
+		assert.deepEqual(sampleCatalogFixture, snapshot);
+	});
+
+	it('filters by search term case-insensitively and trims whitespace', () => {
+		const res = filterComics(
+			sampleCatalogFixture,
+			defaultFilters,
+			{ value: null, time: null, alpha: null },
+			'  rồng  ',
+		);
+		assert.deepEqual(
+			res.map((c) => c.id),
+			[3],
+		);
+	});
+
+	it('filters by price range using flashSalePrice when available', () => {
+		// Comic 1 has price 60000 but flashSalePrice 45000
+		const res = filterComics(
+			sampleCatalogFixture,
+			{ ...defaultFilters, minPrice: 40000, maxPrice: 50000 },
+			{ value: null, time: null, alpha: null },
+			'',
+		);
+		assert.deepEqual(
+			res.map((c) => c.id),
+			[1],
+		);
+	});
+
+	it('filters by authors using Vietnamese locale case-insensitive comparison', () => {
+		const res = filterComics(
+			sampleCatalogFixture,
+			{ ...defaultFilters, authors: ['  nguyễn nhật ánh  '] },
+			{ value: null, time: null, alpha: null },
+			'',
+		);
+		assert.deepEqual(
+			res.map((c) => c.id),
+			[1, 4],
+		);
+	});
+
+	it('filters by genres case-insensitively', () => {
+		const res = filterComics(
+			sampleCatalogFixture,
+			{ ...defaultFilters, genres: ['action'] },
+			{ value: null, time: null, alpha: null },
+			'',
+		);
+		assert.deepEqual(
+			res.map((c) => c.id),
+			[2, 3],
+		);
+	});
+
+	it('filters by rating ranges 4-5, 3-4, 2-3, and 1-2', () => {
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				{ ...defaultFilters, ratingRange: ['4-5'] },
+				{ value: null, time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[1],
+		);
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				{ ...defaultFilters, ratingRange: ['3-4', '1-2'] },
+				{ value: null, time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[2, 4],
+		);
+	});
+
+	it('sorts by price, views, time (ISO and DD/MM/YYYY), and Vietnamese title with id tie-breaker', () => {
+		// Price ascending (effective prices: id4=20k, id2=35k, id1=45k flash, id3=80k)
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				defaultFilters,
+				{ value: 'price-asc', time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[4, 2, 1, 3],
+		);
+
+		// Views descending with tie-breaker (id2=9500, id1=5000, id4=5000, id3=2500)
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				defaultFilters,
+				{ value: 'views-desc', time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[2, 1, 4, 3],
+		);
+
+		// Time newest (id2=2026-05-20, id1=15/05/2026, id3=2026-05-01, id4=01/04/2026)
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				defaultFilters,
+				{ value: null, time: 'newest', alpha: null },
+				'',
+			).map((c) => c.id),
+			[2, 1, 3, 4],
+		);
+
+		// Alpha descending
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				defaultFilters,
+				{ value: null, time: null, alpha: 'title-desc' },
+				'',
+			).map((c) => c.id),
+			[4, 3, 2, 1],
+		);
+	});
+});

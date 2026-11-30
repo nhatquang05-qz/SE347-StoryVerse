@@ -1,6 +1,6 @@
-import { type ReadingBookmark } from '../types/comicTypes';
+import type { ReadingBookmark } from '../types/comicTypes';
 
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_URL = import.meta.env?.VITE_API_BASE_URL || 'http://localhost:3000/api';
 const TOKEN_STORAGE_KEY = 'storyverse_token';
 
 const getAuthToken = (): string | null => localStorage.getItem(TOKEN_STORAGE_KEY);

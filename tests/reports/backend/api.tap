@@ -1,0 +1,116 @@
+﻿
+> backend@1.0.0 test:api
+> node tests/run-tests.js api
+
+TAP version 13
+# Subtest: protected real routes reject anonymous requests
+ok 1 - protected real routes reject anonymous requests
+  ---
+  duration_ms: 106.0649
+  type: 'test'
+  ...
+# Subtest: JWT invalid rejected through real order route
+ok 2 - JWT invalid rejected through real order route
+  ---
+  duration_ms: 12.6298
+  type: 'test'
+  ...
+# Subtest: JWT expired rejected through real order route
+ok 3 - JWT expired rejected through real order route
+  ---
+  duration_ms: 9.0189
+  type: 'test'
+  ...
+# Subtest: JWT wrong signature rejected through real order route
+ok 4 - JWT wrong signature rejected through real order route
+  ---
+  duration_ms: 8.5872
+  type: 'test'
+  ...
+# JWT Valid but missing user ID
+# Subtest: JWT missing id rejected through real order route
+ok 5 - JWT missing id rejected through real order route
+  ---
+  duration_ms: 9.2737
+  type: 'test'
+  ...
+# Subtest: non-admin denied inventory access using persisted identity
+ok 6 - non-admin denied inventory access using persisted identity
+  ---
+  duration_ms: 9.9439
+  type: 'test'
+  ...
+# Login error: { status: 401, error: 'Invalid email or password' }
+# Subtest: auth API missing fields, wrong credentials, unknown route
+ok 7 - auth API missing fields, wrong credentials, unknown route
+  ---
+  duration_ms: 30.6944
+  type: 'test'
+  ...
+# Subtest: order API rejects empty cart
+ok 8 - order API rejects empty cart
+  ---
+  duration_ms: 10.3854
+  type: 'test'
+  ...
+# Subtest: order lookup binds owner and returns 404 for foreign object
+ok 9 - order lookup binds owner and returns 404 for foreign object
+  ---
+  duration_ms: 8.8066
+  type: 'test'
+  ...
+# Subtest: BUG-ROUTE-01 order create alias must require authentication
+not ok 10 - BUG-ROUTE-01 order create alias must require authentication
+  ---
+  duration_ms: 8.0495
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\api\\critical.api.test.js:101:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    400 !== 401
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 401
+  actual: 400
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\api\critical.api.test.js:103:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+# Subtest: BUG-ROLE-01 ordinary member must not read moderation reports
+not ok 11 - BUG-ROLE-01 ordinary member must not read moderation reports
+  ---
+  duration_ms: 7.8434
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\api\\critical.api.test.js:105:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 403
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 403
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\api\critical.api.test.js:109:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+1..11
+# tests 11
+# suites 0
+# pass 9
+# fail 2
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 417.3019

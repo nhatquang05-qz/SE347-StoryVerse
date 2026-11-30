@@ -4,6 +4,12 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/CheckoutPage.css';
+import {
+	calculateCheckoutSubtotal,
+	calculateFinalAmount,
+	formatVndPrice,
+} from '../utils/shoppingUtils';
+import { sanitizeVietnamPhoneInput, validateShippingInfo } from '../utils/validationUtils';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
@@ -18,14 +24,10 @@ const CheckoutPage: React.FC = () => {
 	const [isProcessing, setIsProcessing] = useState(false);
 
 	const realSubtotal = useMemo(() => {
-		return cartItems.reduce((sum: number, item: any) => {
-			const itemTotal =
-				typeof item.finalTotal === 'number' ? item.finalTotal : item.price * item.quantity;
-			return sum + itemTotal;
-		}, 0);
+		return calculateCheckoutSubtotal(cartItems);
 	}, [cartItems]);
 
-	const finalAmount = Math.max(0, realSubtotal - discount);
+	const finalAmount = calculateFinalAmount(realSubtotal, discount);
 
 	const [shippingInfo, setShippingInfo] = useState({
 		fullName: currentUser?.fullName || '',
@@ -36,22 +38,16 @@ const CheckoutPage: React.FC = () => {
 				: '',
 	});
 
-	const formatPrice = (price: number) => {
-		return new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
-	};
+	const formatPrice = formatVndPrice;
 
 	const handlePlaceOrder = async () => {
 		if (cartItems.length === 0) {
 			showToast('Giỏ hàng trống', 'warning');
 			return;
 		}
-		if (!shippingInfo.fullName.trim() || !shippingInfo.address.trim() || !shippingInfo.phone) {
-			showToast('Vui lòng nhập đầy đủ thông tin giao hàng', 'warning');
-			return;
-		}
-
-		if (!/^0[0-9]{9}$/.test(shippingInfo.phone)) {
-			showToast('Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.', 'warning');
+		const shippingError = validateShippingInfo(shippingInfo);
+		if (shippingError) {
+			showToast(shippingError, 'warning');
 			return;
 		}
 		setIsProcessing(true);
@@ -187,7 +183,7 @@ const CheckoutPage: React.FC = () => {
 								onChange={(e) =>
 									setShippingInfo({
 										...shippingInfo,
-										phone: e.target.value.replace(/[^0-9]/g, '').slice(0, 10),
+										phone: sanitizeVietnamPhoneInput(e.target.value),
 									})
 								}
 							/>

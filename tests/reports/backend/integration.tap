@@ -1,0 +1,105 @@
+﻿
+> backend@1.0.0 test:integration
+> node tests/run-tests.js integration
+
+TAP version 13
+# Subtest: giftcode missing has correct transaction lifecycle
+ok 1 - giftcode missing has correct transaction lifecycle
+  ---
+  duration_ms: 2.2127
+  type: 'test'
+  ...
+# Subtest: giftcode inactive has correct transaction lifecycle
+ok 2 - giftcode inactive has correct transaction lifecycle
+  ---
+  duration_ms: 0.388
+  type: 'test'
+  ...
+# Subtest: giftcode expired has correct transaction lifecycle
+ok 3 - giftcode expired has correct transaction lifecycle
+  ---
+  duration_ms: 0.3331
+  type: 'test'
+  ...
+# Subtest: giftcode exhausted has correct transaction lifecycle
+ok 4 - giftcode exhausted has correct transaction lifecycle
+  ---
+  duration_ms: 0.8535
+  type: 'test'
+  ...
+# Subtest: giftcode duplicate redemption has correct transaction lifecycle
+ok 5 - giftcode duplicate redemption has correct transaction lifecycle
+  ---
+  duration_ms: 0.3213
+  type: 'test'
+  ...
+# Subtest: giftcode valid has correct transaction lifecycle
+ok 6 - giftcode valid has correct transaction lifecycle
+  ---
+  duration_ms: 0.3208
+  type: 'test'
+  ...
+# Connected to MySQL database!
+# Database connection closed.
+# Connected to MySQL database!
+# Database connection closed.
+# Connected to MySQL database!
+# Database connection closed.
+# Connected to MySQL database!
+# Database connection closed.
+# Subtest: transaction commits and releases connection
+ok 7 - transaction commits and releases connection
+  ---
+  duration_ms: 2.4093
+  type: 'test'
+  ...
+# Subtest: transaction rolls back and preserves callback error
+ok 8 - transaction rolls back and preserves callback error
+  ---
+  duration_ms: 0.8052
+  type: 'test'
+  ...
+# Subtest: commit failure rolls back and releases connection
+ok 9 - commit failure rolls back and releases connection
+  ---
+  duration_ms: 1.0676
+  type: 'test'
+  ...
+# Subtest: BUG-DB-01 begin failure must release pooled connection
+not ok 10 - BUG-DB-01 begin failure must release pooled connection
+  ---
+  duration_ms: 1.1903
+  type: 'test'
+  location: 'D:\\Project\\se347_storyverse\\backend\\tests\\integration\\transaction.integration.test.js:56:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'beginTransaction',
+    -   'release'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'beginTransaction'
+    1: 'release'
+  actual:
+    0: 'beginTransaction'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (D:\Project\se347_storyverse\backend\tests\integration\transaction.integration.test.js:62:9)
+    async Test.run (node:internal/test_runner/test:1389:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:960:7)
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 139.6379

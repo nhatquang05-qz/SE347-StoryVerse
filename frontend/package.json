@@ -6,7 +6,13 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "typecheck": "tsc -b --noEmit && tsc -p tsconfig.test.json --noEmit",
     "lint": "eslint .",
+    "test": "node --test \"tests/**/*.test.ts\"",
+    "test:unit": "node --test \"tests/unit/**/*.test.ts\" \"tests/validation/**/*.test.ts\" \"tests/utilities/**/*.test.ts\"",
+    "test:integration": "node --test \"tests/integration/**/*.test.ts\"",
+    "test:coverage": "node --test --experimental-test-coverage \"tests/**/*.test.ts\"",
+    "quality": "npm run typecheck && npm run lint && npm test && npm run build",
     "preview": "vite preview",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,json,md}\""
   },

@@ -12,6 +12,12 @@ import {
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/OrdersPage.css';
+import {
+	filterOrdersByTab,
+	formatVndPrice,
+	normalizeOrderImageUrl,
+	type OrderTabType,
+} from '../utils/shoppingUtils';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 const SERVER_URL = API_URL.replace('/api', '');
@@ -34,7 +40,7 @@ interface Order {
 	items: OrderItem[];
 }
 
-type TabType = 'ALL' | 'PENDING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
+type TabType = OrderTabType;
 
 const OrdersPage: React.FC = () => {
 	const { token } = useAuth();
@@ -65,18 +71,7 @@ const OrdersPage: React.FC = () => {
 		}
 	};
 
-	const getFilteredOrders = () => {
-		if (activeTab === 'ALL') return orders;
-		if (activeTab === 'PENDING') {
-			return orders.filter((o) => ['PENDING', 'PAID', 'PROCESSING'].includes(o.status));
-		}
-		if (activeTab === 'SHIPPING') {
-			return orders.filter((o) => ['SHIPPING', 'DELIVERED'].includes(o.status));
-		}
-		return orders.filter((o) => o.status === activeTab);
-	};
-
-	const filteredOrders = getFilteredOrders();
+	const filteredOrders = filterOrdersByTab(orders, activeTab);
 
 	const handleReceiveOrder = async (orderId: number) => {
 		if (!confirm('Xác nhận bạn đã nhận được hàng và hàng nguyên vẹn?')) return;
@@ -102,8 +97,7 @@ const OrdersPage: React.FC = () => {
 		}
 	};
 
-	const formatPrice = (price: number) =>
-		new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(price);
+	const formatPrice = formatVndPrice;
 
 	const formatDate = (dateString: string) =>
 		new Date(dateString).toLocaleDateString('vi-VN', {
@@ -114,11 +108,7 @@ const OrdersPage: React.FC = () => {
 			minute: '2-digit',
 		});
 
-	const getImageUrl = (url: string) => {
-		if (!url) return 'https://via.placeholder.com/150';
-		if (url.startsWith('http')) return url;
-		return `${SERVER_URL}/${url}`;
-	};
+	const getImageUrl = (url: string) => normalizeOrderImageUrl(url, SERVER_URL);
 
 	const renderStatusBadge = (status: string) => {
 		switch (status) {
