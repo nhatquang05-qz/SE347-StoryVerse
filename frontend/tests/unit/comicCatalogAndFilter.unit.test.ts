@@ -38,7 +38,11 @@ describe('comicCatalog.parseGenres', () => {
 		]);
 	});
 
-	it('returns empty array for null, undefined, numbers, and plain objects', () => {
+	it('returns empty array for empty/blank strings, null, undefined, numbers, and plain objects (FE-BUG-008 regression)', () => {
+		assert.deepEqual(parseGenres(''), []);
+		assert.deepEqual(parseGenres('   '), []);
+		assert.deepEqual(parseGenres(' , , '), []);
+		assert.deepEqual(parseGenres(['', '  ', { id: 1, name: '   ' }]), []);
 		assert.deepEqual(parseGenres(null), []);
 		assert.deepEqual(parseGenres(undefined), []);
 		assert.deepEqual(parseGenres(123), []);

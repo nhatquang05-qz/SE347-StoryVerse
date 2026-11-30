@@ -2,17 +2,28 @@ import type { ComicSummary, Genre } from '../types/comicTypes';
 
 export function parseGenres(value: unknown): Genre[] {
 	if (typeof value === 'string') {
+		const trimmed = value.trim();
+		if (!trimmed) return [];
 		try {
-			return parseGenres(JSON.parse(value));
+			return parseGenres(JSON.parse(trimmed));
 		} catch {
-			return value.split(',').map((name, id) => ({ id, name: name.trim() }));
+			return trimmed
+				.split(',')
+				.map((name) => name.trim())
+				.filter((name) => name.length > 0)
+				.map((name, id) => ({ id, name }));
 		}
 	}
 	if (!Array.isArray(value)) return [];
 	return value.flatMap((genre, id) => {
-		if (typeof genre === 'string') return [{ id, name: genre.trim() }];
-		if (genre && typeof genre.name === 'string')
-			return [{ id: genre.id ?? id, name: genre.name.trim() }];
+		if (typeof genre === 'string') {
+			const name = genre.trim();
+			return name ? [{ id, name }] : [];
+		}
+		if (genre && typeof genre.name === 'string') {
+			const name = genre.name.trim();
+			return name ? [{ id: genre.id ?? id, name }] : [];
+		}
 		return [];
 	});
 }
