@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import {
 	FiBox,
@@ -49,12 +49,13 @@ const OrdersPage: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [activeTab, setActiveTab] = useState<TabType>('ALL');
 
-	useEffect(() => {
-		fetchOrders();
-	}, [token]);
-
-	const fetchOrders = async () => {
-		if (!token) return;
+	const fetchOrders = useCallback(async () => {
+		if (!token) {
+			setOrders([]);
+			setLoading(false);
+			return;
+		}
+		setLoading(true);
 		try {
 			const response = await fetch(`${API_URL}/orders/my-orders`, {
 				headers: { Authorization: `Bearer ${token}` },
@@ -69,7 +70,11 @@ const OrdersPage: React.FC = () => {
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [token]);
+
+	useEffect(() => {
+		fetchOrders();
+	}, [fetchOrders]);
 
 	const filteredOrders = filterOrdersByTab(orders, activeTab);
 
