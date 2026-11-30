@@ -1,6 +1,6 @@
 import React from 'react';
-import { FiX, FiAlertTriangle } from 'react-icons/fi';
-import '../../assets/styles/ErrorPopup.css';
+import { AlertCircle } from 'lucide-react';
+import SystemPopupShell from './SystemPopupShell';
 
 interface ErrorPopupProps {
 	isOpen: boolean;
@@ -10,40 +10,21 @@ interface ErrorPopupProps {
 }
 
 const ErrorPopup: React.FC<ErrorPopupProps> = ({ isOpen, onClose, title, message }) => {
-	if (!isOpen) {
-		return null;
-	}
-
 	return (
-		<div className="popup-overlay" onClick={onClose}>
-			<div
-				className="popup-content success-popup"
-				onClick={(e) => e.stopPropagation()}
-				style={{
-					borderColor: 'var(--clr-error-text)',
-					boxShadow: `0 0 15px var(--clr-error-border)`,
-				}}
-			>
-				<button className="popup-close-btn" onClick={onClose}>
-					<FiX />
-				</button>
-				<FiAlertTriangle
-					className="popup-icon"
-					style={{ color: 'var(--clr-error-text)' }}
-				/>
-				<h2 className="popup-title" style={{ color: 'var(--clr-error-text)' }}>
-					{title}
-				</h2>
-				<p className="popup-message">{message}</p>
-				<button
-					className="popup-action-btn"
-					onClick={onClose}
-					style={{ backgroundColor: 'var(--clr-error-text)' }}
-				>
+		<SystemPopupShell
+			isOpen={isOpen}
+			onClose={onClose}
+			tone="danger"
+			icon={<AlertCircle size={22} />}
+			title={title}
+			actions={
+				<button type="button" className="sp-btn sp-btn--primary" onClick={onClose}>
 					Đã hiểu
 				</button>
-			</div>
-		</div>
+			}
+		>
+			<p>{message}</p>
+		</SystemPopupShell>
 	);
 };
 

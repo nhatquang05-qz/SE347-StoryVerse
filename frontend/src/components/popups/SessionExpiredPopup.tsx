@@ -1,7 +1,7 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import '../../assets/styles/SuccessPopup.css';
-import { FiAlertCircle } from 'react-icons/fi';
+import { Clock } from 'lucide-react';
+import SystemPopupShell from './SystemPopupShell';
 
 interface SessionExpiredPopupProps {
 	isOpen: boolean;
@@ -11,30 +11,31 @@ interface SessionExpiredPopupProps {
 const SessionExpiredPopup: React.FC<SessionExpiredPopupProps> = ({ isOpen, onClose }) => {
 	const navigate = useNavigate();
 
-	if (!isOpen) return null;
-
 	const handleLoginRedirect = () => {
 		onClose();
 		navigate('/login');
 	};
 
 	return (
-		<div className="popup-overlay">
-			<div className="popup-content">
-				<div className="popup-icon" style={{ color: '#e74c3c' }}>
-					<FiAlertCircle />
-				</div>
-				<h2 className="popup-title">Phiên đăng nhập hết hạn</h2>
-				<p className="popup-message">
-					Phiên làm việc của bạn đã kết thúc.
-					<br />
-					Vui lòng đăng nhập lại để tiếp tục.
-				</p>
-				<button className="popup-button" onClick={handleLoginRedirect}>
+		<SystemPopupShell
+			isOpen={isOpen}
+			dismissible={false}
+			tone="danger"
+			icon={<Clock size={22} />}
+			title="Phiên đăng nhập đã hết hạn"
+			actions={
+				<button
+					type="button"
+					className="sp-btn sp-btn--primary"
+					onClick={handleLoginRedirect}
+				>
 					Đăng nhập lại
 				</button>
-			</div>
-		</div>
+			}
+		>
+			<p>Phiên làm việc của bạn đã kết thúc để đảm bảo an toàn tài khoản.</p>
+			<p>Vui lòng đăng nhập lại để tiếp tục.</p>
+		</SystemPopupShell>
 	);
 };
 

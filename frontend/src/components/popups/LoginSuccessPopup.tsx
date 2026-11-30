@@ -1,12 +1,14 @@
 import React, { useEffect, useRef } from 'react';
-import { CheckCircleFill, XCircleFill } from 'react-bootstrap-icons';
-import '../../assets/styles/SuccessPopup.css';
+import { CheckCircle2 } from 'lucide-react';
+import SystemPopupShell from './SystemPopupShell';
 
 interface LoginSuccessPopupProps {
 	isOpen: boolean;
 	onClose: () => void;
 	username: string;
 }
+
+const AUTO_CLOSE_MS = 3000;
 
 const LoginSuccessPopup: React.FC<LoginSuccessPopupProps> = ({ isOpen, onClose, username }) => {
 	const timerRef = useRef<number | null>(null);
@@ -15,7 +17,7 @@ const LoginSuccessPopup: React.FC<LoginSuccessPopupProps> = ({ isOpen, onClose, 
 		if (isOpen) {
 			timerRef.current = window.setTimeout(() => {
 				onClose();
-			}, 3000);
+			}, AUTO_CLOSE_MS);
 		}
 		return () => {
 			if (timerRef.current) {
@@ -24,10 +26,7 @@ const LoginSuccessPopup: React.FC<LoginSuccessPopupProps> = ({ isOpen, onClose, 
 		};
 	}, [isOpen, onClose]);
 
-	if (!isOpen) return null;
-
-	const handleImmediateClose = (e: React.MouseEvent) => {
-		e.stopPropagation();
+	const handleImmediateClose = () => {
 		if (timerRef.current) {
 			clearTimeout(timerRef.current);
 		}
@@ -35,28 +34,28 @@ const LoginSuccessPopup: React.FC<LoginSuccessPopupProps> = ({ isOpen, onClose, 
 	};
 
 	return (
-		<div className={`popup-overlay ${isOpen ? 'show' : ''}`} onClick={handleImmediateClose}>
-			<div className="popup-content login-success-popup" onClick={(e) => e.stopPropagation()}>
-				<button className="popup-close-btn" onClick={handleImmediateClose}>
-					<XCircleFill />
-				</button>
-
-				<div className="popup-icon success-icon">
-					<CheckCircleFill />
-				</div>
-
-				<h3 className="popup-title">Đăng Nhập Thành Công!</h3>
-				<p className="popup-message">
-					Chào mừng trở lại, <strong>{username}</strong>!
-					<br />
-					Bạn sẽ được chuyển hướng sau giây lát...
-				</p>
-
-				<button className="popup-action-btn primary-btn" onClick={handleImmediateClose}>
+		<SystemPopupShell
+			isOpen={isOpen}
+			onClose={handleImmediateClose}
+			tone="success"
+			icon={<CheckCircle2 size={22} />}
+			title="Đăng nhập thành công"
+			autoCloseMs={AUTO_CLOSE_MS}
+			actions={
+				<button
+					type="button"
+					className="sp-btn sp-btn--primary"
+					onClick={handleImmediateClose}
+				>
 					Tiếp tục
 				</button>
-			</div>
-		</div>
+			}
+		>
+			<p>
+				Chào mừng trở lại, <strong>{username}</strong>.
+			</p>
+			<p>Đang chuyển hướng trong giây lát...</p>
+		</SystemPopupShell>
 	);
 };
 

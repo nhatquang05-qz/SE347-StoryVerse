@@ -1,6 +1,6 @@
 import React from 'react';
-import { FiCheckCircle, FiX } from 'react-icons/fi';
-import '../../assets/styles/SuccessPopup.css';
+import { CheckCircle2 } from 'lucide-react';
+import SystemPopupShell from './SystemPopupShell';
 
 interface RechargeSuccessPopupProps {
 	isOpen: boolean;
@@ -15,33 +15,28 @@ const RechargeSuccessPopup: React.FC<RechargeSuccessPopupProps> = ({
 	amount,
 	newBalance,
 }) => {
-	if (!isOpen) {
-		return null;
-	}
-
-	const formatCoins = (coins: number) => {
-		return new Intl.NumberFormat('vi-VN').format(coins);
-	};
+	const formatCoins = (coins: number) => new Intl.NumberFormat('vi-VN').format(coins);
 
 	return (
-		<div className="popup-overlay" onClick={onClose}>
-			<div className="popup-content success-popup" onClick={(e) => e.stopPropagation()}>
-				<button className="popup-close-btn" onClick={onClose}>
-					<FiX />
+		<SystemPopupShell
+			isOpen={isOpen}
+			onClose={onClose}
+			tone="success"
+			icon={<CheckCircle2 size={22} />}
+			title="Nạp Xu thành công"
+			actions={
+				<button type="button" className="sp-btn sp-btn--primary" onClick={onClose}>
+					Hoàn tất
 				</button>
-				<FiCheckCircle className="popup-icon success-icon" />
-				<h2 className="popup-title">Nạp Xu Thành Công!</h2>
-				<p className="popup-message">
-					Bạn đã nạp thành công <strong>{formatCoins(amount)} Xu</strong> vào tài khoản.
-				</p>
-				<p className="popup-message">
-					Số dư mới của bạn là: <strong>{formatCoins(newBalance)} Xu</strong>.
-				</p>
-				<button className="popup-action-btn" onClick={onClose}>
-					OK
-				</button>
-			</div>
-		</div>
+			}
+		>
+			<p>
+				Bạn đã nhận được <strong>+{formatCoins(amount)} Xu</strong> vào tài khoản.
+			</p>
+			<p>
+				Số dư mới: <strong>{formatCoins(newBalance)} Xu</strong>.
+			</p>
+		</SystemPopupShell>
 	);
 };
 

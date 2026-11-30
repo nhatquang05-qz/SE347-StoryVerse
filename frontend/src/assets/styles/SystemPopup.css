@@ -1,0 +1,305 @@
+/* ==========================================================================
+   SystemPopup — Minimalist, clean dialog system (Light & Night themes)
+   ========================================================================== */
+
+.sp-overlay {
+	position: fixed;
+	inset: 0;
+	z-index: 10000;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	padding: 1rem;
+	background-color: rgba(15, 23, 42, 0.45);
+	backdrop-filter: blur(4px);
+}
+
+html[data-theme='night'] .sp-overlay {
+	background-color: rgba(2, 6, 23, 0.68);
+}
+
+.sp-dialog {
+	position: relative;
+	width: 100%;
+	max-width: 24rem;
+	padding: 1.75rem 1.65rem 1.5rem;
+	border-radius: 1rem;
+	background-color: #ffffff;
+	color: var(--clr-text);
+	border: 1px solid rgba(15, 23, 42, 0.08);
+	box-shadow:
+		0 20px 44px -16px rgba(15, 23, 42, 0.22),
+		0 4px 12px -4px rgba(15, 23, 42, 0.08);
+	text-align: center;
+	font-family: var(--font-sans);
+	overflow: hidden;
+}
+
+html[data-theme='night'] .sp-dialog {
+	background-color: #1a2234;
+	border-color: rgba(255, 255, 255, 0.09);
+	box-shadow:
+		0 24px 52px -16px rgba(0, 0, 0, 0.6),
+		0 4px 14px -4px rgba(0, 0, 0, 0.35);
+}
+
+.sp-close-btn {
+	position: absolute;
+	top: 0.85rem;
+	right: 0.85rem;
+	width: 2rem;
+	height: 2rem;
+	border: none;
+	border-radius: 0.5rem;
+	background: transparent;
+	color: var(--clr-text-secondary);
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	transition:
+		background-color 0.18s ease,
+		color 0.18s ease;
+}
+
+.sp-close-btn:hover {
+	background-color: rgba(15, 23, 42, 0.06);
+	color: var(--clr-text);
+}
+
+html[data-theme='night'] .sp-close-btn:hover {
+	background-color: rgba(255, 255, 255, 0.08);
+	color: #f8fafc;
+}
+
+/* ---------- Icon Badge ---------- */
+
+.sp-icon-badge {
+	width: 3rem;
+	height: 3rem;
+	margin: 0 auto 1rem;
+	border-radius: 0.85rem;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+}
+
+.sp-icon-badge--success {
+	background-color: rgba(16, 185, 129, 0.1);
+	color: #059669;
+}
+
+html[data-theme='night'] .sp-icon-badge--success {
+	background-color: rgba(16, 185, 129, 0.14);
+	color: #34d399;
+}
+
+.sp-icon-badge--danger {
+	background-color: rgba(239, 68, 68, 0.1);
+	color: #dc2626;
+}
+
+html[data-theme='night'] .sp-icon-badge--danger {
+	background-color: rgba(239, 68, 68, 0.14);
+	color: #f87171;
+}
+
+.sp-icon-badge--warning {
+	background-color: rgba(245, 158, 11, 0.12);
+	color: #d97706;
+}
+
+html[data-theme='night'] .sp-icon-badge--warning {
+	background-color: rgba(245, 158, 11, 0.15);
+	color: #fbbf24;
+}
+
+.sp-icon-badge--info {
+	background-color: rgba(100, 108, 255, 0.1);
+	color: var(--clr-primary);
+}
+
+html[data-theme='night'] .sp-icon-badge--info {
+	background-color: rgba(116, 123, 255, 0.15);
+	color: #818cf8;
+}
+
+/* ---------- Typography ---------- */
+
+.sp-title {
+	margin: 0 0 0.45rem;
+	font-size: 1.125rem;
+	font-weight: 700;
+	line-height: 1.35;
+	letter-spacing: -0.01em;
+	color: var(--clr-text);
+}
+
+.sp-body {
+	margin: 0 0 1.4rem;
+	font-size: 0.9rem;
+	line-height: 1.55;
+	color: var(--clr-text-secondary);
+}
+
+.sp-body p {
+	margin: 0;
+}
+
+.sp-body p + p {
+	margin-top: 0.35rem;
+}
+
+.sp-body strong {
+	color: var(--clr-text);
+	font-weight: 600;
+}
+
+.sp-level-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	margin-top: 0.65rem;
+	padding: 0.32rem 0.8rem;
+	border-radius: 999px;
+	font-size: 0.88rem;
+	font-weight: 700;
+	border: 1px solid currentColor;
+}
+
+/* ---------- Actions ---------- */
+
+.sp-actions {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.65rem;
+}
+
+.sp-btn {
+	flex: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.4rem;
+	padding: 0.68rem 1.1rem;
+	border-radius: 0.625rem;
+	font-size: 0.88rem;
+	font-weight: 600;
+	line-height: 1.2;
+	text-decoration: none;
+	border: 1px solid transparent;
+	transition:
+		background-color 0.18s ease,
+		border-color 0.18s ease,
+		color 0.18s ease,
+		transform 0.12s ease;
+}
+
+.sp-btn:active {
+	transform: scale(0.985);
+}
+
+.sp-btn--primary {
+	background-color: #0f172a;
+	color: #ffffff;
+}
+
+.sp-btn--primary:hover {
+	background-color: #1e293b;
+}
+
+html[data-theme='night'] .sp-btn--primary {
+	background-color: #f8fafc;
+	color: #0f172a;
+}
+
+html[data-theme='night'] .sp-btn--primary:hover {
+	background-color: #e2e8f0;
+}
+
+.sp-btn--brand {
+	background-color: var(--clr-primary);
+	color: #ffffff;
+}
+
+.sp-btn--brand:hover {
+	background-color: var(--clr-primary-dark);
+}
+
+.sp-btn--danger {
+	background-color: #dc2626;
+	color: #ffffff;
+}
+
+.sp-btn--danger:hover {
+	background-color: #b91c1c;
+}
+
+.sp-btn--secondary {
+	background-color: transparent;
+	border-color: var(--clr-border-light);
+	color: var(--clr-text);
+}
+
+.sp-btn--secondary:hover {
+	background-color: rgba(15, 23, 42, 0.04);
+}
+
+html[data-theme='night'] .sp-btn--secondary {
+	border-color: rgba(255, 255, 255, 0.14);
+	color: rgba(255, 255, 255, 0.88);
+}
+
+html[data-theme='night'] .sp-btn--secondary:hover {
+	background-color: rgba(255, 255, 255, 0.06);
+}
+
+/* ---------- Subtle Auto-Close Progress Bar ---------- */
+
+.sp-auto-bar {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	height: 2px;
+	width: 100%;
+	background-color: rgba(16, 185, 129, 0.15);
+	overflow: hidden;
+}
+
+.sp-auto-bar-fill {
+	height: 100%;
+	width: 100%;
+	background-color: #10b981;
+	transform-origin: left center;
+	animation: sp-shrink linear forwards;
+}
+
+@keyframes sp-shrink {
+	from {
+		transform: scaleX(1);
+	}
+	to {
+		transform: scaleX(0);
+	}
+}
+
+@media (max-width: 30rem) {
+	.sp-dialog {
+		padding: 1.5rem 1.25rem 1.25rem;
+		border-radius: 0.9rem;
+	}
+
+	.sp-actions {
+		flex-direction: column-reverse;
+	}
+
+	.sp-btn {
+		width: 100%;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.sp-auto-bar-fill {
+		animation: none;
+	}
+}

@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect, useRef } from 'react';
+import { CheckCircle2, XCircle, AlertTriangle, Info, X } from 'lucide-react';
 import '../assets/styles/Toast.css';
 
 type ToastType = 'success' | 'error' | 'info' | 'warning';
@@ -45,131 +46,14 @@ const ToastItem: React.FC<{
 	const getIcon = () => {
 		switch (toast.type) {
 			case 'success':
-				return (
-					<svg
-						width="20"
-						height="20"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-					>
-						<path
-							d="M22 11.08V12a10 10 0 1 1-5.93-9.14"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<path
-							d="M22 4L12 14.01l-3-3"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				);
+				return <CheckCircle2 size={17} />;
 			case 'error':
-				return (
-					<svg
-						width="20"
-						height="20"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-					>
-						<circle
-							cx="12"
-							cy="12"
-							r="10"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<line
-							x1="15"
-							y1="9"
-							x2="9"
-							y2="15"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<line
-							x1="9"
-							y1="9"
-							x2="15"
-							y2="15"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				);
+				return <XCircle size={17} />;
 			case 'warning':
-				return (
-					<svg
-						width="20"
-						height="20"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-					>
-						<path
-							d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<line
-							x1="12"
-							y1="9"
-							x2="12"
-							y2="13"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<line
-							x1="12"
-							y1="17"
-							x2="12.01"
-							y2="17"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				);
+				return <AlertTriangle size={17} />;
 			case 'info':
 			default:
-				return (
-					<svg
-						width="20"
-						height="20"
-						viewBox="0 0 24 24"
-						fill="none"
-						stroke="currentColor"
-						strokeWidth="2"
-					>
-						<circle
-							cx="12"
-							cy="12"
-							r="10"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<line
-							x1="12"
-							y1="16"
-							x2="12"
-							y2="12"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-						<line
-							x1="12"
-							y1="8"
-							x2="12.01"
-							y2="8"
-							strokeLinecap="round"
-							strokeLinejoin="round"
-						/>
-					</svg>
-				);
+				return <Info size={17} />;
 		}
 	};
 
@@ -179,11 +63,10 @@ const ToastItem: React.FC<{
 			case 'success':
 				return 'Thành công';
 			case 'error':
-				return 'Thất bại';
+				return 'Có lỗi xảy ra';
 			case 'warning':
-				return 'Cảnh báo';
+				return 'Lưu ý';
 			case 'info':
-				return 'Thông báo';
 			default:
 				return 'Thông báo';
 		}
@@ -194,40 +77,24 @@ const ToastItem: React.FC<{
 			className={`toast-item toast-${toast.type} ${toast.isClosing ? 'closing' : ''}`}
 			onMouseEnter={() => setIsPaused(true)}
 			onMouseLeave={() => setIsPaused(false)}
+			role="status"
 		>
-			<div className="toast-icon">{getIcon()}</div>
+			<div className="toast-icon" aria-hidden="true">
+				{getIcon()}
+			</div>
 			<div className="toast-content">
 				<div className="toast-title">{getTitle()}</div>
 				<div className="toast-message">{toast.message}</div>
 			</div>
-			<button className="toast-close" onClick={() => onClose(toast.id)}>
-				<svg
-					width="16"
-					height="16"
-					viewBox="0 0 24 24"
-					fill="none"
-					stroke="currentColor"
-					strokeWidth="2"
-				>
-					<line
-						x1="18"
-						y1="6"
-						x2="6"
-						y2="18"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					/>
-					<line
-						x1="6"
-						y1="6"
-						x2="18"
-						y2="18"
-						strokeLinecap="round"
-						strokeLinejoin="round"
-					/>
-				</svg>
+			<button
+				type="button"
+				className="toast-close"
+				onClick={() => onClose(toast.id)}
+				aria-label="Đóng thông báo"
+			>
+				<X size={14} />
 			</button>
-			<div className="toast-progress">
+			<div className="toast-progress" aria-hidden="true">
 				<div
 					className="toast-progress-bar"
 					style={{
@@ -250,7 +117,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 		setToasts((prev) => prev.map((t) => (t.id === id ? { ...t, isClosing: true } : t)));
 		setTimeout(() => {
 			setToasts((prev) => prev.filter((toast) => toast.id !== id));
-		}, 300);
+		}, 200);
 	}, []);
 
 	const showToast = useCallback((message: string, type: ToastType = 'info', duration = 3000) => {
@@ -261,7 +128,7 @@ export const ToastProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 	return (
 		<ToastContext.Provider value={{ showToast }}>
 			{children}
-			<div className="toast-container">
+			<div className="toast-container" aria-live="polite">
 				{toasts.map((toast) => (
 					<ToastItem key={toast.id} toast={toast} onClose={removeToast} />
 				))}

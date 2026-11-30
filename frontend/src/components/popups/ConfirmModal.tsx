@@ -1,6 +1,6 @@
 import React from 'react';
-import { FiAlertTriangle } from 'react-icons/fi';
-import '../../assets/styles/ConfirmModal.css';
+import { AlertTriangle, HelpCircle } from 'lucide-react';
+import SystemPopupShell from './SystemPopupShell';
 
 interface ConfirmModalProps {
 	isOpen: boolean;
@@ -23,23 +23,21 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 	onClose,
 	isDestructive = false,
 }) => {
-	if (!isOpen) return null;
-
 	return (
-		<div className="confirm-modal-overlay" onClick={onClose}>
-			<div className="confirm-modal-content" onClick={(e) => e.stopPropagation()}>
-				<div className="confirm-modal-icon">
-					<FiAlertTriangle />
-				</div>
-				<h3>{title}</h3>
-				<p>{message}</p>
-
-				<div className="confirm-modal-actions">
-					<button className="btn-confirm-cancel" onClick={onClose}>
+		<SystemPopupShell
+			isOpen={isOpen}
+			onClose={onClose}
+			tone={isDestructive ? 'danger' : 'info'}
+			icon={isDestructive ? <AlertTriangle size={22} /> : <HelpCircle size={22} />}
+			title={title}
+			actions={
+				<>
+					<button type="button" className="sp-btn sp-btn--secondary" onClick={onClose}>
 						{cancelText}
 					</button>
 					<button
-						className={isDestructive ? 'btn-confirm-delete' : 'btn-confirm-primary'}
+						type="button"
+						className={`sp-btn ${isDestructive ? 'sp-btn--danger' : 'sp-btn--primary'}`}
 						onClick={() => {
 							onConfirm();
 							onClose();
@@ -47,9 +45,11 @@ const ConfirmModal: React.FC<ConfirmModalProps> = ({
 					>
 						{confirmText}
 					</button>
-				</div>
-			</div>
-		</div>
+				</>
+			}
+		>
+			<p>{message}</p>
+		</SystemPopupShell>
 	);
 };
 
