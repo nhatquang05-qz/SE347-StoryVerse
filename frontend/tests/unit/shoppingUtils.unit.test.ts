@@ -6,10 +6,15 @@ import {
 	calculateCheckoutSubtotal,
 	calculateCountdownTimeLeft,
 	calculateFinalAmount,
+	countOrdersByTab,
+	DEFAULT_ORDER_FILTER_CRITERIA,
+	filterAndSortOrders,
 	filterOrdersByTab,
 	formatCountdownDigits,
 	formatVndPrice,
+	hasActiveOrderFilters,
 	normalizeOrderImageUrl,
+	summarizeOrders,
 } from '../../src/utils/shoppingUtils.ts';
 
 describe('shoppingUtils', () => {
@@ -77,6 +82,237 @@ describe('shoppingUtils', () => {
 			assert.deepEqual(
 				filterOrdersByTab(orders, 'CANCELLED').map((o) => o.id),
 				[7],
+			);
+		});
+
+		it('includes PAYMENT_FAILED orders in CANCELLED tab', () => {
+			const withFailed = [...orders, { id: 8, status: 'PAYMENT_FAILED' }];
+			assert.deepEqual(
+				filterOrdersByTab(withFailed, 'CANCELLED').map((o) => o.id),
+				[7, 8],
+			);
+		});
+	});
+
+	describe('order history filtering, sorting, counting, and summary', () => {
+		const now = Date.parse('2026-12-01T12:00:00.000Z');
+		const sampleOrders = [
+			{
+				id: 101,
+				transactionCode: 'SV-101-ALPHA',
+				createdAt: '2026-11-29T10:00:00.000Z',
+				totalAmount: 85000,
+				status: 'COMPLETED',
+				paymentMethod: 'COD',
+				items: [{ title: 'Thám Tử Lừng Danh Conan Tập 100', quantity: 1 }],
+			},
+			{
+				id: 102,
+				transactionCode: 'SV-102-BETA',
+				createdAt: '2026-11-15T10:00:00.000Z',
+				totalAmount: 240000,
+				status: 'SHIPPING',
+				paymentMethod: 'VNPAY',
+				items: [{ title: 'One Piece Tập 105', quantity: 2 }],
+			},
+			{
+				id: 103,
+				transactionCode: 'SV-103-GAMMA',
+				createdAt: '2026-09-20T10:00:00.000Z',
+				totalAmount: 420000,
+				status: 'PENDING',
+				paymentMethod: 'VNPAY',
+				items: [{ title: 'Chú Thuật Hồi Chiến Tập 24', quantity: 3 }],
+			},
+			{
+				id: 104,
+				transactionCode: null,
+				createdAt: '2025-12-20T10:00:00.000Z',
+				totalAmount: 650000,
+				status: 'CANCELLED',
+				paymentMethod: 'COD',
+				items: [{ title: 'Dragon Ball Full Color', quantity: 4 }],
+			},
+			{
+				id: 105,
+				transactionCode: 'SV-105-FAIL',
+				createdAt: '2026-11-30T10:00:00.000Z',
+				totalAmount: 150000,
+				status: 'PAYMENT_FAILED',
+				paymentMethod: 'VNPAY',
+				items: [{ title: 'Doraemon Truyện Ngắn', quantity: 1 }],
+			},
+		];
+
+		it('searches by transaction code, order id, and Vietnamese diacritic-insensitive comic title', () => {
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, searchQuery: 'beta' },
+					now,
+				).map((o) => o.id),
+				[102],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, searchQuery: '#104' },
+					now,
+				).map((o) => o.id),
+				[104],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, searchQuery: 'tham tu lung danh' },
+					now,
+				).map((o) => o.id),
+				[101],
+			);
+		});
+
+		it('filters by payment method, date range, and price range', () => {
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, paymentMethod: 'COD' },
+					now,
+				).map((o) => o.id),
+				[101, 104],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, dateRange: '7D' },
+					now,
+				).map((o) => o.id),
+				[105, 101],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, dateRange: 'THIS_YEAR' },
+					now,
+				).map((o) => o.id),
+				[105, 101, 102, 103],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, priceRange: 'UNDER_100K' },
+					now,
+				).map((o) => o.id),
+				[101],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, priceRange: '100K_TO_300K' },
+					now,
+				).map((o) => o.id),
+				[105, 102],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, priceRange: '300K_TO_500K' },
+					now,
+				).map((o) => o.id),
+				[103],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, priceRange: 'OVER_500K' },
+					now,
+				).map((o) => o.id),
+				[104],
+			);
+		});
+
+		it('sorts orders by newest, oldest, amount desc, and amount asc without mutating input', () => {
+			const originalIds = sampleOrders.map((o) => o.id);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, sortBy: 'NEWEST' },
+					now,
+				).map((o) => o.id),
+				[105, 101, 102, 103, 104],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, sortBy: 'OLDEST' },
+					now,
+				).map((o) => o.id),
+				[104, 103, 102, 101, 105],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, sortBy: 'AMOUNT_DESC' },
+					now,
+				).map((o) => o.id),
+				[104, 103, 102, 105, 101],
+			);
+
+			assert.deepEqual(
+				filterAndSortOrders(
+					sampleOrders,
+					{ ...DEFAULT_ORDER_FILTER_CRITERIA, sortBy: 'AMOUNT_ASC' },
+					now,
+				).map((o) => o.id),
+				[101, 105, 102, 103, 104],
+			);
+
+			assert.deepEqual(
+				sampleOrders.map((o) => o.id),
+				originalIds,
+			);
+		});
+
+		it('counts orders by tab and summarizes active/completed/totalSpent excluding cancelled & failed orders', () => {
+			assert.deepEqual(countOrdersByTab(sampleOrders), {
+				ALL: 5,
+				PENDING: 1,
+				SHIPPING: 1,
+				COMPLETED: 1,
+				CANCELLED: 2,
+			});
+
+			assert.deepEqual(summarizeOrders(sampleOrders), {
+				totalOrders: 5,
+				activeOrders: 2,
+				completedOrders: 1,
+				totalSpent: 745000,
+			});
+		});
+
+		it('detects whether any filter criteria differs from defaults', () => {
+			assert.equal(hasActiveOrderFilters(DEFAULT_ORDER_FILTER_CRITERIA), false);
+			assert.equal(
+				hasActiveOrderFilters({ ...DEFAULT_ORDER_FILTER_CRITERIA, searchQuery: '  ' }),
+				false,
+			);
+			assert.equal(
+				hasActiveOrderFilters({ ...DEFAULT_ORDER_FILTER_CRITERIA, paymentMethod: 'VNPAY' }),
+				true,
+			);
+			assert.equal(
+				hasActiveOrderFilters({ ...DEFAULT_ORDER_FILTER_CRITERIA, tab: 'COMPLETED' }),
+				true,
 			);
 		});
 	});
