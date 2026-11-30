@@ -48,6 +48,8 @@ const ReviewModal: React.FC<ReviewModalProps> = ({
 
 	if (!isOpen || !item) return null;
 
+	const isPhysicalComic = Number(item.isDigital) !== 1;
+
 	const handleImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
 		if (e.target.files) {
 			const files = Array.from(e.target.files);
@@ -181,16 +183,18 @@ const ReviewModal: React.FC<ReviewModalProps> = ({
 								hidden
 							/>
 						</label>
-						<label className={`rm-upload-btn ${video ? 'disabled' : ''}`}>
-							<FiVideo /> Thêm video
-							<input
-								type="file"
-								accept="video/*"
-								onChange={handleVideoChange}
-								disabled={!!video}
-								hidden
-							/>
-						</label>
+						{isPhysicalComic && (
+							<label className={`rm-upload-btn ${video ? 'disabled' : ''}`}>
+								<FiVideo /> Thêm video
+								<input
+									type="file"
+									accept="video/*"
+									onChange={handleVideoChange}
+									disabled={!!video}
+									hidden
+								/>
+							</label>
+						)}
 					</div>
 
 					<div className="rm-previews">

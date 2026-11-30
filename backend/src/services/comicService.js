@@ -379,10 +379,25 @@ const getReviewsService = async (comicId) => {
     }
 };
 
+const validateReviewMediaService = async (comicId, hasVideo) => {
+    if (!hasVideo) return;
+
+    const comic = await comicModel.getComicTypeByIdRaw(comicId);
+    if (!comic) {
+        throw { status: 404, error: 'Comic not found' };
+    }
+
+    if (Number(comic.isDigital) === 1) {
+        throw { status: 400, error: 'Chỉ cho phép tải video đánh giá đối với truyện giấy.' };
+    }
+};
+
 const postReviewService = async (comicId, userId, rating, comment, images = [], video = null) => {
     if (!rating || !comment) {
         throw { status: 400, error: 'Rating and comment are required' };
     }
+
+    await validateReviewMediaService(comicId, Boolean(video));
     
     try {
         const existing = await comicModel.findExistingReview(comicId, userId);
@@ -476,6 +491,7 @@ module.exports = {
     getComicsByGenreService, 
     getAllGenresService,
     getReviewsService,
+    validateReviewMediaService,
     postReviewService,
     unlockChapterService,
     updateChapterService

@@ -525,6 +525,12 @@ const findExistingReview = async (comicId, userId) => {
     return rows.length > 0 ? rows[0] : null;
 };
 
+const getComicTypeByIdRaw = async (comicId) => {
+    const connection = getConnection();
+    const [rows] = await connection.execute('SELECT id, isDigital FROM comics WHERE id = ?', [comicId]);
+    return rows.length > 0 ? rows[0] : null;
+};
+
 const updateReviewRaw = async (id, rating, comment, images, video) => {
     const connection = getConnection();
  
@@ -617,6 +623,6 @@ module.exports = {
     getTopComicsRaw, 
     searchComicsRaw, getSearchComicsCountRaw,
     getComicsByGenreRaw, getComicsByGenreCountRaw,
-    getReviewsRaw, findExistingReview, updateReviewRaw, insertReviewRaw, getReviewByIdRaw,
+    getReviewsRaw, findExistingReview, getComicTypeByIdRaw, updateReviewRaw, insertReviewRaw, getReviewByIdRaw,
     incrementSoldCount, getDigitalComicsRankingRaw, getPhysicalComicsRankingRaw
 };

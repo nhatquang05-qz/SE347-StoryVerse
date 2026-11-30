@@ -252,10 +252,11 @@ const postReview = async (req, res) => {
         let videoUrl = null;
 
         
+        const hasVideo = Boolean(req.files && req.files['video'] && req.files['video'][0]);
+        await comicService.validateReviewMediaService(comicId, hasVideo);
+
         if (req.files && req.files['images']) {
             for (const file of req.files['images']) {
-                
-                
                 const result = await uploadService.uploadImageService(
                     file.buffer, 
                     file.originalname, 
@@ -266,8 +267,7 @@ const postReview = async (req, res) => {
             }
         }
 
-        
-        if (req.files && req.files['video'] && req.files['video'][0]) {
+        if (hasVideo) {
             const file = req.files['video'][0];
             const result = await uploadService.uploadImageService(
                 file.buffer, 
