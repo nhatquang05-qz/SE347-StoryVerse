@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { FiUser, FiBook, FiMapPin, FiClock, FiLogOut, FiLock } from 'react-icons/fi';
+import { BookOpen, Clock, Lock, LogOut, MapPin, User } from 'lucide-react';
 import '../../assets/styles/ProfileSideBar.css';
 
 interface SidebarProps {
@@ -8,6 +8,14 @@ interface SidebarProps {
 	setActiveTab?: (tab: string) => void;
 	onLogout: () => void;
 }
+
+const NAV_ITEMS = [
+	{ key: 'info', label: 'Thông tin tài khoản', icon: User },
+	{ key: 'addresses', label: 'Quản lý Địa chỉ', icon: MapPin },
+	{ key: 'history', label: 'Lịch sử giao dịch', icon: Clock },
+	{ key: 'my-library', label: 'Thư viện số', icon: BookOpen },
+	{ key: 'password', label: 'Đổi mật khẩu', icon: Lock },
+] as const;
 
 const ProfileSideBar: React.FC<SidebarProps> = ({ activeTab, onLogout }) => {
 	const navigate = useNavigate();
@@ -17,54 +25,33 @@ const ProfileSideBar: React.FC<SidebarProps> = ({ activeTab, onLogout }) => {
 	};
 
 	return (
-		<div className="profile-sidebar">
-			<div className="sidebar-menu">
-				<button
-					className={`sidebar-item ${activeTab === 'info' ? 'active' : ''}`}
-					onClick={() => handleProfileTabClick('info')}
-				>
-					<FiUser className="sidebar-icon" />
-					<span>Thông tin tài khoản</span>
-				</button>
-
-				<button
-					className={`sidebar-item ${activeTab === 'addresses' ? 'active' : ''}`}
-					onClick={() => handleProfileTabClick('addresses')}
-				>
-					<FiMapPin className="sidebar-icon" />
-					<span>Quản lý Địa chỉ</span>
-				</button>
-
-				<button
-					className={`sidebar-item ${activeTab === 'history' ? 'active' : ''}`}
-					onClick={() => handleProfileTabClick('history')}
-				>
-					<FiClock className="sidebar-icon" />
-					<span>Lịch sử giao dịch</span>
-				</button>
-
-				<button
-					className={`sidebar-item ${activeTab === 'my-library' ? 'active' : ''}`}
-					onClick={() => handleProfileTabClick('my-library')}
-				>
-					<FiBook className="sidebar-icon" />
-					<span>Thư viện số</span>
-				</button>
-
-				<button
-					className={`sidebar-item ${activeTab === 'password' ? 'active' : ''}`}
-					onClick={() => handleProfileTabClick('password')}
-				>
-					<FiLock className="sidebar-icon" />
-					<span>Đổi mật khẩu</span>
-				</button>
-
-				<button className="sidebar-item logout" onClick={onLogout}>
-					<FiLogOut className="sidebar-icon" />
-					<span>Đăng xuất</span>
-				</button>
+		<aside className="profile-sidebar" aria-label="Điều hướng tài khoản">
+			<div className="sidebar-header">
+				<span className="sidebar-header-title">Tài Khoản</span>
 			</div>
-		</div>
+			<nav className="sidebar-menu">
+				{NAV_ITEMS.map(({ key, label, icon: Icon }) => (
+					<button
+						key={key}
+						type="button"
+						className={`sidebar-item ${activeTab === key ? 'active' : ''}`}
+						onClick={() => handleProfileTabClick(key)}
+					>
+						<span className="sidebar-icon">
+							<Icon size={18} />
+						</span>
+						<span className="sidebar-label">{label}</span>
+					</button>
+				))}
+
+				<button type="button" className="sidebar-item logout" onClick={onLogout}>
+					<span className="sidebar-icon">
+						<LogOut size={18} />
+					</span>
+					<span className="sidebar-label">Đăng xuất</span>
+				</button>
+			</nav>
+		</aside>
 	);
 };
 

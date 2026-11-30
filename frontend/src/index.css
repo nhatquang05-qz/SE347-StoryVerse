@@ -1,18 +1,25 @@
 @font-face {
 	font-family: 'AnimeAceiCiel';
 	src: url('/src/assets/fonts/000AnimeAceiCiel-Bold.ttf') format('truetype');
-	font-weight: 700;
+	font-weight: 100 900;
 	font-style: normal;
 	font-display: swap;
-	size-adjust: 75%;
+	size-adjust: 66%;
+	ascent-override: 95%;
+	descent-override: 22%;
+	line-gap-override: 0%;
 }
 
 @font-face {
 	font-family: 'CaptainComic';
 	src: url('/src/assets/fonts/000CaptainComic-Regular.otf') format('opentype');
-	font-weight: 400;
+	font-weight: 100 900;
 	font-style: normal;
 	font-display: swap;
+	size-adjust: 78%;
+	ascent-override: 98%;
+	descent-override: 24%;
+	line-gap-override: 0%;
 }
 
 :root {
