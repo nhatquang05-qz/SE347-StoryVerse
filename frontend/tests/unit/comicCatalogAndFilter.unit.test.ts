@@ -66,6 +66,36 @@ describe('filterComics', () => {
 		);
 	});
 
+	it('filters by mediaType digital, physical, and all (FE-BUG-003 regression)', () => {
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				{ ...defaultFilters, mediaType: 'digital' },
+				{ value: null, time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[2, 4],
+		);
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				{ ...defaultFilters, mediaType: 'physical' },
+				{ value: null, time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[1, 3],
+		);
+		assert.deepEqual(
+			filterComics(
+				sampleCatalogFixture,
+				{ ...defaultFilters, mediaType: 'all' },
+				{ value: null, time: null, alpha: null },
+				'',
+			).map((c) => c.id),
+			[1, 2, 3, 4],
+		);
+	});
+
 	it('filters by price range using flashSalePrice when available', () => {
 		// Comic 1 has price 60000 but flashSalePrice 45000
 		const res = filterComics(

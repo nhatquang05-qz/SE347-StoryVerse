@@ -21,7 +21,13 @@ export function filterComics(
 
 	if (searchTerm.trim() !== '') {
 		const lowerTerm = searchTerm.toLowerCase().trim();
-		result = result.filter((c) => c.title.toLowerCase().includes(lowerTerm));
+		result = result.filter((c) => String(c.title || '').toLowerCase().includes(lowerTerm));
+	}
+
+	if (filters.mediaType === 'digital') {
+		result = result.filter((c) => Boolean(c.isDigital));
+	} else if (filters.mediaType === 'physical') {
+		result = result.filter((c) => !c.isDigital);
 	}
 
 	if (filters.minPrice !== undefined || filters.maxPrice !== undefined) {
