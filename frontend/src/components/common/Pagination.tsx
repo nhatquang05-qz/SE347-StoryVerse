@@ -1,16 +1,25 @@
 import React from 'react';
+import { ChevronLeft, ChevronRight, MoreHorizontal } from 'lucide-react';
 import '../../assets/styles/Pagination.css';
 
 interface PaginationProps {
 	currentPage: number;
 	totalPages: number;
 	onPageChange: (page: number) => void;
+	compact?: boolean;
 }
 
-const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPageChange }) => {
+const Pagination: React.FC<PaginationProps> = ({
+	currentPage,
+	totalPages,
+	onPageChange,
+	compact = false,
+}) => {
+	if (totalPages <= 1) return null;
+
 	const getPageNumbers = () => {
-		const pages = [];
-		const maxPagesToShow = 5;
+		const pages: Array<number | 'ellipsis-start' | 'ellipsis-end'> = [];
+		const maxPagesToShow = compact ? 3 : 5;
 		const halfMaxPages = Math.floor(maxPagesToShow / 2);
 
 		let startPage = Math.max(1, currentPage - halfMaxPages);
@@ -27,7 +36,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
 		if (startPage > 1) {
 			pages.push(1);
 			if (startPage > 2) {
-				pages.push('...');
+				pages.push('ellipsis-start');
 			}
 		}
 
@@ -37,7 +46,7 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
 
 		if (endPage < totalPages) {
 			if (endPage < totalPages - 1) {
-				pages.push('...');
+				pages.push('ellipsis-end');
 			}
 			pages.push(totalPages);
 		}
@@ -48,39 +57,53 @@ const Pagination: React.FC<PaginationProps> = ({ currentPage, totalPages, onPage
 	const pageNumbers = getPageNumbers();
 
 	return (
-		<div className="pagination-container">
+		<nav
+			className={`pagination-container ${compact ? 'pagination-compact' : ''}`}
+			aria-label="Phân trang"
+		>
 			<button
+				type="button"
 				onClick={() => onPageChange(currentPage - 1)}
-				disabled={currentPage === 1}
+				disabled={currentPage <= 1}
 				className="pagination-button arrow"
+				aria-label="Trang trước"
+				title="Trang trước"
 			>
-				&lt;
+				<ChevronLeft size={18} strokeWidth={2.2} />
 			</button>
 
-			{pageNumbers.map((page, index) =>
-				typeof page === 'number' ? (
-					<button
-						key={index}
-						onClick={() => onPageChange(page)}
-						className={`pagination-button number ${currentPage === page ? 'active' : ''}`}
-					>
-						{page}
-					</button>
-				) : (
-					<span key={index} className="pagination-ellipsis">
-						{page}
-					</span>
-				),
-			)}
+			<div className="pagination-numbers">
+				{pageNumbers.map((page) =>
+					typeof page === 'number' ? (
+						<button
+							type="button"
+							key={page}
+							onClick={() => onPageChange(page)}
+							className={`pagination-button number ${currentPage === page ? 'active' : ''}`}
+							aria-label={`Trang ${page}`}
+							aria-current={currentPage === page ? 'page' : undefined}
+						>
+							{page}
+						</button>
+					) : (
+						<span key={page} className="pagination-ellipsis" aria-hidden="true">
+							<MoreHorizontal size={16} />
+						</span>
+					),
+				)}
+			</div>
 
 			<button
+				type="button"
 				onClick={() => onPageChange(currentPage + 1)}
-				disabled={currentPage === totalPages}
+				disabled={currentPage >= totalPages}
 				className="pagination-button arrow"
+				aria-label="Trang sau"
+				title="Trang sau"
 			>
-				&gt;
+				<ChevronRight size={18} strokeWidth={2.2} />
 			</button>
-		</div>
+		</nav>
 	);
 };
 

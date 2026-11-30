@@ -7,9 +7,15 @@ interface ProductListProps {
 	comics: ComicSummary[];
 	pageIndex?: number;
 	itemsPerPage?: number;
+	className?: string;
 }
 
-const ProductList: React.FC<ProductListProps> = ({ comics, pageIndex = 0, itemsPerPage = 0 }) => {
+const ProductList: React.FC<ProductListProps> = ({
+	comics,
+	pageIndex = 0,
+	itemsPerPage = 0,
+	className = '',
+}) => {
 	const virtualPages = useMemo(() => {
 		if (itemsPerPage === 0) return [comics];
 
@@ -32,7 +38,7 @@ const ProductList: React.FC<ProductListProps> = ({ comics, pageIndex = 0, itemsP
 
 	if (itemsPerPage === 0) {
 		return (
-			<div className="product-list">
+			<div className={`product-list ${className}`.trim()}>
 				{comics.map((comic) => (
 					<ProductCard key={comic.id} comic={comic} />
 				))}

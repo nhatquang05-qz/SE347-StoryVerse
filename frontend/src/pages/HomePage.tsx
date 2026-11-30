@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { AnimatePresence, motion } from 'framer-motion';
+import { ArrowRight, BookOpen, Compass, Flame, Sparkles } from 'lucide-react';
 import ProductList from '../components/common/ProductList';
 import Hero from '../components/common/Hero/Hero';
 import { type ComicSummary } from '../types/comicTypes';
@@ -15,47 +17,68 @@ import minigameBanner from '../assets/images/minigameChristmas/banner_minigame.w
 import demonSlayerBanner from '../assets/images/banner/demon-slayer.webp';
 import doraemonBanner from '../assets/images/banner/doraemon.webp';
 
-const ITEMS_PER_SECTION_PAGE = 14;
+const FULL_SECTION_ITEMS_PER_PAGE = 12;
+const COMPACT_SECTION_ITEMS_PER_PAGE = 8;
+const RECOMMENDED_MAX_ITEMS = 24;
+const SECTION_EASE: [number, number, number, number] = [0.22, 1, 0.36, 1];
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+
+const isDigitalComic = (comic: ComicSummary): boolean => Boolean(Number(comic.isDigital));
 
 interface HomeSectionProps {
 	title: string;
+	subtitle?: string;
+	icon?: React.ReactNode;
+	accent?: 'primary' | 'amber' | 'rose';
 	comics: ComicSummary[];
 	isLoading: boolean;
 	addSpacing?: boolean;
 	showTabs?: boolean;
+	variant?: 'full' | 'compact';
+	viewAllLink?: string;
+	viewAllLabel?: string;
 }
 
 const HomeSection: React.FC<HomeSectionProps> = ({
 	title,
+	subtitle,
+	icon,
+	accent = 'primary',
 	comics,
 	isLoading,
 	addSpacing = false,
 	showTabs = false,
+	variant = 'full',
+	viewAllLink,
+	viewAllLabel = 'Xem tất cả',
 }) => {
 	const [pageIndex, setPageIndex] = useState(0);
 	const [activeTab, setActiveTab] = useState<'physical' | 'digital'>('digital');
+	const sectionRef = useRef<HTMLElement>(null);
+
+	const itemsPerPage =
+		variant === 'compact' ? COMPACT_SECTION_ITEMS_PER_PAGE : FULL_SECTION_ITEMS_PER_PAGE;
 
 	const filteredComics = useMemo(() => {
 		if (!showTabs) return comics;
 
 		if (activeTab === 'physical') {
-			return comics.filter((c) => (c.isDigital as any) === 0);
+			return comics.filter((c) => !isDigitalComic(c));
 		}
-		return comics.filter((c) => (c.isDigital as any) === 1);
+		return comics.filter((c) => isDigitalComic(c));
 	}, [comics, activeTab, showTabs]);
 
 	const totalItems = filteredComics.length;
-	const totalPages = Math.ceil(totalItems / ITEMS_PER_SECTION_PAGE);
+	const totalPages = Math.ceil(totalItems / itemsPerPage);
 
 	useEffect(() => {
-		if (pageIndex >= totalPages) {
+		if (totalPages > 0 && pageIndex >= totalPages) {
 			setPageIndex(Math.max(0, totalPages - 1));
 		}
 	}, [pageIndex, totalPages]);
 
-	const startIndex = pageIndex * ITEMS_PER_SECTION_PAGE;
-	const endIndex = startIndex + ITEMS_PER_SECTION_PAGE;
+	const startIndex = pageIndex * itemsPerPage;
+	const endIndex = Math.min(startIndex + itemsPerPage, totalItems);
 	const currentComics = filteredComics.slice(startIndex, endIndex);
 
 	const handleTabClick = (tab: 'physical' | 'digital') => {
@@ -64,60 +87,131 @@ const HomeSection: React.FC<HomeSectionProps> = ({
 	};
 
 	const handlePageChange = (page: number) => {
-		setPageIndex(page - 1);
+		const nextIndex = Math.max(0, Math.min(page - 1, totalPages - 1));
+		if (nextIndex === pageIndex) return;
+		setPageIndex(nextIndex);
+
+		if (sectionRef.current) {
+			const rect = sectionRef.current.getBoundingClientRect();
+			const headerOffset = 92;
+			if (rect.top < headerOffset) {
+				window.scrollTo({
+					top: window.scrollY + rect.top - headerOffset,
+					behavior: 'smooth',
+				});
+			}
+		}
 	};
 
-	const sectionStyle: React.CSSProperties = addSpacing
-		? { marginTop: '2rem' }
-		: { marginBottom: '4rem' };
+	const resolvedViewAllLink = showTabs
+		? activeTab === 'digital'
+			? '/digital-comics'
+			: '/physical-comics'
+		: viewAllLink;
+
+	const sectionClasses = [
+		'home-showcase-section',
+		`home-showcase-section--${variant}`,
+		`home-showcase-accent--${accent}`,
+		addSpacing ? 'home-showcase-section--spaced' : '',
+	]
+		.filter(Boolean)
+		.join(' ');
 
 	return (
-		<div style={sectionStyle}>
+		<section ref={sectionRef} className={sectionClasses}>
 			<div className="home-section-header">
-				<h2 style={{ marginBottom: 0, fontSize: '2rem', fontWeight: 'bold' }}>{title}</h2>
-
-				{showTabs && (
-					<div className="home-section-tabs">
-						<button
-							className={`tab-button ${activeTab === 'digital' ? 'active' : ''}`}
-							onClick={() => handleTabClick('digital')}
-						>
-							Truyện online
-						</button>
-						<button
-							className={`tab-button ${activeTab === 'physical' ? 'active' : ''}`}
-							onClick={() => handleTabClick('physical')}
-						>
-							Truyện giấy
-						</button>
+				<div className="home-section-heading">
+					{icon && <div className="home-section-icon">{icon}</div>}
+					<div className="home-section-title-group">
+						<h2 className="home-section-title">{title}</h2>
+						{subtitle && <p className="home-section-subtitle">{subtitle}</p>}
 					</div>
-				)}
+				</div>
 
-				{totalPages > 1 && (
+				<div className="home-section-controls">
+					{showTabs && (
+						<div className="home-section-tabs" role="tablist" aria-label="Loại truyện">
+							<button
+								type="button"
+								role="tab"
+								aria-selected={activeTab === 'digital'}
+								className={`tab-button ${activeTab === 'digital' ? 'active' : ''}`}
+								onClick={() => handleTabClick('digital')}
+							>
+								Truyện online
+							</button>
+							<button
+								type="button"
+								role="tab"
+								aria-selected={activeTab === 'physical'}
+								className={`tab-button ${activeTab === 'physical' ? 'active' : ''}`}
+								onClick={() => handleTabClick('physical')}
+							>
+								Truyện giấy
+							</button>
+						</div>
+					)}
+
+					{resolvedViewAllLink && (
+						<Link to={resolvedViewAllLink} className="home-section-view-all">
+							<span>{viewAllLabel}</span>
+							<ArrowRight size={16} />
+						</Link>
+					)}
+				</div>
+			</div>
+
+			{isLoading ? (
+				<div
+					className={`home-showcase-skeleton-grid ${variant === 'compact' ? 'home-showcase-skeleton-grid--compact' : ''}`}
+				>
+					{Array.from({ length: itemsPerPage }).map((_, idx) => (
+						<div key={idx} className="home-showcase-skeleton-card" />
+					))}
+				</div>
+			) : currentComics.length === 0 ? (
+				<div className="home-section-empty">
+					<BookOpen size={28} />
+					<p>Hiện chưa có truyện nào trong mục này.</p>
+				</div>
+			) : (
+				<AnimatePresence mode="wait">
+					<motion.div
+						key={`${activeTab}-${pageIndex}`}
+						initial={{ opacity: 0, y: 10 }}
+						animate={{ opacity: 1, y: 0 }}
+						exit={{ opacity: 0, y: -8 }}
+						transition={{ duration: 0.24, ease: SECTION_EASE }}
+					>
+						<ProductList
+							comics={currentComics}
+							className={
+								variant === 'compact'
+									? 'home-showcase-grid home-showcase-grid--compact'
+									: 'home-showcase-grid'
+							}
+						/>
+					</motion.div>
+				</AnimatePresence>
+			)}
+
+			{!isLoading && totalPages > 1 && (
+				<div className="home-section-footer">
+					<span className="home-section-range">
+						Hiển thị {startIndex + 1}–{endIndex} trong {totalItems} truyện
+					</span>
 					<div className="home-section-pagination">
 						<Pagination
 							currentPage={pageIndex + 1}
 							totalPages={totalPages}
 							onPageChange={handlePageChange}
+							compact={variant === 'compact'}
 						/>
 					</div>
-				)}
-			</div>
-
-			{isLoading ? (
-				<div
-					className="skeleton-placeholder-chat"
-					style={{
-						height: '500px',
-						width: '100%',
-						boxSizing: 'border-box',
-						animation: 'pulse 1.5s infinite ease-in-out',
-					}}
-				></div>
-			) : (
-				<ProductList comics={currentComics as any[]} />
+				</div>
 			)}
-		</div>
+		</section>
 	);
 };
 
@@ -154,13 +248,23 @@ const HomePage: React.FC = () => {
 				);
 
 				setRecommendedDigitalComics(
-					allComics.filter((c) => (c.isDigital as any) === 1).slice(0, 10),
+					[...allComics]
+						.filter((c) => isDigitalComic(c))
+						.sort((a, b) => {
+							const ratingDiff =
+								(Number(b.averageRating) || 0) - (Number(a.averageRating) || 0);
+							if (ratingDiff !== 0) return ratingDiff;
+							return (
+								new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime()
+							);
+						})
+						.slice(0, RECOMMENDED_MAX_ITEMS),
 				);
 
 				setTrendingComics(
 					[...allComics]
-						.filter((c) => (c.isDigital as any) === 0)
-						.sort((a, b) => ((b as any).soldCount ?? 0) - ((a as any).soldCount ?? 0)),
+						.filter((c) => !isDigitalComic(c))
+						.sort((a, b) => (b.soldCount ?? 0) - (a.soldCount ?? 0)),
 				);
 			} catch (error) {
 				console.error('Lỗi khi tải truyện:', error);
@@ -259,12 +363,16 @@ const HomePage: React.FC = () => {
 
 			<FlashSaleSection />
 
-			<div style={{ marginTop: '3rem' }}>
+			<div className="home-first-showcase">
 				<HomeSection
 					title="Mới Phát Hành"
+					subtitle="Cập nhật những bộ truyện mới nhất mỗi ngày"
+					icon={<Sparkles size={20} />}
+					accent="primary"
 					comics={newReleasesComics}
 					isLoading={false}
 					showTabs={true}
+					variant="full"
 				/>
 			</div>
 
@@ -274,9 +382,14 @@ const HomePage: React.FC = () => {
 					<ChatLog />
 					<HomeSection
 						title="Truyện Đề Xuất"
+						subtitle="Tuyển chọn truyện online được đánh giá cao dành cho bạn"
+						icon={<Compass size={20} />}
+						accent="amber"
 						comics={recommendedDigitalComics}
 						isLoading={false}
 						addSpacing={true}
+						variant="compact"
+						viewAllLink="/digital-comics"
 					/>
 				</div>
 
@@ -287,9 +400,14 @@ const HomePage: React.FC = () => {
 			</div>
 			<HomeSection
 				title="Truyện Bán Chạy"
+				subtitle="Những tựa truyện giấy được độc giả yêu thích và săn đón nhất"
+				icon={<Flame size={20} />}
+				accent="rose"
 				comics={trendingComics}
 				isLoading={false}
 				showTabs={false}
+				variant="full"
+				viewAllLink="/physical-comics"
 			/>
 
 			{showLeftBanner && (
