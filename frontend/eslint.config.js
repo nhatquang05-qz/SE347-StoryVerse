@@ -25,6 +25,7 @@ export default defineConfig([
       '@typescript-eslint/no-unused-vars': 'off',
       'react-refresh/only-export-components': 'off',
       'prefer-const': 'off',
+      'no-empty': 'off',
     },
   },
   eslintConfigPrettier,
