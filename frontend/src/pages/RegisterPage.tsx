@@ -90,7 +90,7 @@ const RegisterPage: React.FC = () => {
 			});
 
 			showToast('Đăng ký thành công! Vui lòng đăng nhập.', 'success');
-			navigate('/login');
+			navigate('/login', { replace: true });
 		} catch (err: any) {
 			let errorMessage = 'Không thể tạo tài khoản. Vui lòng thử lại.';
 			if (err.response?.data?.error) {

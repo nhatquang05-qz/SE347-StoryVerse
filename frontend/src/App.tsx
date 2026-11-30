@@ -3,6 +3,7 @@ import { Routes, Route, useLocation } from 'react-router-dom';
 import Header from './components/Header';
 import Footer from './components/Footer';
 import ScrollToTop from './components/common/ScrollToTop';
+import GuestOnlyRoute from './components/common/GuestOnlyRoute';
 import FlyingImage from './components/common/FlyingImage';
 import ScrollToTopButton from './components/common/ScrollToTopButton';
 import LevelUpPopup from './components/popups/LevelUpPopup';
@@ -152,9 +153,30 @@ function App() {
 						<Route path="/cart" element={<CartPage />} />
 						<Route path="/checkout" element={<CheckoutPage />} />
 						<Route path="/wishlist" element={<WishlistPage />} />
-						<Route path="/login" element={<LoginPage />} />
-						<Route path="/register" element={<RegisterPage />} />
-						<Route path="/forgot-password" element={<ForgotPasswordPage />} />
+						<Route
+							path="/login"
+							element={
+								<GuestOnlyRoute>
+									<LoginPage />
+								</GuestOnlyRoute>
+							}
+						/>
+						<Route
+							path="/register"
+							element={
+								<GuestOnlyRoute>
+									<RegisterPage />
+								</GuestOnlyRoute>
+							}
+						/>
+						<Route
+							path="/forgot-password"
+							element={
+								<GuestOnlyRoute>
+									<ForgotPasswordPage />
+								</GuestOnlyRoute>
+							}
+						/>
 						<Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 						<Route path="/profile" element={<ProfilePage />} />
 						<Route path="/addresses" element={<AddressManagementPage />} />

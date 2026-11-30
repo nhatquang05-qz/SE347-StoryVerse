@@ -1,5 +1,4 @@
 import React, { useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { CheckCircleFill, XCircleFill } from 'react-bootstrap-icons';
 import '../../assets/styles/SuccessPopup.css';
 
@@ -10,14 +9,12 @@ interface LoginSuccessPopupProps {
 }
 
 const LoginSuccessPopup: React.FC<LoginSuccessPopupProps> = ({ isOpen, onClose, username }) => {
-	const navigate = useNavigate();
 	const timerRef = useRef<number | null>(null);
 
 	useEffect(() => {
 		if (isOpen) {
 			timerRef.current = window.setTimeout(() => {
 				onClose();
-				navigate('/', { replace: true });
 			}, 3000);
 		}
 		return () => {
@@ -25,7 +22,7 @@ const LoginSuccessPopup: React.FC<LoginSuccessPopupProps> = ({ isOpen, onClose, 
 				clearTimeout(timerRef.current);
 			}
 		};
-	}, [isOpen, onClose, navigate]);
+	}, [isOpen, onClose]);
 
 	if (!isOpen) return null;
 

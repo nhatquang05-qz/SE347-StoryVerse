@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { GoogleLogin, type CredentialResponse } from '@react-oauth/google';
 // 1. Đổi tên import gốc để không bị trùng
 import FacebookLoginRaw from '@greatsumini/react-facebook-login';
@@ -8,7 +8,6 @@ import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/AuthPage.css';
 import bgLogin from '../assets/images/bg-login.avif';
-import { getPostLoginRedirectPath } from '../utils/authDecisionUtils';
 
 const FACEBOOK_APP_ID = import.meta.env.VITE_FACEBOOK_APP_ID || '';
 
@@ -24,10 +23,8 @@ const LoginPage: React.FC = () => {
 		loginWithGoogle,
 		loginWithFacebook,
 		showLoginError,
-		closeLoginSuccessPopup,
 	} = useAuth();
 	const { showToast } = useToast();
-	const navigate = useNavigate();
 	const location = useLocation();
 
 	useEffect(() => {
@@ -36,25 +33,11 @@ const LoginPage: React.FC = () => {
 		}
 	}, [showToast]);
 
-	const checkRoleAndRedirect = (user: any) => {
-		navigate(getPostLoginRedirectPath(user, location.state?.from));
-	};
-
-	const handlePostLogin = (user: any) => {
-		if (user) {
-			setTimeout(() => {
-				closeLoginSuccessPopup();
-				checkRoleAndRedirect(user);
-			}, 3000);
-		}
-	};
-
 	const handleSubmit = async (e: React.FormEvent) => {
 		e.preventDefault();
 		if (isLoginSuccessPopupOpen) return;
 		try {
-			const user = await login(email, password);
-			handlePostLogin(user);
+			await login(email, password);
 		} catch (err) {
 			console.error('Lỗi đăng nhập:', err);
 		}
@@ -63,8 +46,7 @@ const LoginPage: React.FC = () => {
 	const handleGoogleLoginSuccess = async (credentialResponse: CredentialResponse) => {
 		if (isLoginSuccessPopupOpen) return;
 		try {
-			const user = await loginWithGoogle(credentialResponse);
-			handlePostLogin(user);
+			await loginWithGoogle(credentialResponse);
 		} catch (err) {
 			console.error('Lỗi đăng nhập Google:', err);
 			showToast('Lỗi kết nối hoặc xử lý đăng nhập Google.', 'error');
@@ -79,8 +61,7 @@ const LoginPage: React.FC = () => {
 		if (isLoginSuccessPopupOpen) return;
 		if (response.accessToken) {
 			try {
-				const user = await loginWithFacebook(response.accessToken);
-				handlePostLogin(user);
+				await loginWithFacebook(response.accessToken);
 			} catch (err) {
 				console.error('Lỗi xử lý đăng nhập Facebook:', err);
 				showToast('Lỗi kết nối khi đăng nhập Facebook.', 'error');

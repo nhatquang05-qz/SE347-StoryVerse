@@ -55,7 +55,7 @@ const ResetPasswordPage: React.FC = () => {
 			showToast(data.message, 'success');
 
 			setTimeout(() => {
-				navigate('/login');
+				navigate('/login', { replace: true });
 			}, 3000);
 		} catch (err) {
 			const errorMessage =

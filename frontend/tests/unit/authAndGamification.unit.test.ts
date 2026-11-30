@@ -13,6 +13,7 @@ import {
 	getNotificationToastType,
 	getPostLoginRedirectPath,
 	isAdminUser,
+	shouldRedirectAuthenticatedFromAuthPage,
 } from '../../src/utils/authDecisionUtils.ts';
 import { validRawUserFixture } from '../fixtures/users.fixture.ts';
 
@@ -125,6 +126,14 @@ describe('authUtils & gamification', () => {
 			);
 			assert.equal(getPostLoginRedirectPath({ role: 'user' }, '/evil.com'), '/');
 			assert.equal(getPostLoginRedirectPath(null, '/christmas-event'), '/christmas-event');
+		});
+
+		it('redirects authenticated users away from guest-only auth pages once login popup closes', () => {
+			assert.equal(shouldRedirectAuthenticatedFromAuthPage(null, false), false);
+			assert.equal(shouldRedirectAuthenticatedFromAuthPage(undefined, false), false);
+			assert.equal(shouldRedirectAuthenticatedFromAuthPage({ role: 'user' }, true), false);
+			assert.equal(shouldRedirectAuthenticatedFromAuthPage({ role: 'user' }, false), true);
+			assert.equal(shouldRedirectAuthenticatedFromAuthPage({ role: 'admin' }, false), true);
 		});
 
 		it('maps notification categories to toast severities', () => {

@@ -4,6 +4,11 @@ export type ToastKind = 'success' | 'error' | 'info' | 'warning';
 export const isAdminUser = (user: { role?: string } | null | undefined): boolean =>
 	typeof user?.role === 'string' && user.role.trim().toLowerCase() === 'admin';
 
+export const shouldRedirectAuthenticatedFromAuthPage = (
+	currentUser: { role?: string } | null | undefined,
+	isLoginSuccessPopupOpen: boolean,
+): boolean => Boolean(currentUser) && !isLoginSuccessPopupOpen;
+
 export const getPostLoginRedirectPath = (
 	user: { role?: string } | null | undefined,
 	fromPath?: string,
