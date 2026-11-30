@@ -57,9 +57,12 @@ describe('filterComics', () => {
 		assert.deepEqual(sampleCatalogFixture, snapshot);
 	});
 
-	it('filters by search term case-insensitively and trims whitespace', () => {
+	it('filters by search term case-insensitively, trims whitespace, and guards missing title', () => {
 		const res = filterComics(
-			sampleCatalogFixture,
+			[
+				...sampleCatalogFixture,
+				{ ...sampleCatalogFixture[0], id: 99, title: undefined as unknown as string },
+			],
 			defaultFilters,
 			{ value: null, time: null, alpha: null },
 			'  rồng  ',

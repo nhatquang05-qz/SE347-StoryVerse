@@ -26,12 +26,18 @@ describe('htmlSanitizer (FE-SEC-001 regression)', () => {
 		it('blocks javascript:, vbscript:, and data: URLs in anchor href and unsafe CSS', () => {
 			assert.equal(sanitizeHtml('<a href="javascript:alert(1)">X</a>'), '<a>X</a>');
 			assert.equal(sanitizeHtml('<a href="  JaVaScRiPt:alert(1)">X</a>'), '<a>X</a>');
+			assert.equal(sanitizeHtml('<a href="java\u0000script:alert(1)">X</a>'), '<a>X</a>');
+			assert.equal(sanitizeHtml('<a href="java\tscript:alert(1)">X</a>'), '<a>X</a>');
 			assert.equal(
 				sanitizeHtml('<a href="data:text/html,<script>alert(1)</script>">X</a>'),
 				'<a>X</a>',
 			);
 			assert.equal(
 				sanitizeHtml('<span style="background:url(javascript:alert(1))">Hi</span>'),
+				'<span>Hi</span>',
+			);
+			assert.equal(
+				sanitizeHtml('<span style="width: expression(alert(1))">Hi</span>'),
 				'<span>Hi</span>',
 			);
 		});
