@@ -18,6 +18,7 @@ import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useNotification, type Notification } from '../contexts/NotificationContext';
+import { sanitizeHtml } from '../utils/htmlSanitizer';
 import { type ComicSummary, type Genre } from '../types/comicTypes';
 import ThemeToggleButton from './common/ThemeToggleButton';
 import DailyRewardModal from './common/DailyRewardModal';
@@ -559,7 +560,9 @@ const Header: React.FC = () => {
 															<p className="notif-message">
 																<span
 																	dangerouslySetInnerHTML={{
-																		__html: notif.message,
+																		__html: sanitizeHtml(
+																			notif.message,
+																		),
 																	}}
 																/>
 															</p>

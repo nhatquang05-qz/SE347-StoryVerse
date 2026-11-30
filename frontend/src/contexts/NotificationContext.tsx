@@ -10,6 +10,7 @@ import { io } from 'socket.io-client';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import { getNotificationToastType } from '../utils/authDecisionUtils';
+import { extractPlainTextFromHtml } from '../utils/htmlSanitizer';
 
 export interface Notification {
 	id: number;
@@ -142,9 +143,7 @@ export const NotificationProvider: React.FC<{ children: ReactNode }> = ({ childr
 				setNotifications((prev) => [newNotif, ...prev]);
 				setUnreadCount((prev) => prev + 1);
 
-				const tempDiv = document.createElement('div');
-				tempDiv.innerHTML = newNotif.message;
-				const plainMessage = tempDiv.textContent || tempDiv.innerText || newNotif.message;
+				const plainMessage = extractPlainTextFromHtml(newNotif.message) || newNotif.message;
 
 				const toastType = getNotificationToastType(newNotif.type);
 				showToast(plainMessage, toastType, 5000);

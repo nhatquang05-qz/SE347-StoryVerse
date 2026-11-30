@@ -6,6 +6,7 @@ import chatbotIcon from '../../assets/images/chatbot-icon.avif';
 import '../../assets/styles/Chatbot.css';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import { sanitizeHtml } from '../../utils/htmlSanitizer';
 
 interface SuggestionItem {
 	label: string;
@@ -283,7 +284,9 @@ const ChatbotUI: React.FC = () => {
 										) : (
 											<div
 												className="message-content"
-												dangerouslySetInnerHTML={{ __html: msg.parts }}
+												dangerouslySetInnerHTML={{
+													__html: sanitizeHtml(msg.parts),
+												}}
 											/>
 										)}
 										{msg.timestamp && (

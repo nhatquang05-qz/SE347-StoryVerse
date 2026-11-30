@@ -23,6 +23,7 @@ import {
 	STORYVERSE_EMAIL_LOGO_URL,
 } from '../../utils/newsletterTemplates';
 import '../../assets/styles/NewsletterManagement.css';
+import { sanitizeHtml } from '../../utils/htmlSanitizer';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
@@ -269,7 +270,7 @@ const NewsletterManagement: React.FC = () => {
 								{content.trim() ? (
 									<div
 										className="newsletter-preview-content"
-										dangerouslySetInnerHTML={{ __html: content }}
+										dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
 									/>
 								) : (
 									<p className="newsletter-preview-empty">
