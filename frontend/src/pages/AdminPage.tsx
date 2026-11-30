@@ -52,7 +52,7 @@ export type AdminView =
 	| 'newsletter';
 
 const AdminPage: React.FC = () => {
-	const { currentUser } = useAuth();
+	const { currentUser, logout } = useAuth();
 	const { showToast } = useToast();
 	const navigate = useNavigate();
 
@@ -232,9 +232,9 @@ const AdminPage: React.FC = () => {
 		setSelectedComic(null);
 	};
 
-	const handleLogout = () => {
+	const handleLogout = async () => {
 		if (window.confirm('Đăng xuất khỏi Admin?')) {
-			localStorage.removeItem('storyverse_token');
+			await logout();
 			navigate('/login');
 		}
 	};
