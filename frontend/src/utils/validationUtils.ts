@@ -45,3 +45,19 @@ export const validateShippingInfo = (shippingInfo: ShippingInfoInput): string | 
 	}
 	return null;
 };
+
+const TRUSTED_PAYMENT_HOST_SUFFIXES = ['vnpayment.vn'];
+
+export const isTrustedPaymentUrl = (rawUrl: string): boolean => {
+	if (!rawUrl || typeof rawUrl !== 'string') return false;
+	try {
+		const parsed = new URL(rawUrl.trim());
+		if (parsed.protocol !== 'https:') return false;
+		const host = parsed.hostname.toLowerCase();
+		return TRUSTED_PAYMENT_HOST_SUFFIXES.some(
+			(suffix) => host === suffix || host.endsWith(`.${suffix}`),
+		);
+	} catch {
+		return false;
+	}
+};

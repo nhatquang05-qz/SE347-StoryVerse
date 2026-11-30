@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
 	calculatePasswordStrength,
 	getPasswordStrengthLabel,
+	isTrustedPaymentUrl,
 	isValidEmail,
 	isValidOtp,
 	isValidRegistrationPassword,
@@ -106,6 +107,25 @@ describe('validationUtils', () => {
 				}),
 				'Số điện thoại phải gồm 10 chữ số và bắt đầu bằng 0.',
 			);
+		});
+	});
+
+	describe('isTrustedPaymentUrl (FE-SEC-003 regression)', () => {
+		it('accepts HTTPS VNPay payment URLs', () => {
+			assert.equal(
+				isTrustedPaymentUrl('https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=10000'),
+				true,
+			);
+			assert.equal(isTrustedPaymentUrl('https://vnpayment.vn/pay'), true);
+		});
+
+		it('rejects non-HTTPS, javascript:, and untrusted domains', () => {
+			assert.equal(isTrustedPaymentUrl('http://sandbox.vnpayment.vn/pay'), false);
+			assert.equal(isTrustedPaymentUrl('javascript:alert(1)'), false);
+			assert.equal(isTrustedPaymentUrl('https://vnpayment.vn.evil.com/pay'), false);
+			assert.equal(isTrustedPaymentUrl('https://evil-vnpayment.vn/pay'), false);
+			assert.equal(isTrustedPaymentUrl(''), false);
+			assert.equal(isTrustedPaymentUrl('not-a-url'), false);
 		});
 	});
 });

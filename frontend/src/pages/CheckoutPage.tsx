@@ -9,7 +9,11 @@ import {
 	calculateFinalAmount,
 	formatVndPrice,
 } from '../utils/shoppingUtils';
-import { sanitizeVietnamPhoneInput, validateShippingInfo } from '../utils/validationUtils';
+import {
+	isTrustedPaymentUrl,
+	sanitizeVietnamPhoneInput,
+	validateShippingInfo,
+} from '../utils/validationUtils';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
@@ -104,9 +108,13 @@ const CheckoutPage: React.FC = () => {
 
 				const data = await response.json();
 
-				if (response.ok && data.paymentUrl) {
+				if (response.ok && data.paymentUrl && isTrustedPaymentUrl(data.paymentUrl)) {
 					window.location.href = data.paymentUrl;
 				} else {
+					const failureReason =
+						response.ok && data.paymentUrl
+							? 'Đường dẫn thanh toán không hợp lệ.'
+							: data.message || 'Lỗi khởi tạo cổng thanh toán VNPAY';
 					// Giải phóng tồn kho đã giữ chỗ nếu không khởi tạo được cổng thanh toán VNPAY
 					await fetch(`${API_URL}/orders/${realOrderId}/cancel-payment`, {
 						method: 'POST',
@@ -115,10 +123,10 @@ const CheckoutPage: React.FC = () => {
 							Authorization: `Bearer ${token}`,
 						},
 						body: JSON.stringify({
-							reason: data.message || 'Lỗi khởi tạo cổng thanh toán VNPAY',
+							reason: failureReason,
 						}),
 					}).catch(() => {});
-					throw new Error(data.message || 'Lỗi tạo cổng thanh toán');
+					throw new Error(failureReason);
 				}
 			}
 		} catch (error: any) {

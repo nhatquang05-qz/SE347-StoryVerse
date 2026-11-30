@@ -6,6 +6,7 @@ import { History, X, Loader2, CheckCircle, AlertCircle } from 'lucide-react';
 import coinImg from '../assets/images/coin.avif';
 import '../assets/styles/AuthPage.css';
 import '../assets/styles/CoinRechargePage.css';
+import { isTrustedPaymentUrl } from '../utils/validationUtils';
 import '../assets/styles/TransactionHistory.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
@@ -117,6 +118,9 @@ const CoinRechargePage: React.FC = () => {
 			const data = await response.json();
 
 			if (response.ok && data.paymentUrl) {
+				if (!isTrustedPaymentUrl(data.paymentUrl)) {
+					throw new Error('Đường dẫn thanh toán không hợp lệ.');
+				}
 				window.location.href = data.paymentUrl;
 			} else {
 				if (response.status === 401) {
