@@ -3,7 +3,14 @@ const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api'
 export interface ChatHistory {
 	role: 'user' | 'model';
 	parts: string;
+	timestamp?: string;
 }
+
+const stripHtml = (value: string): string =>
+	value
+		.replace(/<[^>]*>?/gm, ' ')
+		.replace(/\s+/g, ' ')
+		.trim();
 
 export const getBotResponse = async (
 	message: string,
@@ -12,7 +19,7 @@ export const getBotResponse = async (
 ): Promise<string> => {
 	const formattedHistory = history.map((item) => ({
 		role: item.role === 'model' ? 'assistant' : item.role,
-		content: item.parts,
+		content: stripHtml(item.parts),
 	}));
 
 	try {
@@ -23,20 +30,26 @@ export const getBotResponse = async (
 				Authorization: `Bearer ${token}`,
 			},
 			body: JSON.stringify({
-				message: message,
+				message,
 				history: formattedHistory,
 			}),
 		});
 
-		const data = await response.json();
+		const data = (await response.json()) as { reply?: string; error?: string };
 
 		if (!response.ok) {
-			return data.error || 'Xin lỗi, tôi đang gặp sự cố. Vui lòng thử lại sau.';
+			return (
+				data.error ||
+				'<p>Hic, Storia đang gặp trục trặc nhỏ xíu 🥺 Bạn thử lại sau vài giây nha!</p>'
+			);
 		}
 
-		return data.reply;
+		return (
+			data.reply ||
+			'<p>Hic, Storia chưa nghe rõ lắm 🥺 Bạn nhắn lại giúp mình với nha!</p>'
+		);
 	} catch (error) {
-		console.error('Error fetching bot response:', error);
-		return 'Lỗi kết nối. Vui lòng kiểm tra mạng và thử lại.';
+		console.error('Error fetching Storia response:', error);
+		return '<p>Ui da, kết nối mạng hơi chập chờn rồi 🥺 Bạn kiểm tra mạng rồi thử lại với Storia nha!</p>';
 	}
 };
