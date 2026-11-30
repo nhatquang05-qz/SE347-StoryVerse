@@ -1,10 +1,12 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { useParams, useNavigate, Link } from 'react-router-dom';
+import { useParams, useNavigate, useSearchParams, Link } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { type ComicDetail, type ChapterSummary, type ChapterContent } from '../types/comicTypes';
 import { FiChevronLeft, FiChevronRight, FiChevronDown, FiHome, FiLock } from 'react-icons/fi';
+import { Bookmark, BookmarkCheck } from 'lucide-react';
 import ChapterChat from '../components/common/Chat/ChapterChat';
+import { saveReadingBookmark } from '../utils/bookmarkApi';
 import '../assets/styles/ReaderPage.css';
 import minusImage from '../assets/images/minus.webp';
 import plusImage from '../assets/images/plus.webp';
@@ -18,7 +20,8 @@ const ReaderPage: React.FC = () => {
 		chapterNumber: string;
 	}>();
 	const navigate = useNavigate();
-	const { currentUser, unlockChapter } = useAuth();
+	const [searchParams] = useSearchParams();
+	const { currentUser, unlockChapter, openLoginRequest } = useAuth();
 	const { showToast } = useToast();
 
 	const [comic, setComic] = useState<ComicDetail | null>(null);
@@ -31,14 +34,34 @@ const ReaderPage: React.FC = () => {
 
 	const [unlockedChapters, setUnlockedChapters] = useState<Set<number>>(new Set());
 	const [isLoading, setIsLoading] = useState(true);
+	const [currentPage, setCurrentPage] = useState(1);
+	const [isSavingBookmark, setIsSavingBookmark] = useState(false);
+	const [lastSavedPage, setLastSavedPage] = useState<{ chapterId: number; page: number } | null>(
+		null,
+	);
 
 	const [scale, setScale] = useState(1);
 	const MIN_SCALE = 1;
 	const SCALE_STEP = 0.1;
 	const containerRef = useRef<HTMLDivElement>(null);
+	const pageRefs = useRef<Record<number, HTMLImageElement | null>>({});
+	const pendingScrollPageRef = useRef<number | null>(null);
+	const pendingScrollTimerRef = useRef<number | null>(null);
+	const lastSavedRef = useRef<{ chapterId: number; page: number } | null>(null);
+	const latestProgressRef = useRef<{
+		comicId: number;
+		chapterId: number;
+		pageNumber: number;
+		totalPages: number;
+	} | null>(null);
 
 	const observer = useRef<IntersectionObserver | null>(null);
 	const BATCH_SIZE = 10;
+
+	const requestedPageParam = useMemo(() => {
+		const raw = Number(searchParams.get('page'));
+		return Number.isInteger(raw) && raw > 1 ? raw : 1;
+	}, [searchParams]);
 
 	const lastImageElementRef = useCallback(
 		(node: HTMLImageElement) => {
@@ -190,8 +213,23 @@ const ReaderPage: React.FC = () => {
 						throw new Error('Lỗi định dạng dữ liệu từ server.');
 					}
 					setChapterImages(data.contentUrls);
+					pageRefs.current = {};
 
-					setDisplayedImages(data.contentUrls.slice(0, BATCH_SIZE));
+					const safeTargetPage =
+						requestedPageParam > 1 && data.contentUrls.length > 0
+							? Math.min(requestedPageParam, data.contentUrls.length)
+							: 1;
+					const initialCount = Math.max(BATCH_SIZE, safeTargetPage + 3);
+
+					setDisplayedImages(data.contentUrls.slice(0, initialCount));
+					setCurrentPage(safeTargetPage);
+
+					if (safeTargetPage > 1) {
+						pendingScrollPageRef.current = safeTargetPage;
+						showToast(`Đang tiếp tục từ Trang ${safeTargetPage}`, 'info');
+					} else {
+						pendingScrollPageRef.current = null;
+					}
 				})
 				.catch((err) => {
 					console.error('Lỗi tải ảnh chương (fetch/catch):', err);
@@ -201,21 +239,230 @@ const ReaderPage: React.FC = () => {
 				})
 				.finally(() => {
 					setIsLoading(false);
-					window.scrollTo(0, 0);
+					if (!pendingScrollPageRef.current) {
+						window.scrollTo(0, 0);
+					}
 				});
 		} else {
 			setChapterImages([]);
 			setDisplayedImages([]);
+			setCurrentPage(1);
+			pendingScrollPageRef.current = null;
 			setIsLoading(false);
 			window.scrollTo(0, 0);
 		}
-	}, [chapterNumParam, allChapters, comicId, unlockedChapters, navigate, showToast]);
+	}, [
+		chapterNumParam,
+		allChapters,
+		comicId,
+		unlockedChapters,
+		navigate,
+		showToast,
+		requestedPageParam,
+	]);
 
 	const isUnlocked = useMemo(() => {
 		if (!currentChapterData) return false;
 		if (currentChapterData.price === 0) return true;
 		return unlockedChapters.has(currentChapterData.id);
 	}, [currentChapterData, unlockedChapters]);
+
+	const scrollToPageNumber = useCallback((pageNum: number) => {
+		const targetEl = pageRefs.current[pageNum];
+		if (!targetEl) return;
+		const headerOffset = 68;
+		const top = targetEl.getBoundingClientRect().top + window.scrollY - headerOffset;
+		window.scrollTo({ top: Math.max(0, top), behavior: 'auto' });
+	}, []);
+
+	const clearPendingScroll = useCallback(() => {
+		pendingScrollPageRef.current = null;
+		if (pendingScrollTimerRef.current !== null) {
+			window.clearTimeout(pendingScrollTimerRef.current);
+			pendingScrollTimerRef.current = null;
+		}
+	}, []);
+
+	useEffect(() => {
+		if (isLoading || !pendingScrollPageRef.current || displayedImages.length === 0) return;
+
+		const targetPage = pendingScrollPageRef.current;
+		const frameId = window.requestAnimationFrame(() => {
+			scrollToPageNumber(targetPage);
+		});
+
+		if (pendingScrollTimerRef.current !== null) {
+			window.clearTimeout(pendingScrollTimerRef.current);
+		}
+		pendingScrollTimerRef.current = window.setTimeout(() => {
+			pendingScrollPageRef.current = null;
+			pendingScrollTimerRef.current = null;
+		}, 2500);
+
+		const handleUserInterrupt = () => {
+			clearPendingScroll();
+		};
+
+		window.addEventListener('wheel', handleUserInterrupt, { passive: true, once: true });
+		window.addEventListener('touchmove', handleUserInterrupt, { passive: true, once: true });
+
+		return () => {
+			window.cancelAnimationFrame(frameId);
+			window.removeEventListener('wheel', handleUserInterrupt);
+			window.removeEventListener('touchmove', handleUserInterrupt);
+		};
+	}, [isLoading, displayedImages.length, scrollToPageNumber, clearPendingScroll]);
+
+	useEffect(() => {
+		if (isLoading || !isUnlocked || displayedImages.length === 0) return;
+
+		let rafId: number | null = null;
+
+		const detectCurrentPage = () => {
+			rafId = null;
+			if (pendingScrollPageRef.current !== null) return;
+
+			const viewportAnchor = window.innerHeight * 0.35;
+			let detectedPage = 1;
+
+			for (let page = 1; page <= displayedImages.length; page++) {
+				const imgEl = pageRefs.current[page];
+				if (!imgEl) continue;
+				const rect = imgEl.getBoundingClientRect();
+				if (rect.top <= viewportAnchor) {
+					detectedPage = page;
+				} else {
+					break;
+				}
+			}
+
+			setCurrentPage((prev) => (prev === detectedPage ? prev : detectedPage));
+		};
+
+		const handleScroll = () => {
+			if (rafId !== null) return;
+			rafId = window.requestAnimationFrame(detectCurrentPage);
+		};
+
+		window.addEventListener('scroll', handleScroll, { passive: true });
+		return () => {
+			window.removeEventListener('scroll', handleScroll);
+			if (rafId !== null) {
+				window.cancelAnimationFrame(rafId);
+			}
+		};
+	}, [isLoading, isUnlocked, displayedImages.length]);
+
+	const persistBookmark = useCallback(
+		async (
+			payload: {
+				comicId: number;
+				chapterId: number;
+				pageNumber: number;
+				totalPages: number;
+			},
+			options?: { keepalive?: boolean; showFeedback?: boolean },
+		) => {
+			if (!currentUser) return;
+			try {
+				setIsSavingBookmark(true);
+				await saveReadingBookmark(payload, { keepalive: options?.keepalive });
+				const saved = { chapterId: payload.chapterId, page: payload.pageNumber };
+				lastSavedRef.current = saved;
+				setLastSavedPage(saved);
+				if (options?.showFeedback) {
+					showToast(
+						`Đã đánh dấu Chương ${currentChapterData?.chapterNumber} · Trang ${payload.pageNumber}`,
+						'success',
+					);
+				}
+			} catch (error) {
+				console.error('Lỗi lưu tiến độ đọc:', error);
+				if (options?.showFeedback) {
+					showToast('Không thể lưu vị trí đọc lúc này.', 'error');
+				}
+			} finally {
+				setIsSavingBookmark(false);
+			}
+		},
+		[currentUser, currentChapterData?.chapterNumber, showToast],
+	);
+
+	useEffect(() => {
+		if (!currentUser || !isUnlocked || !comic || !currentChapterData || chapterImages.length === 0) {
+			latestProgressRef.current = null;
+			return;
+		}
+
+		const payload = {
+			comicId: comic.id,
+			chapterId: currentChapterData.id,
+			pageNumber: currentPage,
+			totalPages: chapterImages.length,
+		};
+		latestProgressRef.current = payload;
+
+		const alreadySaved =
+			lastSavedRef.current?.chapterId === payload.chapterId &&
+			lastSavedRef.current?.page === payload.pageNumber;
+		if (alreadySaved) return;
+
+		const timer = window.setTimeout(() => {
+			void persistBookmark(payload);
+		}, 900);
+
+		return () => {
+			window.clearTimeout(timer);
+		};
+	}, [currentUser, isUnlocked, comic, currentChapterData, chapterImages.length, currentPage, persistBookmark]);
+
+	useEffect(() => {
+		const flushLatestProgress = () => {
+			const payload = latestProgressRef.current;
+			if (!currentUser || !payload) return;
+			const alreadySaved =
+				lastSavedRef.current?.chapterId === payload.chapterId &&
+				lastSavedRef.current?.page === payload.pageNumber;
+			if (alreadySaved) return;
+			lastSavedRef.current = { chapterId: payload.chapterId, page: payload.pageNumber };
+			void saveReadingBookmark(payload, { keepalive: true }).catch(() => {});
+		};
+
+		const handleVisibilityChange = () => {
+			if (document.visibilityState === 'hidden') {
+				flushLatestProgress();
+			}
+		};
+
+		document.addEventListener('visibilitychange', handleVisibilityChange);
+		return () => {
+			document.removeEventListener('visibilitychange', handleVisibilityChange);
+			flushLatestProgress();
+		};
+	}, [currentUser]);
+
+	const handleManualBookmark = () => {
+		if (!currentUser) {
+			openLoginRequest();
+			return;
+		}
+		if (!comic || !currentChapterData || chapterImages.length === 0) return;
+
+		void persistBookmark(
+			{
+				comicId: comic.id,
+				chapterId: currentChapterData.id,
+				pageNumber: currentPage,
+				totalPages: chapterImages.length,
+			},
+			{ showFeedback: true },
+		);
+	};
+
+	const isCurrentPageSaved =
+		Boolean(currentChapterData) &&
+		lastSavedPage?.chapterId === currentChapterData?.id &&
+		lastSavedPage?.page === currentPage;
 
 	const currentChapterIndex = useMemo(() => {
 		if (!currentChapterData) return -1;
@@ -361,6 +608,32 @@ const ReaderPage: React.FC = () => {
 						<FiChevronRight />
 					</button>
 				</div>
+
+				{isUnlocked && chapterImages.length > 0 && (
+					<div className="reader-progress-controls">
+						<span className="reader-page-badge" title="Trang hiện tại">
+							Trang {currentPage} / {chapterImages.length}
+						</span>
+						<button
+							type="button"
+							className={`nav-button reader-bookmark-btn ${isCurrentPageSaved ? 'saved' : ''}`}
+							onClick={handleManualBookmark}
+							disabled={isSavingBookmark}
+							title={
+								isCurrentPageSaved
+									? `Đã lưu vị trí đọc ở Trang ${currentPage}`
+									: 'Đánh dấu trang đang đọc'
+							}
+						>
+							{isCurrentPageSaved ? (
+								<BookmarkCheck size={16} />
+							) : (
+								<Bookmark size={16} />
+							)}
+							<span>{isCurrentPageSaved ? 'Đã lưu' : 'Đánh dấu'}</span>
+						</button>
+					</div>
+				)}
 			</div>
 
 			<div className="reader-content">
@@ -374,14 +647,29 @@ const ReaderPage: React.FC = () => {
 							<p style={{ color: 'white', padding: '2rem' }}>Đang tải ảnh...</p>
 						) : (
 							displayedImages.map((src, index) => {
+								const pageNum = index + 1;
 								const isLast = index === displayedImages.length - 1;
 								return (
 									<img
 										key={index}
-										ref={isLast ? lastImageElementRef : null}
+										ref={(node) => {
+											pageRefs.current[pageNum] = node;
+											if (isLast && node) {
+												lastImageElementRef(node);
+											}
+										}}
+										data-page={pageNum}
 										src={src}
-										alt={`Trang ${index + 1}`}
+										alt={`Trang ${pageNum}`}
 										className="chapter-image"
+										onLoad={() => {
+											if (
+												pendingScrollPageRef.current !== null &&
+												pageNum <= pendingScrollPageRef.current
+											) {
+												scrollToPageNumber(pendingScrollPageRef.current);
+											}
+										}}
 									/>
 								);
 							})

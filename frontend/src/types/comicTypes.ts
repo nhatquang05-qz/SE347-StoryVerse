@@ -58,3 +58,18 @@ export interface Review {
 	fullName: string;
 	avatarUrl: string;
 }
+
+export interface ReadingBookmark {
+	comicId: number;
+	comicTitle: string;
+	comicAuthor: string;
+	coverImageUrl: string;
+	comicStatus: 'Ongoing' | 'Completed' | 'Dropped';
+	lastReadChapterId: number;
+	chapterNumber: number;
+	chapterTitle: string;
+	lastReadPage: number;
+	totalPages: number;
+	totalChapters: number;
+	updatedAt: string;
+}

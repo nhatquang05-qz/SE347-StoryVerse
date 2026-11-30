@@ -25,6 +25,7 @@ const giftCodeRoutes = require('./giftCodeRoutes');
 const complaintRoutes = require('./complaintRoutes');
 const reviewRoutes = require('./reviewRoutes');
 const newsletterRoutes = require('./newsletterRoutes');
+const bookmarkRoutes = require('./bookmarkRoutes');
 
 router.use('/newsletter', newsletterRoutes);
 router.use('/rankings', rankingRoutes);
@@ -50,5 +51,6 @@ router.use('/community', communityRoutes);
 router.use('/giftcode', giftCodeRoutes);
 router.use('/complaints', complaintRoutes); 
 router.use('/reviews', reviewRoutes);
+router.use('/bookmarks', bookmarkRoutes);
 
 module.exports = router;

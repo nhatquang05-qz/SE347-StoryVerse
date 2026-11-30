@@ -13,7 +13,19 @@ import {
 	FiClock,
 	FiEye,
 } from 'react-icons/fi';
-import { type ComicDetail, type ChapterSummary, type ComicSummary } from '../types/comicTypes';
+import { Bookmark, Play, RotateCcw } from 'lucide-react';
+import {
+	type ComicDetail,
+	type ChapterSummary,
+	type ComicSummary,
+	type ReadingBookmark,
+} from '../types/comicTypes';
+import { fetchComicBookmark } from '../utils/bookmarkApi';
+import {
+	buildReaderResumeUrl,
+	calculateReadingProgress,
+	formatRelativeReadTime,
+} from '../utils/bookmarkUtils';
 import { useCart } from '../contexts/CartContext';
 import { useWishlist } from '../contexts/WishListContext';
 import ReviewSection from '../components/common/ReviewSection';
@@ -104,6 +116,7 @@ const ComicDetailPage: React.FC = () => {
 
 	const [unlockedChapterIds, setUnlockedChapterIds] = useState<Set<number>>(new Set());
 	const [relatedComics, setRelatedComics] = useState<ComicSummary[]>([]);
+	const [readingBookmark, setReadingBookmark] = useState<ReadingBookmark | null>(null);
 
 	const imgRef = useRef<HTMLImageElement>(null);
 	const comicData: any = comic;
@@ -224,6 +237,31 @@ const ComicDetailPage: React.FC = () => {
 		};
 
 		fetchUnlockedData();
+	}, [comic, currentUser]);
+
+	useEffect(() => {
+		if (!comic || !currentUser || !Number(comic.isDigital)) {
+			setReadingBookmark(null);
+			return;
+		}
+
+		let cancelled = false;
+		fetchComicBookmark(comic.id)
+			.then((bm) => {
+				if (!cancelled) {
+					setReadingBookmark(bm);
+				}
+			})
+			.catch((error) => {
+				console.error('Lỗi tải vị trí đọc dở:', error);
+				if (!cancelled) {
+					setReadingBookmark(null);
+				}
+			});
+
+		return () => {
+			cancelled = true;
+		};
 	}, [comic, currentUser]);
 
 	const isFavorite = comic ? isWishlisted(comic.id) : false;
@@ -370,24 +408,90 @@ const ComicDetailPage: React.FC = () => {
 
 		if ((comic!.isDigital as any) === 1) {
 			const firstFreeChapter = chapters.find((c) => c.price === 0);
+			const resumeProgress = readingBookmark
+				? calculateReadingProgress(readingBookmark.lastReadPage, readingBookmark.totalPages)
+				: 0;
+			const resumeUrl = readingBookmark
+				? buildReaderResumeUrl(
+						comic!.id,
+						readingBookmark.chapterNumber,
+						readingBookmark.lastReadPage,
+					)
+				: null;
 
 			return (
 				<div className="digital-actions-group digital-actions-stack">
+					{readingBookmark && resumeUrl && (
+						<div className="detail-bookmark-card">
+							<div className="detail-bookmark-header">
+								<span className="detail-bookmark-pill">
+									<Bookmark size={14} />
+									Đang đọc dở
+								</span>
+								<span className="detail-bookmark-time">
+									{formatRelativeReadTime(readingBookmark.updatedAt)}
+								</span>
+							</div>
+
+							<div className="detail-bookmark-meta">
+								<div className="detail-bookmark-chapter">
+									<strong>Chương {readingBookmark.chapterNumber}</strong>
+									{readingBookmark.chapterTitle && (
+										<span className="detail-bookmark-chapter-title">
+											{' '}
+											— {readingBookmark.chapterTitle}
+										</span>
+									)}
+								</div>
+								<div className="detail-bookmark-page">
+									Trang {readingBookmark.lastReadPage} /{' '}
+									{readingBookmark.totalPages} ({resumeProgress}%)
+								</div>
+							</div>
+
+							<div className="detail-bookmark-progress-track">
+								<div
+									className="detail-bookmark-progress-fill"
+									style={{ width: `${resumeProgress}%` }}
+								/>
+							</div>
+
+							<Link to={resumeUrl} className="detail-bookmark-resume-btn">
+								<Play size={16} fill="currentColor" />
+								Đọc tiếp Chương {readingBookmark.chapterNumber} · Trang{' '}
+								{readingBookmark.lastReadPage}
+							</Link>
+						</div>
+					)}
+
 					<div className="digital-main-buttons">
 						{firstFreeChapter && (
 							<button
-								className="add-to-cart-btn read-now-btn"
+								className={
+									readingBookmark
+										? 'add-to-cart-btn read-from-start-btn'
+										: 'add-to-cart-btn read-now-btn'
+								}
 								onClick={() =>
 									handleReadNow(Number(firstFreeChapter.chapterNumber))
 								}
 							>
-								<FiBookOpen style={{ marginRight: '0.5rem' }} /> Đọc Chương{' '}
-								{firstFreeChapter.chapterNumber}
+								{readingBookmark ? (
+									<>
+										<RotateCcw size={16} style={{ marginRight: '0.45rem' }} />
+										Đọc từ Chương {firstFreeChapter.chapterNumber}
+									</>
+								) : (
+									<>
+										<FiBookOpen style={{ marginRight: '0.5rem' }} /> Đọc Chương{' '}
+										{firstFreeChapter.chapterNumber}
+									</>
+								)}
 							</button>
 						)}
-					</div>
 
-					{wishlistButton}
+						{wishlistButton}
+					</div>
 				</div>
 			);
 		}
@@ -494,17 +598,34 @@ const ComicDetailPage: React.FC = () => {
 
 							const canUnlock = !isUnlocked && isNextToUnlock;
 							const canRead = isUnlocked;
+							const isBookmarkedChapter =
+								readingBookmark?.lastReadChapterId === chapter.id;
+							const chapterReadUrl = isBookmarkedChapter
+								? buildReaderResumeUrl(
+										comic.id,
+										chapter.chapterNumber,
+										readingBookmark.lastReadPage,
+									)
+								: `/read/${comic.id}/${chapter.chapterNumber}`;
 
 							return (
 								<li
 									key={chapter.id}
-									className={`chapter-item ${canRead ? 'unlocked' : 'locked'}`}
+									className={`chapter-item ${canRead ? 'unlocked' : 'locked'} ${isBookmarkedChapter ? 'is-bookmarked' : ''}`}
 								>
 									<div className="chapter-number">
 										Chương {chapter.chapterNumber}
 									</div>
 
-									<div className="chapter-title">{chapter.title}</div>
+									<div className="chapter-title">
+										<span>{chapter.title}</span>
+										{isBookmarkedChapter && readingBookmark && (
+											<span className="chapter-bookmark-badge">
+												<Bookmark size={12} />
+												Đang đọc · Trang {readingBookmark.lastReadPage}
+											</span>
+										)}
+									</div>
 
 									<div className="chapter-update">
 										<FiClock className="mobile-icon" />
@@ -519,10 +640,10 @@ const ComicDetailPage: React.FC = () => {
 									<div className="chapter-actions">
 										{canRead ? (
 											<Link
-												to={`/read/${comic.id}/${chapter.chapterNumber}`}
-												className="read-chapter-btn"
+												to={chapterReadUrl}
+												className={`read-chapter-btn ${isBookmarkedChapter ? 'continue' : ''}`}
 											>
-												Đọc Ngay
+												{isBookmarkedChapter ? 'Đọc tiếp' : 'Đọc Ngay'}
 											</Link>
 										) : (
 											<button

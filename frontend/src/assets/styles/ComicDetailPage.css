@@ -971,3 +971,173 @@
 		min-width: 5rem;
 	}
 }
+
+/* --- Continue Reading Bookmark Card (Comic Detail) --- */
+.detail-bookmark-card {
+	width: 100%;
+	max-width: 32rem;
+	padding: 1.15rem 1.25rem;
+	border-radius: 1rem;
+	background: color-mix(in srgb, var(--clr-primary) 7%, var(--clr-card-bg));
+	border: 1px solid color-mix(in srgb, var(--clr-primary) 28%, var(--clr-border-light));
+	box-shadow: 0 0.5rem 1.5rem color-mix(in srgb, var(--clr-primary) 10%, transparent);
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+	text-align: left;
+}
+
+html[data-theme='night'] .detail-bookmark-card {
+	background: color-mix(in srgb, var(--clr-primary) 14%, rgba(30, 34, 48, 0.82));
+	backdrop-filter: blur(10px);
+	border-color: color-mix(in srgb, var(--clr-primary) 42%, rgba(255, 255, 255, 0.12));
+}
+
+.detail-bookmark-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+}
+
+.detail-bookmark-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.25rem 0.7rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--clr-primary) 16%, transparent);
+	color: var(--clr-primary);
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.01em;
+}
+
+.detail-bookmark-time {
+	font-size: 0.8rem;
+	color: var(--clr-text-secondary);
+	white-space: nowrap;
+}
+
+.detail-bookmark-meta {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 0.75rem;
+	flex-wrap: wrap;
+}
+
+.detail-bookmark-chapter {
+	font-size: 1rem;
+	color: var(--clr-text);
+	line-height: 1.35;
+}
+
+.detail-bookmark-chapter-title {
+	color: var(--clr-text-secondary);
+	font-weight: 400;
+}
+
+.detail-bookmark-page {
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--clr-primary);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+}
+
+.detail-bookmark-progress-track {
+	width: 100%;
+	height: 0.45rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--clr-text) 10%, transparent);
+	overflow: hidden;
+}
+
+.detail-bookmark-progress-fill {
+	height: 100%;
+	border-radius: 999px;
+	background: linear-gradient(90deg, var(--clr-primary), var(--clr-primary-dark));
+	transition: width 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.detail-bookmark-resume-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.5rem;
+	width: 100%;
+	padding: 0.75rem 1.25rem;
+	border-radius: 0.75rem;
+	background: linear-gradient(135deg, var(--clr-primary), var(--clr-primary-dark));
+	color: #ffffff !important;
+	font-weight: 700;
+	font-size: 0.95rem;
+	text-decoration: none;
+	box-shadow: 0 0.35rem 1rem color-mix(in srgb, var(--clr-primary) 28%, transparent);
+	transition:
+		transform 0.2s ease,
+		box-shadow 0.2s ease,
+		filter 0.2s ease;
+}
+
+.detail-bookmark-resume-btn:hover {
+	transform: translateY(-1px);
+	filter: brightness(1.06);
+	box-shadow: 0 0.5rem 1.35rem color-mix(in srgb, var(--clr-primary) 36%, transparent);
+}
+
+.read-from-start-btn {
+	background-color: var(--clr-card-bg) !important;
+	color: var(--clr-text) !important;
+	border: 1px solid var(--clr-border-light) !important;
+}
+
+.read-from-start-btn:hover {
+	border-color: var(--clr-primary) !important;
+	color: var(--clr-primary) !important;
+	background-color: color-mix(in srgb, var(--clr-primary) 6%, var(--clr-card-bg)) !important;
+}
+
+.chapter-item.is-bookmarked {
+	border-color: color-mix(in srgb, var(--clr-primary) 45%, var(--clr-border-light));
+	border-left: 0.25rem solid var(--clr-primary);
+	background-color: color-mix(in srgb, var(--clr-primary) 6%, var(--clr-card-bg));
+}
+
+.chapter-item .chapter-title {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	min-width: 0;
+}
+
+.chapter-item .chapter-title > span:first-child {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.chapter-bookmark-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.18rem 0.55rem;
+	border-radius: 999px;
+	background: color-mix(in srgb, var(--clr-primary) 15%, transparent);
+	color: var(--clr-primary);
+	font-size: 0.75rem;
+	font-weight: 700;
+	white-space: nowrap;
+	flex-shrink: 0;
+}
+
+.read-chapter-btn.continue {
+	background-color: var(--clr-primary);
+	color: #ffffff;
+}
+
+.read-chapter-btn.continue:hover {
+	background-color: var(--clr-primary-dark);
+	color: #ffffff;
+}
