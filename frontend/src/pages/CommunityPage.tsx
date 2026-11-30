@@ -120,9 +120,13 @@ const CommunityPage: React.FC = () => {
 		}
 	};
 
-	const uploadToCloudinary = async (file: File): Promise<string | null> => {
+	const uploadToCloudinary = async (
+		file: File,
+		uploadType: 'community_post' | 'community_comment',
+	): Promise<string | null> => {
 		const formData = new FormData();
 		formData.append('image', file);
+		formData.append('uploadType', uploadType);
 		try {
 			const res = await fetch(`${API_URL}/upload`, {
 				method: 'POST',
@@ -153,12 +157,12 @@ const CommunityPage: React.FC = () => {
 		e.target.value = '';
 		if (type === 'post') {
 			setIsUploadingPostImg(true);
-			const url = await uploadToCloudinary(file);
+			const url = await uploadToCloudinary(file, 'community_post');
 			if (url) setNewPostImage(url);
 			setIsUploadingPostImg(false);
 		} else {
 			setIsUploadingCommentImg(true);
-			const url = await uploadToCloudinary(file);
+			const url = await uploadToCloudinary(file, 'community_comment');
 			if (url) setCommentImage(url);
 			setIsUploadingCommentImg(false);
 		}

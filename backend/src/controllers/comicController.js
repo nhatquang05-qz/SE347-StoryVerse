@@ -261,7 +261,7 @@ const postReview = async (req, res) => {
                     file.buffer, 
                     file.originalname, 
                     file.size, 
-                    'storyverse_reviews'
+                    uploadService.CLOUDINARY_FOLDERS.REVIEWS
                 );
                 imageUrls.push(result.imageUrl);
             }
@@ -273,7 +273,7 @@ const postReview = async (req, res) => {
                 file.buffer, 
                 file.originalname, 
                 file.size, 
-                'storyverse_reviews'
+                uploadService.CLOUDINARY_FOLDERS.REVIEWS
             );
             videoUrl = result.imageUrl;
         }

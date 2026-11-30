@@ -245,6 +245,7 @@ const ChapterChat: React.FC<ChapterChatProps> = ({ comicId, chapterId }) => {
 				const token = localStorage.getItem(TOKEN_STORAGE_KEY);
 				const formData = new FormData();
 				formData.append('image', selectedImage);
+				formData.append('uploadType', 'chat_image');
 
 				const uploadRes = await fetch(`${API_URL}/upload`, {
 					method: 'POST',
