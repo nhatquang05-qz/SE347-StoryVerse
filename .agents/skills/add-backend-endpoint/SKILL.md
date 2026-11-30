@@ -50,7 +50,7 @@ Ví dụ mẫu trong repo: chuỗi `address*` (`routes/addressRoutes.js` → `co
 
 6. **Biến môi trường mới** (nếu có): thêm vào `appConfig.js` và `backend/.env.example` (kèm comment tiếng Việt).
 
-7. **Thay đổi DB** (nếu có): ghi câu SQL migration vào `docs/database/` và báo người dùng chạy thủ công — không tự chạy trên DB thật.
+7. **Thay đổi DB** (nếu có): tạo migration SQL trong `backend/src/db/migrations/` (theo skill `add-db-migration`) và báo người dùng chạy `npm run migrate` — không tự chạy lên DB thật.
 
 ## Xác minh
 

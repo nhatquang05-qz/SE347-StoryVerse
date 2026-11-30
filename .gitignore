@@ -25,3 +25,8 @@ dist-ssr
 src/backend/.env
 src/.env
 .env
+
+# Raw DB dumps (chứa dữ liệu thật / password hash)
+*.dump.sql
+*_dump.sql
+storyverse_db.sql
