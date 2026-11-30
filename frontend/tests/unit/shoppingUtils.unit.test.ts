@@ -32,10 +32,11 @@ describe('shoppingUtils', () => {
 			assert.equal(calculateCartCount(mixedItems), 3);
 		});
 
-		it('computes checkout subtotal preferring precomputed finalTotal when present', () => {
+		it('computes checkout subtotal preferring precomputed finalTotal and excluding digital items (FE-BUG-006 regression)', () => {
 			const checkoutItems = [
-				{ price: 50000, quantity: 2, finalTotal: 85000 },
-				{ price: 30000, quantity: 1 },
+				{ price: 50000, quantity: 2, finalTotal: 85000, isDigital: false },
+				{ price: 30000, quantity: 1, isDigital: false },
+				{ price: 40000, quantity: 2, finalTotal: 80000, isDigital: true },
 			];
 			assert.equal(calculateCheckoutSubtotal(checkoutItems), 115000);
 		});

@@ -30,11 +30,13 @@ export const calculateCartCount = (items: CartCalculableItem[]): number =>
 	items.filter((item) => !item.isDigital).reduce((count, item) => count + item.quantity, 0);
 
 export const calculateCheckoutSubtotal = (items: CartCalculableItem[]): number =>
-	items.reduce((sum, item) => {
-		const itemTotal =
-			typeof item.finalTotal === 'number' ? item.finalTotal : item.price * item.quantity;
-		return sum + itemTotal;
-	}, 0);
+	items
+		.filter((item) => !item.isDigital)
+		.reduce((sum, item) => {
+			const itemTotal =
+				typeof item.finalTotal === 'number' ? item.finalTotal : item.price * item.quantity;
+			return sum + itemTotal;
+		}, 0);
 
 export const calculateFinalAmount = (subtotal: number, discount: number): number =>
 	Math.max(0, subtotal - discount);

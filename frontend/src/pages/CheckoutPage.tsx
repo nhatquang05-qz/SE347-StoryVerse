@@ -27,9 +27,14 @@ const CheckoutPage: React.FC = () => {
 	const [paymentMethod, setPaymentMethod] = useState<'COD' | 'VNPAY'>('COD');
 	const [isProcessing, setIsProcessing] = useState(false);
 
+	const physicalCartItems = useMemo(
+		() => cartItems.filter((item) => !item.isDigital),
+		[cartItems],
+	);
+
 	const realSubtotal = useMemo(() => {
-		return calculateCheckoutSubtotal(cartItems);
-	}, [cartItems]);
+		return calculateCheckoutSubtotal(physicalCartItems);
+	}, [physicalCartItems]);
 
 	const finalAmount = calculateFinalAmount(realSubtotal, discount);
 
@@ -45,7 +50,7 @@ const CheckoutPage: React.FC = () => {
 	const formatPrice = formatVndPrice;
 
 	const handlePlaceOrder = async () => {
-		if (cartItems.length === 0) {
+		if (physicalCartItems.length === 0) {
 			showToast('Giỏ hàng trống', 'warning');
 			return;
 		}
@@ -75,7 +80,7 @@ const CheckoutPage: React.FC = () => {
 					address: shippingInfo.address,
 					totalAmount: finalAmount,
 					paymentMethod: paymentMethod,
-					items: cartItems,
+					items: physicalCartItems,
 					voucherCode: appliedVoucher ? appliedVoucher.code : null,
 				}),
 			});
@@ -136,7 +141,7 @@ const CheckoutPage: React.FC = () => {
 		}
 	};
 
-	if (cartItems.length === 0) {
+	if (physicalCartItems.length === 0) {
 		return (
 			<div className="checkout-container empty-cart-container">
 				<h2 className="empty-cart-text">Giỏ hàng của bạn đang trống</h2>
@@ -253,10 +258,10 @@ const CheckoutPage: React.FC = () => {
 
 				<div className="checkout-right">
 					<div className="checkout-card order-summary-container">
-						<h3>Đơn hàng ({cartItems.length} sản phẩm)</h3>
+						<h3>Đơn hàng ({physicalCartItems.length} sản phẩm)</h3>
 
 						<div className="summary-list">
-							{cartItems.map((item: any) => {
+							{physicalCartItems.map((item: any) => {
 								let priceDetail;
 								const rowTotal = item.finalTotal ?? item.price * item.quantity;
 
