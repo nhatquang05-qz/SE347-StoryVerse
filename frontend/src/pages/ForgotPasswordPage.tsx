@@ -3,7 +3,9 @@ import { Link } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
 import '../assets/styles/AuthPage.css';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+import { getApiBaseUrl } from '../utils/apiConfig';
+
+const API_URL = getApiBaseUrl();
 
 const ForgotPasswordPage: React.FC = () => {
 	const [email, setEmail] = useState('');

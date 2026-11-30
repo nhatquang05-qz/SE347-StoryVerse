@@ -7,7 +7,9 @@ import { fetchComicCatalog } from '../../utils/comicCatalog';
 import type { ComicSummary } from '../../types/comicTypes';
 import '../../assets/styles/FlashSaleManagement.css';
 
-const API = 'http://localhost:3000/api';
+import { getApiBaseUrl } from '../../utils/apiConfig';
+
+const API = getApiBaseUrl();
 const config = () => ({
 	headers: { Authorization: `Bearer ${localStorage.getItem('storyverse_token')}` },
 });

@@ -12,6 +12,7 @@ import defaultAvatarImg from '../assets/images/defaultAvatar.webp';
 import { getTextColorForBackground } from '../utils/authUtils';
 import MyLibraryPage from './MyLibraryPage';
 import ChangePasswordTab from '../components/common/ChangePasswordTab';
+import { getApiBaseUrl } from '../utils/apiConfig';
 
 interface LevelSelectorProps {
 	currentUserLevel: number;
@@ -46,7 +47,7 @@ const ProfilePage: React.FC = () => {
 	const location = useLocation();
 	const [activeTab, setActiveTab] = useState('info');
 
-	const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000/api';
+	const apiUrl = getApiBaseUrl();
 
 	useEffect(() => {
 		const params = new URLSearchParams(location.search);

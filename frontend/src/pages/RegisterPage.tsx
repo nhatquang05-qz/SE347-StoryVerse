@@ -12,7 +12,9 @@ import {
 	isValidRegistrationPassword,
 } from '../utils/validationUtils';
 
-const API_URL = 'http://localhost:3000/api/auth';
+import { getApiBaseUrl } from '../utils/apiConfig';
+
+const API_URL = `${getApiBaseUrl()}/auth`;
 
 const RegisterPage: React.FC = () => {
 	const [email, setEmail] = useState('');

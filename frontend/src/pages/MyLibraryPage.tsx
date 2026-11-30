@@ -5,6 +5,7 @@ import { FaBook, FaHeart, FaSearch, FaTrash, FaBookOpen, FaUser } from 'react-ic
 import '../assets/styles/MyLibraryPage.css';
 import LoadingScreen from '../components/common/Loading/LoadingScreen';
 import { useAuth } from '../contexts/AuthContext';
+import { getApiBaseUrl, getApiOrigin } from '../utils/apiConfig';
 import { toast } from 'react-toastify';
 import StarRating from '../components/common/StarRating';
 
@@ -49,8 +50,8 @@ const MyLibraryPage: React.FC = () => {
 
 	const { currentUser, token } = useAuth();
 
-	const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
-	const DOMAIN_URL = 'http://localhost:3000';
+	const API_URL = getApiBaseUrl();
+	const DOMAIN_URL = getApiOrigin(API_URL);
 
 	const api = axios.create({
 		baseURL: API_URL,

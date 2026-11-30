@@ -6,7 +6,9 @@ import '../../assets/styles/FlashSaleSection.css';
 import fireIcon from '../../assets/images/fire.avif';
 import FlashSaleCountdown from './FlashSaleCountdown';
 
-const API_BASE_URL = 'http://localhost:3000/api';
+import { getApiBaseUrl } from '../../utils/apiConfig';
+
+const API_BASE_URL = getApiBaseUrl();
 
 const FlashSaleSection: React.FC = () => {
 	const [activeSale, setActiveSale] = useState<any>(null);
