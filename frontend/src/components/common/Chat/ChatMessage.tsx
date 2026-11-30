@@ -1,8 +1,8 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import '../../../assets/styles/ChatMessage.css';
 import { useAuth } from '../../../contexts/AuthContext';
 import { getEquivalentLevelTitle, getTextColorForBackground } from '../../../utils/authUtils';
-import { Heart, Reply, Flag, CornerUpLeft } from 'lucide-react';
+import { Heart, Reply, Flag, CornerUpLeft, Trash2 } from 'lucide-react';
 import top1Icon from '../../../assets/images/top1.avif';
 import top2Icon from '../../../assets/images/top2.avif';
 import top3Icon from '../../../assets/images/top3.avif';
@@ -29,6 +29,7 @@ interface ChatMessageProps {
 	onLike: (messageId: number) => void;
 	onReply: (messageId: number, authorName: string) => void;
 	onReport?: (messageId: number) => void;
+	onDelete?: (messageId: number) => void | Promise<void>;
 	onUserClick: (userId: string) => void;
 	currentUserId: string | null;
 	rank?: number;
@@ -39,11 +40,31 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 	onLike,
 	onReply,
 	onReport,
+	onDelete,
 	onUserClick,
 	currentUserId,
 	rank,
 }) => {
 	const { getLevelColor } = useAuth();
+	const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
+	const [isDeleting, setIsDeleting] = useState(false);
+
+	useEffect(() => {
+		if (!isConfirmingDelete) return;
+		const timer = setTimeout(() => setIsConfirmingDelete(false), 4000);
+		return () => clearTimeout(timer);
+	}, [isConfirmingDelete]);
+
+	const handleConfirmDelete = async () => {
+		if (!onDelete || isDeleting) return;
+		setIsDeleting(true);
+		try {
+			await onDelete(msg.id);
+		} finally {
+			setIsDeleting(false);
+			setIsConfirmingDelete(false);
+		}
+	};
 	const levelColor = msg.userLevel ? getLevelColor(msg.userLevel) : '#6c757d';
 	const levelTextColor = getTextColorForBackground(levelColor);
 
@@ -160,6 +181,40 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 						>
 							<Flag size={13} />
 						</button>
+					)}
+
+					{onDelete && isOwnMessage && (
+						<div className="delete-action-wrapper">
+							{isConfirmingDelete ? (
+								<div className="delete-confirm-group">
+									<button
+										type="button"
+										className="action-button delete-confirm-btn"
+										onClick={handleConfirmDelete}
+										disabled={isDeleting}
+									>
+										{isDeleting ? 'Đang xoá...' : 'Xoá'}
+									</button>
+									<button
+										type="button"
+										className="action-button delete-cancel-btn"
+										onClick={() => setIsConfirmingDelete(false)}
+										disabled={isDeleting}
+									>
+										Huỷ
+									</button>
+								</div>
+							) : (
+								<button
+									type="button"
+									className="action-button delete-button"
+									onClick={() => setIsConfirmingDelete(true)}
+									title="Xoá tin nhắn"
+								>
+									<Trash2 size={13} />
+								</button>
+							)}
+						</div>
 					)}
 				</div>
 			</div>

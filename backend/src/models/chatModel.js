@@ -76,6 +76,24 @@ const removeLike = async (messageId, userId) => {
     );
 };
 
+const findMessageOwnershipById = async (messageId) => {
+    const connection = getConnection();
+    const [rows] = await connection.execute(
+        'SELECT id, userId, comicId, chapterId FROM chat_messages WHERE id = ?',
+        [messageId]
+    );
+    return rows.length > 0 ? rows[0] : null;
+};
+
+const deleteMessageById = async (messageId) => {
+    const connection = getConnection();
+    const [result] = await connection.execute(
+        'DELETE FROM chat_messages WHERE id = ?',
+        [messageId]
+    );
+    return result.affectedRows > 0;
+};
+
 module.exports = {
     getGlobalMessagesRaw,
     getChapterMessagesRaw,
@@ -83,5 +101,7 @@ module.exports = {
     getMessageByIdRaw,
     findLike,
     addLike,
-    removeLike
+    removeLike,
+    findMessageOwnershipById,
+    deleteMessageById
 };

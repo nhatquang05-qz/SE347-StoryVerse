@@ -122,6 +122,11 @@ const ChatLog: React.FC = () => {
 			},
 		);
 
+		socketRef.current.on('delete_message', (data: { messageId: number }) => {
+			setMessages((prevMessages) => prevMessages.filter((msg) => msg.id !== data.messageId));
+			setReplyingTo((prev) => (prev && prev.id === data.messageId ? null : prev));
+		});
+
 		return () => {
 			if (socketRef.current) {
 				socketRef.current.emit('leave_room', 'global');
@@ -428,6 +433,34 @@ const ChatLog: React.FC = () => {
 		[currentUser, showToast],
 	);
 
+	const handleDeleteMessage = useCallback(
+		async (messageId: number) => {
+			if (!currentUser) return;
+
+			try {
+				const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+				const response = await fetch(`${API_URL}/chat/message/${messageId}`, {
+					method: 'DELETE',
+					headers: { Authorization: `Bearer ${token}` },
+				});
+				const data = await response.json().catch(() => ({}));
+				if (!response.ok) {
+					throw new Error(data.error || 'Không thể xoá tin nhắn.');
+				}
+
+				setMessages((prevMessages) => prevMessages.filter((msg) => msg.id !== messageId));
+				setReplyingTo((prev) => (prev && prev.id === messageId ? null : prev));
+				showToast('Đã xoá tin nhắn.', 'success');
+			} catch (error) {
+				console.error('Error deleting message:', error);
+				const message =
+					error instanceof Error ? error.message : 'Lỗi khi xoá tin nhắn.';
+				showToast(message, 'error');
+			}
+		},
+		[currentUser, showToast],
+	);
+
 	const handleReplyMessage = useCallback(
 		(messageId: number, authorName: string) => {
 			if (!currentUser) return;
@@ -540,6 +573,7 @@ const ChatLog: React.FC = () => {
 							key={msg.id}
 							msg={msg}
 							onReport={handleReportClick}
+							onDelete={handleDeleteMessage}
 							onLike={handleLikeMessage}
 							onReply={handleReplyMessage}
 							onUserClick={handleUserClick}

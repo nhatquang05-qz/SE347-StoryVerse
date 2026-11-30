@@ -390,6 +390,34 @@ const ChapterChat: React.FC<ChapterChatProps> = ({ comicId, chapterId }) => {
 		setShowStickerPicker(!showStickerPicker);
 	};
 
+	const handleDeleteMessage = useCallback(
+		async (messageId: number) => {
+			if (!currentUser) return;
+
+			try {
+				const token = localStorage.getItem(TOKEN_STORAGE_KEY);
+				const response = await fetch(`${API_URL}/chat/message/${messageId}`, {
+					method: 'DELETE',
+					headers: { Authorization: `Bearer ${token}` },
+				});
+				const data = await response.json().catch(() => ({}));
+				if (!response.ok) {
+					throw new Error(data.error || 'Không thể xoá tin nhắn.');
+				}
+
+				setMessages((prevMessages) => prevMessages.filter((msg) => msg.id !== messageId));
+				setReplyingTo((prev) => (prev && prev.id === messageId ? null : prev));
+				showToast('Đã xoá tin nhắn.', 'success');
+			} catch (error) {
+				console.error('Lỗi khi xoá tin nhắn:', error);
+				const message =
+					error instanceof Error ? error.message : 'Lỗi khi xoá tin nhắn.';
+				showToast(message, 'error');
+			}
+		},
+		[currentUser, showToast],
+	);
+
 	const isCurrentlyBanned = !!remainingBanTime;
 
 	return (
@@ -418,6 +446,7 @@ const ChapterChat: React.FC<ChapterChatProps> = ({ comicId, chapterId }) => {
 							key={msg.id}
 							msg={msg}
 							onReport={handleReportClick}
+							onDelete={handleDeleteMessage}
 							onLike={handleLikeMessage}
 							onReply={handleReplyMessage}
 							onUserClick={() => {}}

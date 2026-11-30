@@ -77,9 +77,39 @@ const toggleLikeMessage = async (req, res) => {
     }
 };
 
+const deleteMessage = async (req, res) => {
+    try {
+        const { userId } = req;
+        const { messageId } = req.params;
+
+        const result = await chatService.deleteMessageService(userId, messageId);
+
+        let room = 'global';
+        if (result.comicId && result.chapterId) {
+            room = `chapter_${result.comicId}_${result.chapterId}`;
+        }
+
+        try {
+            const io = socket.getIO();
+            io.to(room).emit('delete_message', {
+                messageId: result.messageId
+            });
+        } catch (socketError) {
+            console.error("Socket emit delete message error:", socketError);
+        }
+
+        res.status(200).json({ success: true, messageId: result.messageId });
+    } catch (error) {
+        const status = error.status || 500;
+        console.error("Delete message error:", error);
+        res.status(status).json({ error: error.error || 'Failed to delete message' });
+    }
+};
+
 module.exports = {
     getGlobalMessages,
     getChapterMessages,
     postMessage,
-    toggleLikeMessage
+    toggleLikeMessage,
+    deleteMessage
 };

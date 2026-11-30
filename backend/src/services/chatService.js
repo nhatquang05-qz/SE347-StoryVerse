@@ -80,9 +80,44 @@ const toggleLikeMessageService = async (userId, messageId) => {
     }
 };
 
+const deleteMessageService = async (userId, messageId) => {
+    const parsedMessageId = parseInt(messageId, 10);
+    if (!Number.isInteger(parsedMessageId) || parsedMessageId <= 0) {
+        throw { status: 400, error: 'ID tin nhắn không hợp lệ' };
+    }
+
+    try {
+        const existingMessage = await chatModel.findMessageOwnershipById(parsedMessageId);
+        if (!existingMessage) {
+            throw { status: 404, error: 'Không tìm thấy tin nhắn' };
+        }
+
+        if (String(existingMessage.userId) !== String(userId)) {
+            throw { status: 403, error: 'Bạn chỉ có thể xoá tin nhắn của chính mình' };
+        }
+
+        const deleted = await chatModel.deleteMessageById(parsedMessageId);
+        if (!deleted) {
+            throw { status: 404, error: 'Không tìm thấy tin nhắn để xoá' };
+        }
+
+        return {
+            success: true,
+            messageId: parsedMessageId,
+            comicId: existingMessage.comicId,
+            chapterId: existingMessage.chapterId,
+        };
+    } catch (error) {
+        if (error.status) throw error;
+        console.error("Delete message error in service:", error);
+        throw { status: 500, error: 'Không thể xoá tin nhắn' };
+    }
+};
+
 module.exports = {
     getGlobalMessagesService,
     getChapterMessagesService,
     postMessageService,
-    toggleLikeMessageService
+    toggleLikeMessageService,
+    deleteMessageService
 };
