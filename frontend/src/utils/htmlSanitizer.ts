@@ -33,11 +33,16 @@ const HTML_COMMENT_REGEX = /<!--[\s\S]*?-->/g;
 
 const ATTR_REGEX = /([a-zA-Z_:][\w:.-]*)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g;
 
+const stripControlAndWhitespace = (value: string): string =>
+	Array.from(value)
+		.filter((ch) => {
+			const code = ch.charCodeAt(0);
+			return code > 0x20 && code !== 0x7f;
+		})
+		.join('');
+
 const isSafeUrl = (rawUrl: string): boolean => {
-	const normalized = rawUrl
-		.replace(/[\u0000-\u0020\u007F]+/g, '')
-		.trim()
-		.toLowerCase();
+	const normalized = stripControlAndWhitespace(rawUrl).toLowerCase();
 	if (!normalized) return false;
 	if (normalized.startsWith('/') || normalized.startsWith('#')) return true;
 	return (
