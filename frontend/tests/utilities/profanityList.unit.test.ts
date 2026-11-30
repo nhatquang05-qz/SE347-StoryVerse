@@ -24,4 +24,16 @@ describe('profanityList', () => {
 		assert.equal(cleanText('What the shit is this'), 'What the *** is this');
 		assert.equal(cleanText('Xin chào StoryVerse'), 'Xin chào StoryVerse');
 	});
+
+	it('detects and cleans Vietnamese accented profane words without false positives (FE-BUG-002 regression)', () => {
+		assert.equal(isProfane('Đồ chó quá đáng'), true);
+		assert.equal(isProfane('ĐỤ quá trời'), true);
+		assert.equal(isProfane('thật là súc vật'), true);
+		assert.equal(cleanText('Đồ chó và súc vật'), 'Đồ *** và ***');
+
+		// Must not flag benign words or former leftover test token "abc"
+		assert.equal(isProfane('abc xyz 123'), false);
+		assert.equal(isProfane('Tôi bị chóng mặt quá'), false);
+		assert.equal(cleanText('abc chóng mặt'), 'abc chóng mặt');
+	});
 });

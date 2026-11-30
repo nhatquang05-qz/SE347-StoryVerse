@@ -35,26 +35,33 @@ export const BadWords: string[] = [
 	'ắt cọc',
 	'não chó',
 	'ngu',
-	'abc',
 	// ... các từ khác
 ];
 
 export const allForbiddenWords = [...BadWords];
 
+const escapeRegex = (value: string): string => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+const buildWordBoundaryRegex = (word: string, flags: string): RegExp =>
+	new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRegex(word.normalize('NFC'))}(?![\\p{L}\\p{N}_])`, flags);
+
+const sortedForbiddenWords = [...allForbiddenWords].sort((a, b) => b.length - a.length);
+
 export const isProfane = (text: string): boolean => {
-	const lowerText = text.toLowerCase();
-	for (const word of allForbiddenWords) {
-		const regex = new RegExp(`\\b${word.toLowerCase()}\\b`, 'g');
-		if (regex.test(lowerText)) {
+	const normalized = text.normalize('NFC');
+	for (const word of sortedForbiddenWords) {
+		const regex = buildWordBoundaryRegex(word, 'iu');
+		if (regex.test(normalized)) {
 			return true;
 		}
 	}
 	return false;
 };
+
 export const cleanText = (text: string): string => {
-	let cleanedText = text;
-	for (const word of allForbiddenWords) {
-		const regex = new RegExp(`\\b${word}\\b`, 'gi');
+	let cleanedText = text.normalize('NFC');
+	for (const word of sortedForbiddenWords) {
+		const regex = buildWordBoundaryRegex(word, 'giu');
 		cleanedText = cleanedText.replace(regex, '***');
 	}
 	return cleanedText;
