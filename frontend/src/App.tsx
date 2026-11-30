@@ -69,6 +69,8 @@ function App() {
 	const isFAQPage = location.pathname === '/faq';
 	const isPCPage = location.pathname === '/physical-comics';
 	const isDCPage = location.pathname === '/digital-comics';
+	const isCategoryPage =
+		location.pathname.startsWith('/genres/') || location.pathname === '/new-releases';
 	const isCopyrightPage = location.pathname === '/copyright';
 	const isSearchPage = location.pathname.startsWith('/search');
 	const isRankingPage = location.pathname.startsWith('/ranking');
@@ -134,6 +136,7 @@ function App() {
 						isFAQPage ||
 						isPCPage ||
 						isDCPage ||
+						isCategoryPage ||
 						isSearchPage ||
 						isCopyrightPage ||
 						isRankingPage ||
