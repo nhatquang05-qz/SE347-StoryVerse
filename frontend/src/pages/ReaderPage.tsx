@@ -105,10 +105,12 @@ const ReaderPage: React.FC = () => {
 	// Đọc chung (Read Party)
 	const [partyState, setPartyState] = useState<PartyState | null>(null);
 	const [partyMessages, setPartyMessages] = useState<PartyChatMessage[]>([]);
+	const [floatingPartyChats, setFloatingPartyChats] = useState<PartyChatMessage[]>([]);
 	const [partyReactions, setPartyReactions] = useState<ReactionBurst[]>([]);
 	const partySocketRef = useRef<Socket | null>(null);
 	const partySocketTokenRef = useRef<string | null>(null);
 	const partyAutoJoinedRef = useRef<string | null>(null);
+	const pendingPartySyncRef = useRef<{ pageNumber: number; pageProgress: number } | null>(null);
 
 	// Theo dõi thưởng đọc chương & chống reload/spam toast trùng lặp
 	const chapterStartTimeRef = useRef<number>(Date.now());
@@ -671,12 +673,22 @@ const ReaderPage: React.FC = () => {
 	]);
 
 	// === Read Party Socket.IO ===
+	const alignGuestToPagePosition = useCallback((pageNumber: number, pageProgress: number) => {
+		const targetEl = pageRefs.current[pageNumber];
+		if (!targetEl || targetEl.offsetHeight === 0) return false;
+		const headerOffset = 68;
+		const imgTop = targetEl.getBoundingClientRect().top + window.scrollY;
+		const targetTop = imgTop + targetEl.offsetHeight * pageProgress - headerOffset;
+		window.scrollTo({ top: Math.max(0, targetTop), behavior: 'auto' });
+		return true;
+	}, []);
+
 	const handlePartySyncedRef = useRef<
 		(data: {
 			comicId: number;
 			chapterNumber: number;
 			pageNumber: number;
-			scrollRatio?: number | null;
+			pageProgress?: number;
 		}) => void
 	>(() => {});
 
@@ -694,36 +706,31 @@ const ReaderPage: React.FC = () => {
 				return;
 			}
 
-			if (
-				readerSettings.readingMode === 'vertical' &&
-				typeof data.scrollRatio === 'number' &&
-				Number.isFinite(data.scrollRatio)
-			) {
-				setDisplayedImages((prev) => {
-					if (prev.length >= data.pageNumber + 3 || prev.length >= chapterImages.length) {
-						return prev;
-					}
-					return chapterImages.slice(
-						0,
-						Math.min(chapterImages.length, data.pageNumber + 4),
-					);
-				});
-				setCurrentPage(data.pageNumber);
+			const safePage = Math.min(Math.max(1, data.pageNumber), Math.max(1, chapterImages.length));
+			const safeProgress =
+				typeof data.pageProgress === 'number' && Number.isFinite(data.pageProgress)
+					? Math.min(Math.max(data.pageProgress, 0), 1)
+					: 0;
 
-				const contentEl = readerContentRef.current;
-				if (contentEl) {
-					const contentTop = contentEl.offsetTop;
-					const scrollableHeight = Math.max(
-						0,
-						contentEl.scrollHeight - window.innerHeight,
-					);
-					const targetTop = contentTop + scrollableHeight * data.scrollRatio;
-					window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
-					return;
-				}
+			setCurrentPage(safePage);
+
+			if (readerSettings.readingMode === 'paged') {
+				pendingPartySyncRef.current = null;
+				window.scrollTo({ top: 0, behavior: 'auto' });
+				return;
 			}
 
-			jumpToPage(data.pageNumber);
+			pendingPartySyncRef.current = { pageNumber: safePage, pageProgress: safeProgress };
+
+			setDisplayedImages((prev) => {
+				if (prev.length >= chapterImages.length) return prev;
+				if (prev.length >= safePage + 6) return prev;
+				return chapterImages.slice(0, Math.min(chapterImages.length, safePage + 8));
+			});
+
+			window.requestAnimationFrame(() => {
+				alignGuestToPagePosition(safePage, safeProgress);
+			});
 		};
 	}, [
 		comicId,
@@ -733,7 +740,7 @@ const ReaderPage: React.FC = () => {
 		navigate,
 		readerSettings.readingMode,
 		chapterImages,
-		jumpToPage,
+		alignGuestToPagePosition,
 	]);
 
 	const ensurePartySocket = useCallback(() => {
@@ -762,7 +769,7 @@ const ReaderPage: React.FC = () => {
 				comicId: number;
 				chapterNumber: number;
 				pageNumber: number;
-				scrollRatio?: number | null;
+				pageProgress?: number;
 			}) => {
 				handlePartySyncedRef.current(data);
 			},
@@ -770,6 +777,10 @@ const ReaderPage: React.FC = () => {
 
 		socket.on('party_message', (msg: PartyChatMessage) => {
 			setPartyMessages((prev) => [...prev.slice(-49), msg]);
+			setFloatingPartyChats((prev) => [...prev.slice(-3), msg]);
+			window.setTimeout(() => {
+				setFloatingPartyChats((prev) => prev.filter((item) => item.id !== msg.id));
+			}, 4500);
 		});
 
 		socket.on('party_reaction_burst', (burst: ReactionBurst) => {
@@ -865,24 +876,39 @@ const ReaderPage: React.FC = () => {
 	);
 	const isPartyGuest = Boolean(partyState && !isPartyHost);
 
-	// Chủ phòng phát đồng bộ khi đổi trang / đổi chương / cuộn mượt
+	// Chủ phòng phát đồng bộ theo vị trí chính xác trên từng trang (pageNumber + pageProgress)
 	const emitHostSync = useCallback(() => {
 		if (!isPartyHost || !partyState || !comic || !currentChapterData || !partySocketRef.current) {
 			return;
 		}
-		let scrollRatio: number | null = null;
-		if (readerSettings.readingMode === 'vertical' && readerContentRef.current) {
-			const contentEl = readerContentRef.current;
-			const scrollableHeight = Math.max(1, contentEl.scrollHeight - window.innerHeight);
-			const offset = window.scrollY - contentEl.offsetTop;
-			scrollRatio = Math.min(Math.max(offset / scrollableHeight, 0), 1);
+
+		let activePage = currentPage;
+		let pageProgress = 0;
+
+		if (readerSettings.readingMode === 'vertical' && displayedImages.length > 0) {
+			const headerOffset = 68;
+			for (let page = 1; page <= displayedImages.length; page++) {
+				const imgEl = pageRefs.current[page];
+				if (!imgEl || imgEl.offsetHeight === 0) continue;
+				const rect = imgEl.getBoundingClientRect();
+				if (rect.top <= headerOffset + 4) {
+					activePage = page;
+					pageProgress = Math.min(
+						Math.max((headerOffset - rect.top) / imgEl.offsetHeight, 0),
+						1,
+					);
+				} else {
+					break;
+				}
+			}
 		}
+
 		partySocketRef.current.emit('party_sync', {
 			roomCode: partyState.roomCode,
 			comicId: comic.id,
 			chapterNumber: Number(currentChapterData.chapterNumber),
-			pageNumber: currentPage,
-			scrollRatio,
+			pageNumber: activePage,
+			pageProgress,
 		});
 	}, [
 		isPartyHost,
@@ -891,26 +917,51 @@ const ReaderPage: React.FC = () => {
 		currentChapterData,
 		currentPage,
 		readerSettings.readingMode,
+		displayedImages.length,
 	]);
 
 	useEffect(() => {
 		if (!isPartyHost) return;
-		const timer = window.setTimeout(emitHostSync, 150);
+		const timer = window.setTimeout(emitHostSync, 80);
 		return () => window.clearTimeout(timer);
 	}, [isPartyHost, emitHostSync]);
 
 	useEffect(() => {
 		if (!isPartyHost || readerSettings.readingMode !== 'vertical') return;
 		let lastSent = 0;
+		let trailingTimer: number | null = null;
+
 		const handleHostScroll = () => {
 			const now = Date.now();
-			if (now - lastSent < 120) return;
-			lastSent = now;
-			emitHostSync();
+			if (now - lastSent >= 60) {
+				lastSent = now;
+				emitHostSync();
+			}
+			if (trailingTimer !== null) {
+				window.clearTimeout(trailingTimer);
+			}
+			trailingTimer = window.setTimeout(() => {
+				emitHostSync();
+				trailingTimer = null;
+			}, 110);
 		};
+
 		window.addEventListener('scroll', handleHostScroll, { passive: true });
-		return () => window.removeEventListener('scroll', handleHostScroll);
+		return () => {
+			window.removeEventListener('scroll', handleHostScroll);
+			if (trailingTimer !== null) {
+				window.clearTimeout(trailingTimer);
+			}
+		};
 	}, [isPartyHost, readerSettings.readingMode, emitHostSync]);
+
+	// Khi khách vào phòng, tải sẵn toàn bộ ảnh chương để không bị lệch chiều cao khi đồng bộ
+	useEffect(() => {
+		if (!isPartyGuest || chapterImages.length === 0) return;
+		setDisplayedImages((prev) =>
+			prev.length >= chapterImages.length ? prev : chapterImages,
+		);
+	}, [isPartyGuest, chapterImages]);
 
 	// Khóa cuộn & phím điều hướng của khách trong phòng đọc chung (chỉ đồng bộ theo chủ phòng)
 	useEffect(() => {
@@ -965,8 +1016,10 @@ const ReaderPage: React.FC = () => {
 		if (partySocketRef.current && partyState) {
 			partySocketRef.current.emit('party_leave', { roomCode: partyState.roomCode });
 		}
+		pendingPartySyncRef.current = null;
 		setPartyState(null);
 		setPartyMessages([]);
+		setFloatingPartyChats([]);
 		showToast('Đã rời phòng đọc chung.', 'info');
 	}, [partyState, showToast]);
 
@@ -1594,6 +1647,16 @@ const ReaderPage: React.FC = () => {
 												className="chapter-image"
 												onLoad={() => {
 													if (
+														pendingPartySyncRef.current &&
+														pageNum <=
+															pendingPartySyncRef.current.pageNumber
+													) {
+														alignGuestToPagePosition(
+															pendingPartySyncRef.current.pageNumber,
+															pendingPartySyncRef.current
+																.pageProgress,
+														);
+													} else if (
 														pendingScrollPageRef.current !== null &&
 														pageNum <= pendingScrollPageRef.current
 													) {
@@ -1751,6 +1814,18 @@ const ReaderPage: React.FC = () => {
 						)
 					}
 				/>
+			)}
+
+			{/* Tin nhắn chat phòng đọc chung nổi vài giây rồi tự ẩn */}
+			{partyState && floatingPartyChats.length > 0 && (
+				<div className="reader-party-toast-stack" aria-live="polite">
+					{floatingPartyChats.map((msg) => (
+						<div key={msg.id} className="reader-party-toast-bubble">
+							<span className="reader-party-toast-author">{msg.userName}</span>
+							<span className="reader-party-toast-text">{msg.message}</span>
+						</div>
+					))}
+				</div>
 			)}
 
 			{/* Hiệu ứng cảm xúc bay lên từ phòng Read Party */}

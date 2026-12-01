@@ -60,6 +60,7 @@ const serializePartyState = (roomCode, room) => ({
 	comicId: room.comicId,
 	chapterNumber: room.chapterNumber,
 	pageNumber: room.pageNumber,
+	pageProgress: typeof room.pageProgress === 'number' ? room.pageProgress : 0,
 	members: Array.from(room.members.entries()).map(([socketId, info]) => ({
 		socketId,
 		name: info.name,
@@ -230,23 +231,21 @@ module.exports = {
 					? Number(payload.chapterNumber)
 					: room.chapterNumber;
 				const pageNumber = Math.max(1, Number(payload.pageNumber) || 1);
-				const rawScrollRatio = Number(payload.scrollRatio);
-				const scrollRatio = Number.isFinite(rawScrollRatio)
-					? Math.min(Math.max(rawScrollRatio, 0), 1)
-					: null;
+				const rawProgress = Number(payload.pageProgress);
+				const pageProgress = Number.isFinite(rawProgress)
+					? Math.min(Math.max(rawProgress, 0), 1)
+					: 0;
 
 				room.comicId = comicId;
 				room.chapterNumber = chapterNumber;
 				room.pageNumber = pageNumber;
-				if (scrollRatio !== null) {
-					room.scrollRatio = scrollRatio;
-				}
+				room.pageProgress = pageProgress;
 
 				client.to(`party_${roomCode}`).emit('party_synced', {
 					comicId,
 					chapterNumber,
 					pageNumber,
-					scrollRatio,
+					pageProgress,
 				});
 			});
 
