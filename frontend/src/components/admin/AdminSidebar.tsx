@@ -8,7 +8,6 @@ import {
 	FiGift,
 	FiChevronRight,
 	FiLifeBuoy,
-	FiPackage,
 } from 'react-icons/fi';
 import { type AdminView } from '../../pages/AdminPage';
 import { type AdminNotificationCounts } from '../../types/adminNotificationTypes';
@@ -39,12 +38,6 @@ const MENU_ITEMS: AdminMenuItem[] = [
 		label: 'Tổng quan',
 		icon: FiBarChart2,
 		view: 'dashboard',
-	},
-	{
-		id: 'inventory',
-		label: 'Kho hàng',
-		icon: FiPackage,
-		view: 'inventory',
 	},
 	{
 		id: 'comics',

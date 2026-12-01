@@ -574,9 +574,9 @@ export default function DashboardView({
 											<button
 												type="button"
 												className="overview-text-button"
-												onClick={() => onNavigate('inventory')}
+												onClick={() => onNavigate('physical')}
 											>
-												Mở kho <FiArrowUpRight />
+												Mở truyện giấy <FiArrowUpRight />
 											</button>
 										</div>
 										<div className="overview-inventory-summary">

@@ -64,6 +64,17 @@
 	background-color: var(--adm-accent-hover);
 }
 
+.invm-btn--soft {
+	background-color: var(--adm-accent-soft);
+	color: var(--adm-accent);
+	border-color: var(--adm-accent-border);
+}
+
+.invm-btn--soft:hover:not(:disabled) {
+	background-color: var(--adm-accent);
+	color: #ffffff;
+}
+
 .invm-btn--ghost {
 	background-color: var(--adm-surface);
 	color: var(--adm-text);
@@ -107,6 +118,29 @@
 .invm-btn-sm--ghost:hover {
 	color: var(--adm-text);
 	background-color: var(--adm-surface-hover);
+}
+
+.invm-btn-sm--edit {
+	background-color: var(--adm-info-bg);
+	color: var(--adm-info-text);
+	border-color: transparent;
+}
+
+.invm-btn-sm--edit:hover {
+	background-color: var(--adm-accent);
+	color: #ffffff;
+}
+
+.invm-btn-sm--danger {
+	background-color: var(--adm-danger-bg);
+	color: var(--adm-danger-text);
+	border-color: transparent;
+	padding: 0.35rem 0.5rem;
+}
+
+.invm-btn-sm--danger:hover {
+	background-color: #dc2626;
+	color: #ffffff;
 }
 
 .invm-icon-btn {

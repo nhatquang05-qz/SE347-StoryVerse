@@ -26,6 +26,7 @@ export interface ComicSummary {
 	lowStockThreshold?: number;
 	flashSalePrice?: number | null;
 	views: number;
+	viewCount?: number | string;
 	updatedAt: string;
 	genres?: Genre[];
 	averageRating: number;

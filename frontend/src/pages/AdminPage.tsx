@@ -4,20 +4,19 @@ import { useToast } from '../contexts/ToastContext';
 import { type ComicSummary, type Genre } from '../types/comicTypes';
 import { type AdminNotificationSummary } from '../types/adminNotificationTypes';
 import { EMPTY_ADMIN_NOTIFICATION_COUNTS } from '../utils/adminNotificationUtils';
-import { FiPlus, FiHome, FiLogOut, FiMenu, FiSun, FiMoon, FiPackage } from 'react-icons/fi';
+import { FiHome, FiLogOut, FiMenu, FiSun, FiMoon } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 
 import AdminSidebar from '../components/admin/AdminSidebar';
 import AdminNotificationBell from '../components/admin/AdminNotificationBell';
 import DashboardView from '../components/admin/DashboardView';
 import InventoryManagement from '../components/admin/InventoryManagement';
+import DigitalComicManagement from '../components/admin/DigitalComicManagement';
 import UserManagement from '../components/admin/UserManagement';
 import AvatarApprovalManagement from '../components/admin/AvatarApprovalManagement';
 import AddComicForm from '../components/admin/AddComicForm';
 import EditComicForm from '../components/admin/EditComicForm';
 import ManageChapters from '../components/admin/ManageChapters';
-import ComicManagementList from '../components/admin/ComicManagementList';
-import AdminFilterBar, { type SortOrder } from '../components/admin/AdminFilterBar';
 import PackManagement from '../components/admin/PackManagement';
 import FlashSaleManagement from '../components/admin/FlashSaleManagement';
 import GiftCodeManagement from '../components/admin/GiftCodeManagement';
@@ -36,7 +35,6 @@ const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000
 
 export type AdminView =
 	| 'dashboard'
-	| 'inventory'
 	| 'digital'
 	| 'physical'
 	| 'users'
@@ -78,10 +76,6 @@ const AdminPage: React.FC = () => {
 	const [isLoading, setIsLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [addFormType, setAddFormType] = useState<'digital' | 'physical'>('digital');
-
-	const [searchTerm, setSearchTerm] = useState('');
-	const [statusFilter, setStatusFilter] = useState('all');
-	const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
 
 	const isAdmin = isAdminUser(currentUser);
 
@@ -166,25 +160,15 @@ const AdminPage: React.FC = () => {
 		return url;
 	};
 
-	const fetchComicsAndGenres = async () => {
-		if (
-			activeView === 'dashboard' ||
-			activeView === 'inventory' ||
-			activeView === 'users' ||
-			activeView === 'avatars' ||
-			activeView === 'packs' ||
-			activeView === 'vouchers' ||
-			activeView === 'giftcodes' ||
-			activeView === 'flash-sales' ||
-			activeView === 'orders' ||
-			activeView === 'contact' ||
-			activeView === 'reports'
-		) {
+	const fetchComicsAndGenres = async (silent = false) => {
+		if (!['digital', 'physical', 'add', 'edit', 'chapters'].includes(activeView)) {
 			setIsLoading(false);
 			return;
 		}
 
-		setIsLoading(true);
+		if (!silent) {
+			setIsLoading(true);
+		}
 		setError(null);
 		try {
 			const [comicsResponse, genresResponse] = await Promise.all([
@@ -202,50 +186,33 @@ const AdminPage: React.FC = () => {
 			if (!genresResponse.ok) throw new Error('Không thể tải danh sách thể loại');
 			const genresData: Genre[] = await genresResponse.json();
 			setAllGenres(genresData);
-		} catch (err: any) {
-			setError(err.message);
-			showToast(err.message, 'error');
+		} catch (err: unknown) {
+			const message = err instanceof Error ? err.message : 'Không thể tải dữ liệu truyện';
+			if (!silent) {
+				setError(message);
+				showToast(message, 'error');
+			}
 		} finally {
-			setIsLoading(false);
+			if (!silent) {
+				setIsLoading(false);
+			}
 		}
 	};
 
 	useEffect(() => {
 		if (isAdmin) {
-			if (['digital', 'physical', 'add', 'edit', 'chapters'].includes(activeView)) {
-				fetchComicsAndGenres();
+			if (['digital', 'add', 'edit', 'chapters'].includes(activeView)) {
+				void fetchComicsAndGenres(false);
+			} else if (activeView === 'physical') {
+				setIsLoading(false);
+				void fetchComicsAndGenres(true);
 			} else {
 				setIsLoading(false);
 			}
 		}
 	}, [isAdmin, activeView]);
 
-	const filteredComics = useMemo(() => {
-		let comicsToFilter = [...comics];
-		if (searchTerm) {
-			comicsToFilter = comicsToFilter.filter((comic) =>
-				comic.title.toLowerCase().includes(searchTerm.toLowerCase()),
-			);
-		}
-		if (statusFilter !== 'all') {
-			comicsToFilter = comicsToFilter.filter((comic) => comic.status === statusFilter);
-		}
-		switch (sortOrder) {
-			case 'newest':
-				comicsToFilter.sort((a, b) => b.id - a.id);
-				break;
-			case 'oldest':
-				comicsToFilter.sort((a, b) => a.id - b.id);
-				break;
-			case 'title-az':
-				comicsToFilter.sort((a, b) => a.title.localeCompare(b.title));
-				break;
-			case 'title-za':
-				comicsToFilter.sort((a, b) => b.title.localeCompare(a.title));
-				break;
-		}
-		return comicsToFilter;
-	}, [comics, searchTerm, statusFilter, sortOrder]);
+	const digitalComics = useMemo(() => comics.filter((c) => c.isDigital), [comics]);
 
 	const handleSelectEdit = (comic: ComicSummary) => {
 		setSelectedComic(comic);
@@ -255,27 +222,29 @@ const AdminPage: React.FC = () => {
 		setSelectedComic(comic);
 		setActiveView('chapters');
 	};
-	const handleDeleteComic = async (comic: ComicSummary) => {
-		if (!window.confirm(`XÓA vĩnh viễn truyện "${comic.title}"?`)) return;
-		const token = localStorage.getItem('storyverse_token');
+	const handleDeleteComic = async (comic: ComicSummary): Promise<boolean> => {
+		if (!window.confirm(`XÓA vĩnh viễn truyện "${comic.title}"?`)) return false;
+		const authToken = localStorage.getItem('storyverse_token');
 		try {
 			const response = await fetch(`${API_BASE_URL}/comics/${comic.id}`, {
 				method: 'DELETE',
-				headers: { Authorization: `Bearer ${token}` },
+				headers: { Authorization: `Bearer ${authToken}` },
 			});
 			const data = await response.json();
 			if (!response.ok) throw new Error(data.error || 'Xóa thất bại');
 			showToast('Đã xóa truyện', 'success');
 			setComics((prev) => prev.filter((c) => c.id !== comic.id));
-		} catch (error: any) {
-			showToast(error.message, 'error');
+			return true;
+		} catch (err: unknown) {
+			showToast(err instanceof Error ? err.message : 'Xóa thất bại', 'error');
+			return false;
 		}
 	};
 	const handleFormSuccess = () => {
 		const defaultView = selectedComic && !selectedComic.isDigital ? 'physical' : 'digital';
 		setSelectedComic(null);
 		setActiveView(defaultView);
-		if (defaultView === 'digital' || defaultView === 'physical') fetchComicsAndGenres();
+		if (defaultView === 'digital') void fetchComicsAndGenres();
 	};
 	const handleFormCancel = () => {
 		const defaultView = selectedComic && !selectedComic.isDigital ? 'physical' : 'digital';
@@ -289,7 +258,7 @@ const AdminPage: React.FC = () => {
 	const handleAddSuccess = () => {
 		setActiveView(addFormType);
 		setSelectedComic(null);
-		fetchComicsAndGenres();
+		if (addFormType === 'digital') void fetchComicsAndGenres();
 	};
 	const handleAddCancel = () => {
 		setActiveView(addFormType);
@@ -307,25 +276,9 @@ const AdminPage: React.FC = () => {
 		if (isLoading) return <div style={{ padding: '2rem' }}>Đang tải dữ liệu...</div>;
 		if (error) return <div style={{ padding: '2rem', color: 'red' }}>{error}</div>;
 
-		const digitalComics = filteredComics.filter((c) => c.isDigital);
-		const physicalComics = filteredComics.filter((c) => !c.isDigital);
-
-		const filterBar = (
-			<AdminFilterBar
-				searchTerm={searchTerm}
-				onSearchChange={setSearchTerm}
-				statusFilter={statusFilter}
-				onStatusChange={setStatusFilter}
-				sortOrder={sortOrder}
-				onSortChange={setSortOrder}
-			/>
-		);
-
 		switch (activeView) {
 			case 'dashboard':
 				return <DashboardView onNavigate={setActiveView} adminTheme={adminTheme} />;
-			case 'inventory':
-				return <InventoryManagement />;
 			case 'users':
 				return <UserManagement />;
 			case 'avatars':
@@ -379,55 +332,31 @@ const AdminPage: React.FC = () => {
 
 			case 'physical':
 				return (
-					<>
-						<div className="admin-header">
-							<h2 style={{ margin: 0 }}>Truyện giấy ({physicalComics.length})</h2>
-							<div style={{ display: 'flex', gap: '0.6rem' }}>
-								<button
-									className="mgmt-btn edit"
-									style={{ padding: '0.65rem 1rem', fontSize: '0.9rem' }}
-									onClick={() => setActiveView('inventory')}
-								>
-									<FiPackage /> Kho hàng
-								</button>
-								<button
-									className="mgmt-btn add"
-									onClick={() => handleShowAddForm('physical')}
-								>
-									<FiPlus /> Thêm Mới
-								</button>
-							</div>
-						</div>
-						{filterBar}
-						<ComicManagementList
-							comics={physicalComics}
-							onEdit={handleSelectEdit}
-							onDelete={handleDeleteComic}
-							onManageChapters={handleSelectChapters}
-						/>
-					</>
+					<InventoryManagement
+						allComics={comics}
+						allGenres={allGenres}
+						onAddComic={() => handleShowAddForm('physical')}
+						onEditComic={handleSelectEdit}
+						onDeleteComic={handleDeleteComic}
+					/>
 				);
 			case 'digital':
 			default:
 				return (
-					<>
-						<div className="admin-header">
-							<h2 style={{ margin: 0 }}>Truyện online ({digitalComics.length})</h2>
-							<button
-								className="mgmt-btn add"
-								onClick={() => handleShowAddForm('digital')}
-							>
-								<FiPlus /> Thêm Mới
-							</button>
-						</div>
-						{filterBar}
-						<ComicManagementList
-							comics={digitalComics}
-							onEdit={handleSelectEdit}
-							onDelete={handleDeleteComic}
-							onManageChapters={handleSelectChapters}
-						/>
-					</>
+					<DigitalComicManagement
+						comics={digitalComics}
+						allComics={comics}
+						allGenres={allGenres}
+						onAddComic={() => handleShowAddForm('digital')}
+						onEdit={handleSelectEdit}
+						onDelete={(comic) => {
+							void handleDeleteComic(comic);
+						}}
+						onManageChapters={handleSelectChapters}
+						onRefresh={() => {
+							void fetchComicsAndGenres();
+						}}
+					/>
 				);
 		}
 	};

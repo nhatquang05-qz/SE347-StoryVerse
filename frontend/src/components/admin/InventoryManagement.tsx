@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback, useMemo } from 'react';
 import {
 	Package,
+	Plus,
 	PlusCircle,
 	SlidersHorizontal,
 	History,
@@ -8,10 +9,14 @@ import {
 	Search,
 	AlertTriangle,
 	Clock,
+	Pencil,
+	Trash2,
 	X,
 } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
 import { useToast } from '../../contexts/ToastContext';
+import type { ComicSummary, Genre } from '../../types/comicTypes';
+import GenreStatsPanel from './GenreStatsPanel';
 import type {
 	InventoryItem,
 	InventoryOverviewResponse,
@@ -42,7 +47,39 @@ const TX_TYPE_LABELS: Record<InventoryTransactionType, { label: string; classNam
 	ADJUSTMENT: { label: 'Kiểm kê', className: 'invm-badge invm-badge--neutral' },
 };
 
-const InventoryManagement: React.FC = () => {
+interface InventoryManagementProps {
+	allComics?: ComicSummary[];
+	allGenres?: Genre[];
+	onAddComic?: () => void;
+	onEditComic?: (comic: ComicSummary) => void;
+	onDeleteComic?: (comic: ComicSummary) => Promise<boolean>;
+}
+
+const toComicSummary = (item: InventoryItem): ComicSummary => ({
+	id: item.id,
+	title: item.title,
+	author: item.author || undefined,
+	coverImageUrl: item.coverImageUrl,
+	status: item.status,
+	isDigital: false,
+	price: item.price,
+	stockQuantity: item.stockQuantity,
+	costPrice: item.costPrice,
+	lowStockThreshold: item.lowStockThreshold,
+	soldCount: item.soldCount,
+	views: 0,
+	updatedAt: item.updatedAt,
+	averageRating: 0,
+	totalReviews: 0,
+});
+
+const InventoryManagement: React.FC<InventoryManagementProps> = ({
+	allComics = [],
+	allGenres = [],
+	onAddComic,
+	onEditComic,
+	onDeleteComic,
+}) => {
 	const { token } = useAuth();
 	const { showToast } = useToast();
 
@@ -52,6 +89,7 @@ const InventoryManagement: React.FC = () => {
 	const [loading, setLoading] = useState(true);
 	const [searchTerm, setSearchTerm] = useState('');
 	const [statusFilter, setStatusFilter] = useState<'ALL' | StockStatus>('ALL');
+	const [selectedGenreId, setSelectedGenreId] = useState<number | null>(null);
 
 	// Lịch sử nhập/xuất
 	const [transactions, setTransactions] = useState<InventoryTransaction[]>([]);
@@ -272,13 +310,36 @@ const InventoryManagement: React.FC = () => {
 		}
 	};
 
+	const displayedItems = useMemo(() => {
+		if (selectedGenreId === null) return items;
+		const matchedComicIds = new Set(
+			allComics
+				.filter(
+					(comic) =>
+						!comic.isDigital &&
+						(comic.genres || []).some((genre) => genre.id === selectedGenreId),
+				)
+				.map((comic) => comic.id),
+		);
+		return items.filter((item) => matchedComicIds.has(item.id));
+	}, [items, allComics, selectedGenreId]);
+
+	const handleDeleteItem = async (item: InventoryItem) => {
+		if (!onDeleteComic) return;
+		const deleted = await onDeleteComic(toComicSummary(item));
+		if (deleted) {
+			await fetchInventory();
+			if (activeTab === 'history') await fetchTransactions();
+		}
+	};
+
 	return (
 		<div className="invm-page">
 			<div className="invm-header">
 				<div>
-					<h2 className="invm-title">Quản lý Kho hàng (Truyện giấy)</h2>
+					<h2 className="invm-title">Quản lý Truyện giấy &amp; Kho hàng</h2>
 					<p className="invm-subtitle">
-						Theo dõi số lượng tồn kho, giá nhập bình quân và lịch sử xuất nhập tự động.
+						Quản lý đầu truyện giấy, nhập kho, kiểm kê tồn kho và theo dõi lịch sử xuất nhập tự động.
 					</p>
 				</div>
 				<div className="invm-header-actions">
@@ -294,13 +355,23 @@ const InventoryManagement: React.FC = () => {
 					</button>
 					<button
 						type="button"
-						className="invm-btn invm-btn--primary"
+						className="invm-btn invm-btn--soft"
 						onClick={() => openImportModal()}
 						disabled={items.length === 0}
 					>
 						<PlusCircle size={16} />
 						<span>Nhập hàng</span>
 					</button>
+					{onAddComic && (
+						<button
+							type="button"
+							className="invm-btn invm-btn--primary"
+							onClick={onAddComic}
+						>
+							<Plus size={16} />
+							<span>Thêm mới</span>
+						</button>
+					)}
 				</div>
 			</div>
 
@@ -343,6 +414,16 @@ const InventoryManagement: React.FC = () => {
 						</span>
 					</div>
 				</section>
+			)}
+
+			{allGenres.length > 0 && (
+				<GenreStatsPanel
+					comics={allComics}
+					allGenres={allGenres}
+					defaultScope="physical"
+					selectedGenreId={selectedGenreId}
+					onSelectGenre={setSelectedGenreId}
+				/>
 			)}
 
 			<div className="invm-tabs">
@@ -427,14 +508,14 @@ const InventoryManagement: React.FC = () => {
 											Đang tải dữ liệu kho...
 										</td>
 									</tr>
-								) : items.length === 0 ? (
+								) : displayedItems.length === 0 ? (
 									<tr>
 										<td colSpan={8} className="invm-empty">
 											Không có truyện giấy nào khớp bộ lọc.
 										</td>
 									</tr>
 								) : (
-									items.map((item) => {
+									displayedItems.map((item) => {
 										const st = STOCK_STATUS_LABELS[item.stockStatus];
 										return (
 											<tr key={item.id}>
@@ -505,6 +586,32 @@ const InventoryManagement: React.FC = () => {
 														>
 															<SlidersHorizontal size={14} /> Kiểm kê
 														</button>
+														{onEditComic && (
+															<button
+																type="button"
+																className="invm-btn-sm invm-btn-sm--edit"
+																onClick={() =>
+																	onEditComic(
+																		toComicSummary(item),
+																	)
+																}
+															>
+																<Pencil size={14} /> Sửa chi tiết
+															</button>
+														)}
+														{onDeleteComic && (
+															<button
+																type="button"
+																className="invm-btn-sm invm-btn-sm--danger"
+																onClick={() =>
+																	void handleDeleteItem(item)
+																}
+																title={`Xóa "${item.title}"`}
+																aria-label={`Xóa ${item.title}`}
+															>
+																<Trash2 size={14} />
+															</button>
+														)}
 													</div>
 												</td>
 											</tr>
