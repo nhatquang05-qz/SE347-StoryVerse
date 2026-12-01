@@ -1,91 +1,91 @@
-const complaintModel = require('../models/complaintModel');
-const Notification = require('../models/notificationModel');  
+const complaintService = require('../services/complaintService');
 
 const createComplaint = async (req, res) => {
-    try {
-        const { orderId, description, images, video } = req.body;
-        const userId = req.userId;
-
-        if (!await complaintModel.isOrderOwner(orderId, userId)) {
-            return res.status(404).json({ message: 'Không tìm thấy đơn hàng.' });
-        }
-
-        const existing = await complaintModel.getComplaintByOrderRaw(orderId);
-        if (existing) {
-            return res.status(400).json({ message: 'Đơn hàng này đã có khiếu nại.' });
-        }
-
-        await complaintModel.createComplaintRaw(userId, orderId, description, images, video);
-        res.status(201).json({ message: 'Gửi khiếu nại thành công' });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Lỗi server' });
-    }
+	try {
+		const { orderId, reason, requestedResolution, description, images, video } = req.body;
+		const { complaint } = await complaintService.createComplaintService({
+			userId: req.userId,
+			orderId,
+			reason,
+			requestedResolution,
+			description,
+			images,
+			video,
+		});
+		res.status(201).json({
+			message: 'Gửi khiếu nại thành công. StoryVerse sẽ kiểm tra và phản hồi sớm nhất.',
+			complaint,
+		});
+	} catch (error) {
+		const status = error.status || 500;
+		if (status >= 500) {
+			console.error('Create Complaint Error:', error);
+		}
+		res.status(status).json({
+			message: error.error || 'Lỗi server khi gửi khiếu nại',
+		});
+	}
 };
 
 const getComplaintByOrder = async (req, res) => {
-    try {
-        const { orderId } = req.params;
-        const complaint = await complaintModel.getComplaintByOrderRaw(orderId);
-        if (complaint && Number(complaint.userId) !== Number(req.userId)) {
-            return res.status(404).json({ message: 'Không tìm thấy khiếu nại.' });
-        }
-        res.json({ complaint });
-    } catch (error) {
-        res.status(500).json({ message: 'Lỗi server' });
-    }
+	try {
+		const { orderId } = req.params;
+		const { complaint } = await complaintService.getComplaintByOrderService({
+			orderId,
+			userId: req.userId,
+		});
+		res.json({ complaint });
+	} catch (error) {
+		const status = error.status || 500;
+		if (status >= 500) {
+			console.error('Get Complaint By Order Error:', error);
+		}
+		res.status(status).json({
+			message: error.error || 'Lỗi server khi tải thông tin khiếu nại',
+		});
+	}
 };
 
 const getAllComplaints = async (req, res) => {
-    try {
-        const complaints = await complaintModel.getAllComplaintsRaw();
-        res.json(complaints);
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Lỗi server khi tải danh sách khiếu nại' });
-    }
+	try {
+		const complaints = await complaintService.getAllComplaintsService();
+		res.json(complaints);
+	} catch (error) {
+		console.error('Get All Complaints Error:', error);
+		res.status(500).json({ message: 'Lỗi server khi tải danh sách khiếu nại' });
+	}
 };
 
- 
 const adminReplyComplaint = async (req, res) => {
-    try {
-        const { id } = req.params;
-        const { adminReply, status } = req.body;
+	try {
+		const { id } = req.params;
+		const { adminReply, status, resolutionType } = req.body;
+		const { complaint } = await complaintService.adminReplyComplaintService({
+			id,
+			adminId: req.userId,
+			adminReply,
+			status,
+			resolutionType,
+		});
 
-         
-        await complaintModel.updateComplaintStatusRaw(id, adminReply, status);
-
-         
-         
-        const complaintInfo = await complaintModel.getComplaintByIdRaw(id);
-
-        if (complaintInfo) {
-            const codeDisplay = complaintInfo.transactionCode || `#${complaintInfo.orderId}`;
-            const title = "Kết quả khiếu nại";
-            const message = `Đã có kết quả khiếu nại của đơn hàng ${codeDisplay}. Nhấn để xem chi tiết.`;
-
-             
-            await Notification.create({
-                userId: complaintInfo.userId,
-                type: 'ORDER',
-                title: title,
-                message: message,
-                referenceId: complaintInfo.orderId,
-                referenceType: 'ORDER',
-                imageUrl: null
-            });
-        }
-
-        res.json({ message: 'Đã xử lý khiếu nại và gửi thông báo' });
-    } catch (error) {
-        console.error(error);
-        res.status(500).json({ message: 'Lỗi server' });
-    }
+		res.json({
+			message: 'Đã cập nhật xử lý khiếu nại và gửi thông báo cho khách hàng.',
+			complaint,
+		});
+	} catch (error) {
+		const status = error.status || 500;
+		if (status >= 500) {
+			console.error('Admin Reply Complaint Error:', error);
+		}
+		res.status(status).json({
+			message: error.error || 'Lỗi server khi cập nhật khiếu nại',
+		});
+	}
 };
 
 module.exports = {
-    createComplaint,
-    getComplaintByOrder,
-    adminReplyComplaint,
-    getAllComplaints
+	createComplaint,
+	getComplaintByOrder,
+	adminReplyComplaint,
+	getAllComplaints,
 };

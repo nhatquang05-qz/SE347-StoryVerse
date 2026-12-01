@@ -31,6 +31,15 @@ import ComplaintModal from '../components/popups/ComplaintModal';
 import ReviewModal from '../components/popups/ReviewModal';
 import { getApiBaseUrl, getApiOrigin } from '../utils/apiConfig';
 import { formatVndPrice, normalizeOrderImageUrl } from '../utils/shoppingUtils';
+import type { ComplaintRecord } from '../types/complaintTypes';
+import {
+	canCreateComplaintForOrderStatus,
+	getComplaintReasonLabel,
+	getComplaintResolutionLabel,
+	getComplaintStatusMeta,
+	getComplaintStepIndex,
+	parseComplaintImages,
+} from '../utils/complaintUtils';
 import '../assets/styles/OrderDetailPage.css';
 
 const API_URL = getApiBaseUrl();
@@ -64,15 +73,6 @@ interface OrderDetail {
 	paymentMethod: string;
 	paymentFailureReason?: string | null;
 	items: OrderItem[];
-}
-
-interface ComplaintData {
-	id?: number;
-	status?: string;
-	description?: string;
-	adminResponse?: string;
-	images?: string[];
-	video?: string | null;
 }
 
 interface StatusMeta {
@@ -189,7 +189,7 @@ const OrderDetailPage: React.FC = () => {
 	const [fetchError, setFetchError] = useState<string | null>(null);
 	const [copiedCode, setCopiedCode] = useState(false);
 
-	const [complaint, setComplaint] = useState<ComplaintData | null>(null);
+	const [complaint, setComplaint] = useState<ComplaintRecord | null>(null);
 	const [showComplaintModal, setShowComplaintModal] = useState(false);
 
 	const [showReviewModal, setShowReviewModal] = useState(false);
@@ -216,7 +216,7 @@ const OrderDetailPage: React.FC = () => {
 				const resComp = await axios.get(`${API_URL}/complaints/order/${orderId}`, {
 					headers: { Authorization: `Bearer ${token}` },
 				});
-				setComplaint((resComp.data.complaint as ComplaintData) || null);
+				setComplaint((resComp.data.complaint as ComplaintRecord) || null);
 			} catch {
 				setComplaint(null);
 			}
@@ -406,6 +406,10 @@ const OrderDetailPage: React.FC = () => {
 		paymentUpper === 'COD' && !['COMPLETED', 'SUCCESS'].includes(order.status);
 	const showAsPaid = isPaid && !isCodUnpaid;
 	const isCompleted = order.status === 'COMPLETED' || order.status === 'SUCCESS';
+	const canFileComplaint = canCreateComplaintForOrderStatus(order.status);
+	const complaintImages = complaint ? parseComplaintImages(complaint.images) : [];
+	const complaintMeta = complaint ? getComplaintStatusMeta(complaint.status) : null;
+	const complaintStepIndex = complaint ? getComplaintStepIndex(complaint.status) : 0;
 	const isCancelled = order.status === 'CANCELLED' || order.status === 'PAYMENT_FAILED';
 	const activeStepIndex = getProgressStepIndex(order.status);
 	const totalAmountNum = Number(order.totalAmount || 0);
@@ -513,19 +517,32 @@ const OrderDetailPage: React.FC = () => {
 								<div>
 									<strong>Đơn hàng đã được giao đến bạn!</strong>
 									<p>
-										Kiểm tra hàng hóa và xác nhận đã nhận hàng để hoàn tất đơn
-										và mở khóa tính năng đánh giá truyện.
+										Kiểm tra kỹ sản phẩm trước khi xác nhận đã nhận hàng. Nếu
+										sản phẩm bị hư hỏng, thiếu hoặc sai hàng, bạn có thể gửi
+										khiếu nại ngay.
 									</p>
 								</div>
 							</div>
-							<button
-								type="button"
-								className="od-btn od-btn--receive"
-								onClick={() => setShowReceiveModal(true)}
-							>
-								<PackageCheck size={16} />
-								Đã nhận được hàng
-							</button>
+							<div className="od-delivered-cta-actions">
+								{!complaint && (
+									<button
+										type="button"
+										className="od-btn od-btn--complaint"
+										onClick={() => setShowComplaintModal(true)}
+									>
+										<MessageSquareWarning size={16} />
+										Hàng có vấn đề? Khiếu nại
+									</button>
+								)}
+								<button
+									type="button"
+									className="od-btn od-btn--receive"
+									onClick={() => setShowReceiveModal(true)}
+								>
+									<PackageCheck size={16} />
+									Đã nhận được hàng
+								</button>
+							</div>
 						</div>
 					)}
 				</motion.section>
@@ -736,26 +753,186 @@ const OrderDetailPage: React.FC = () => {
 					</div>
 				</motion.section>
 
-				{/* Footer Actions (Complaint for completed orders) */}
-				{isCompleted && (
-					<div className="od-bottom-actions">
-						<div className="od-bottom-actions-note">
-							Có vấn đề với sản phẩm nhận được? Bạn có thể gửi yêu cầu hỗ trợ / khiếu
-							nại cho đơn hàng này.
+				{/* Complaint Tracking Card OR Create Complaint Prompt */}
+				{complaint && complaintMeta ? (
+					<motion.section
+						className={`od-card od-complaint-card od-complaint-card--${complaintMeta.badgeClass}`}
+						initial={{ opacity: 0, y: 12 }}
+						animate={{ opacity: 1, y: 0 }}
+						transition={{ duration: 0.36, delay: 0.12, ease: EASE_STANDARD }}
+					>
+						<div className="od-card-head od-card-head--between">
+							<div className="od-card-head-title">
+								<MessageSquareWarning size={18} />
+								<h2>Theo dõi khiếu nại đơn hàng</h2>
+							</div>
+							<span
+								className={`od-complaint-badge od-complaint-badge--${complaintMeta.badgeClass}`}
+							>
+								{complaintMeta.label}
+							</span>
 						</div>
-						<button
-							type="button"
-							className={`od-btn ${complaint ? 'od-btn--complaint-active' : 'od-btn--complaint'}`}
-							onClick={() => setShowComplaintModal(true)}
-						>
-							<MessageSquareWarning size={17} />
-							{complaint
-								? complaint.status === 'PENDING'
-									? 'Xem khiếu nại đang xử lý'
-									: 'Xem kết quả khiếu nại'
-								: 'Gửi khiếu nại'}
-						</button>
-					</div>
+
+						<div className="od-complaint-body">
+							<div
+								className="od-complaint-stepper"
+								aria-label="Tiến độ giải quyết khiếu nại"
+							>
+								{[
+									{
+										label: 'Đã tiếp nhận',
+										done: complaintStepIndex > 0,
+										current: complaintStepIndex === 0,
+										rejected: false,
+									},
+									{
+										label: 'Đang xác minh',
+										done: complaintStepIndex > 1,
+										current: complaintStepIndex === 1,
+										rejected: false,
+									},
+									{
+										label:
+											complaint.status === 'REJECTED'
+												? 'Đã từ chối'
+												: 'Đã giải quyết',
+										done:
+											complaintStepIndex >= 2 &&
+											complaint.status !== 'REJECTED',
+										current: false,
+										rejected: complaint.status === 'REJECTED',
+									},
+								].map((step, idx) => (
+									<div
+										key={step.label}
+										className={`od-complaint-step ${step.done ? 'is-done' : ''} ${step.current ? 'is-current' : ''} ${step.rejected ? 'is-rejected' : ''}`}
+									>
+										{idx > 0 && (
+											<span
+												className={`od-complaint-step-line ${idx <= complaintStepIndex ? 'is-filled' : ''}`}
+												aria-hidden="true"
+											/>
+										)}
+										<span className="od-complaint-step-dot">
+											{step.rejected ? (
+												<XCircle size={14} />
+											) : step.done ? (
+												<Check size={14} />
+											) : (
+												idx + 1
+											)}
+										</span>
+										<span className="od-complaint-step-label">
+											{step.label}
+										</span>
+									</div>
+								))}
+							</div>
+
+							<div className="od-complaint-summary-grid">
+								<div className="od-complaint-meta-item">
+									<span className="od-info-label">Lý do khiếu nại</span>
+									<strong>{getComplaintReasonLabel(complaint.reason)}</strong>
+								</div>
+								<div className="od-complaint-meta-item">
+									<span className="od-info-label">Phương án đề xuất</span>
+									<strong>
+										{getComplaintResolutionLabel(complaint.requestedResolution)}
+									</strong>
+								</div>
+								{complaint.resolutionType && (
+									<div className="od-complaint-meta-item">
+										<span className="od-info-label">Phương án giải quyết</span>
+										<strong>
+											{getComplaintResolutionLabel(complaint.resolutionType)}
+										</strong>
+									</div>
+								)}
+							</div>
+
+							<div className="od-complaint-desc-box">
+								<span className="od-info-label">Mô tả vấn đề của bạn</span>
+								<p className="od-complaint-desc">{complaint.description}</p>
+							</div>
+
+							{complaintImages.length > 0 && (
+								<div className="od-complaint-media-block">
+									<span className="od-info-label">
+										Minh chứng đã gửi ({complaintImages.length} ảnh
+										{complaint.video ? ', 1 video' : ''})
+									</span>
+									<div className="od-complaint-thumbs">
+										{complaintImages.slice(0, 4).map((imgUrl, idx) => (
+											<button
+												type="button"
+												key={`${imgUrl}-${idx}`}
+												className="od-complaint-thumb-btn"
+												onClick={() => setShowComplaintModal(true)}
+												title="Xem chi tiết minh chứng"
+											>
+												<img src={imgUrl} alt={`Minh chứng ${idx + 1}`} />
+											</button>
+										))}
+										{complaintImages.length > 4 && (
+											<button
+												type="button"
+												className="od-complaint-thumb-more"
+												onClick={() => setShowComplaintModal(true)}
+											>
+												+{complaintImages.length - 4}
+											</button>
+										)}
+									</div>
+								</div>
+							)}
+
+							{complaint.adminReply && (
+								<div
+									className={`od-complaint-reply-box od-complaint-reply-box--${complaintMeta.badgeClass}`}
+								>
+									<span className="od-complaint-reply-label">
+										Phản hồi từ StoryVerse:
+									</span>
+									<p>{complaint.adminReply}</p>
+								</div>
+							)}
+						</div>
+
+						<div className="od-complaint-card-footer">
+							<span className="od-complaint-time">
+								Gửi lúc {formatDate(complaint.createdAt)}
+								{complaint.resolvedAt
+									? ` · Cập nhật kết quả ${formatDate(complaint.resolvedAt)}`
+									: ''}
+							</span>
+							<button
+								type="button"
+								className="od-btn od-btn--complaint-active"
+								onClick={() => setShowComplaintModal(true)}
+							>
+								<MessageSquareWarning size={16} />
+								Xem chi tiết khiếu nại
+							</button>
+						</div>
+					</motion.section>
+				) : (
+					canFileComplaint && (
+						<div className="od-bottom-actions">
+							<div className="od-bottom-actions-note">
+								<strong>Có vấn đề với sản phẩm nhận được?</strong> Bạn có thể gửi
+								yêu cầu khiếu nại kèm ảnh/video minh chứng để StoryVerse xác minh và
+								hỗ trợ đổi bù hoặc hoàn tiền.
+							</div>
+							<button
+								type="button"
+								className="od-btn od-btn--complaint"
+								onClick={() => setShowComplaintModal(true)}
+							>
+								<MessageSquareWarning size={17} />
+								Gửi khiếu nại
+							</button>
+						</div>
+					)
 				)}
 			</div>
 
@@ -820,6 +997,7 @@ const OrderDetailPage: React.FC = () => {
 				isOpen={showComplaintModal}
 				onClose={() => setShowComplaintModal(false)}
 				orderId={order.id}
+				orderCode={displayCode}
 				token={token || ''}
 				existingData={complaint}
 				onSuccess={fetchOrderData}

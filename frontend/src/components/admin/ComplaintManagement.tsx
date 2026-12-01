@@ -1,73 +1,178 @@
-import React, { useState, useEffect } from 'react';
-import { FaTimesCircle, FaEye } from 'react-icons/fa';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+	CheckCircle2,
+	Clock,
+	ExternalLink,
+	Eye,
+	Image as ImageIcon,
+	Package,
+	RefreshCw,
+	Search,
+	ShieldCheck,
+	Video,
+	X,
+	XCircle,
+	ZoomIn,
+} from 'lucide-react';
 import { useToast } from '../../contexts/ToastContext';
 import { useAuth } from '../../contexts/AuthContext';
-import '../../assets/styles/ContactManagement.css';
+import { getApiBaseUrl, getApiOrigin } from '../../utils/apiConfig';
+import { formatVndPrice, normalizeOrderImageUrl } from '../../utils/shoppingUtils';
+import type {
+	AdminComplaintRecord,
+	ComplaintResolution,
+	ComplaintStatus,
+} from '../../types/complaintTypes';
+import {
+	ADMIN_REPLY_TEMPLATES,
+	COMPLAINT_RESOLUTION_OPTIONS,
+	getComplaintReasonLabel,
+	getComplaintResolutionLabel,
+	getComplaintStatusMeta,
+	parseComplaintImages,
+} from '../../utils/complaintUtils';
+import '../../assets/styles/ComplaintManagement.css';
 
-const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
+const API_URL = getApiBaseUrl();
+const SERVER_URL = getApiOrigin(API_URL);
 
-interface Complaint {
-	id: number;
-	userId: number;
-	orderId: number;
-	orderDisplayId: number;
-	transactionCode: string;
-	fullName: string;
-	email: string;
-	description: string;
-	images: string;
-	video: string | null;
-	status: 'PENDING' | 'RESOLVED' | 'REJECTED';
-	adminReply: string | null;
-	createdAt: string;
-}
+type StatusFilter = 'ALL' | ComplaintStatus;
+
+const STATUS_FILTER_TABS: Array<{ key: StatusFilter; label: string }> = [
+	{ key: 'ALL', label: 'Tất cả' },
+	{ key: 'PENDING', label: 'Chờ tiếp nhận' },
+	{ key: 'PROCESSING', label: 'Đang xử lý' },
+	{ key: 'RESOLVED', label: 'Đã giải quyết' },
+	{ key: 'REJECTED', label: 'Đã từ chối' },
+];
+
+const formatDateTime = (dateString?: string | null): string => {
+	if (!dateString) return '—';
+	const parsed = new Date(dateString);
+	if (Number.isNaN(parsed.getTime())) return '—';
+	return parsed.toLocaleDateString('vi-VN', {
+		hour: '2-digit',
+		minute: '2-digit',
+		day: '2-digit',
+		month: '2-digit',
+		year: 'numeric',
+	});
+};
 
 const ComplaintManagement: React.FC = () => {
-	const [complaints, setComplaints] = useState<Complaint[]>([]);
+	const [complaints, setComplaints] = useState<AdminComplaintRecord[]>([]);
 	const [loading, setLoading] = useState(true);
-	const [selectedComplaint, setSelectedComplaint] = useState<Complaint | null>(null);
+	const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
+	const [searchQuery, setSearchQuery] = useState('');
+
+	const [selectedComplaint, setSelectedComplaint] = useState<AdminComplaintRecord | null>(null);
 	const [replyText, setReplyText] = useState('');
-	const [processingStatus, setProcessingStatus] = useState<'RESOLVED' | 'REJECTED'>('RESOLVED');
+	const [processingStatus, setProcessingStatus] = useState<ComplaintStatus>('PROCESSING');
+	const [resolutionType, setResolutionType] = useState<ComplaintResolution>('REPLACE');
 	const [isSubmitting, setIsSubmitting] = useState(false);
+	const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
 	const { token } = useAuth();
 	const { showToast } = useToast();
 
-	const fetchComplaints = async () => {
+	const fetchComplaints = useCallback(async () => {
+		if (!token) return;
+		setLoading(true);
 		try {
 			const res = await fetch(`${API_URL}/complaints/all`, {
 				headers: { Authorization: `Bearer ${token}` },
 			});
 			if (res.ok) {
-				const data = await res.json();
-				setComplaints(data);
+				const data: unknown = await res.json();
+				setComplaints(Array.isArray(data) ? (data as AdminComplaintRecord[]) : []);
+			} else {
+				showToast('Không thể tải danh sách khiếu nại.', 'error');
 			}
 		} catch (error) {
 			console.error(error);
-			showToast('Lỗi tải dữ liệu khiếu nại', 'error');
+			showToast('Lỗi tải dữ liệu khiếu nại.', 'error');
 		} finally {
 			setLoading(false);
 		}
-	};
+	}, [token, showToast]);
 
 	useEffect(() => {
-		fetchComplaints();
-	}, [token]);
+		void fetchComplaints();
+	}, [fetchComplaints]);
 
-	const handleOpenDetail = (item: Complaint) => {
+	const counts = useMemo(() => {
+		const summary: Record<StatusFilter, number> = {
+			ALL: complaints.length,
+			PENDING: 0,
+			PROCESSING: 0,
+			RESOLVED: 0,
+			REJECTED: 0,
+		};
+		for (const item of complaints) {
+			if (item.status in summary) {
+				summary[item.status] += 1;
+			}
+		}
+		return summary;
+	}, [complaints]);
+
+	const filteredComplaints = useMemo(() => {
+		const q = searchQuery.trim().toLowerCase();
+		return complaints.filter((item) => {
+			if (statusFilter !== 'ALL' && item.status !== statusFilter) {
+				return false;
+			}
+			if (!q) return true;
+			const orderCode = (item.transactionCode || `#${item.orderDisplayId}`).toLowerCase();
+			return (
+				orderCode.includes(q) ||
+				item.fullName.toLowerCase().includes(q) ||
+				item.email.toLowerCase().includes(q) ||
+				item.description.toLowerCase().includes(q) ||
+				getComplaintReasonLabel(item.reason).toLowerCase().includes(q)
+			);
+		});
+	}, [complaints, statusFilter, searchQuery]);
+
+	const handleOpenDetail = (item: AdminComplaintRecord) => {
 		setSelectedComplaint(item);
 		setReplyText(item.adminReply || '');
-		setProcessingStatus(item.status === 'PENDING' ? 'RESOLVED' : item.status);
+		setProcessingStatus(item.status === 'PENDING' ? 'PROCESSING' : item.status);
+		const initialRes = (item.resolutionType ||
+			item.requestedResolution ||
+			'REPLACE') as ComplaintResolution;
+		const isValidRes = COMPLAINT_RESOLUTION_OPTIONS.some((opt) => opt.value === initialRes);
+		setResolutionType(isValidRes ? initialRes : 'REPLACE');
 	};
 
 	const handleCloseModal = () => {
 		setSelectedComplaint(null);
+		setLightboxUrl(null);
+	};
+
+	const handleApplyTemplate = (template: (typeof ADMIN_REPLY_TEMPLATES)[number]) => {
+		setProcessingStatus(template.status);
+		if (template.resolutionType) {
+			setResolutionType(template.resolutionType);
+		}
+		setReplyText(template.text);
 	};
 
 	const handleSubmitReply = async () => {
-		if (!selectedComplaint) return;
-		setIsSubmitting(true);
+		if (!selectedComplaint || !token) return;
 
+		if (
+			(processingStatus === 'RESOLVED' || processingStatus === 'REJECTED') &&
+			replyText.trim().length < 5
+		) {
+			showToast(
+				'Vui lòng nhập nội dung phản hồi rõ ràng cho khách hàng trước khi chốt kết quả.',
+				'warning',
+			);
+			return;
+		}
+
+		setIsSubmitting(true);
 		try {
 			const res = await fetch(`${API_URL}/complaints/reply/${selectedComplaint.id}`, {
 				method: 'PUT',
@@ -76,228 +181,560 @@ const ComplaintManagement: React.FC = () => {
 					Authorization: `Bearer ${token}`,
 				},
 				body: JSON.stringify({
-					adminReply: replyText,
+					adminReply: replyText.trim(),
 					status: processingStatus,
+					resolutionType: processingStatus === 'RESOLVED' ? resolutionType : null,
 				}),
 			});
 
+			const data = (await res.json().catch(() => ({}))) as {
+				message?: string;
+				complaint?: Partial<AdminComplaintRecord>;
+			};
+
 			if (res.ok) {
-				showToast('Đã xử lý khiếu nại thành công!', 'success');
+				showToast(data.message || 'Đã cập nhật xử lý khiếu nại thành công!', 'success');
 				setComplaints((prev) =>
 					prev.map((c) =>
 						c.id === selectedComplaint.id
-							? { ...c, adminReply: replyText, status: processingStatus }
+							? {
+									...c,
+									adminReply: replyText.trim() || null,
+									status: processingStatus,
+									resolutionType:
+										processingStatus === 'RESOLVED' ? resolutionType : null,
+									resolvedAt:
+										data.complaint?.resolvedAt ??
+										(processingStatus === 'RESOLVED' ||
+										processingStatus === 'REJECTED'
+											? new Date().toISOString()
+											: null),
+								}
 							: c,
 					),
 				);
 				handleCloseModal();
 			} else {
-				showToast('Có lỗi xảy ra', 'error');
+				showToast(data.message || 'Có lỗi xảy ra khi cập nhật khiếu nại.', 'error');
 			}
 		} catch (error) {
-			showToast('Lỗi kết nối', 'error');
+			console.error(error);
+			showToast('Lỗi kết nối tới máy chủ.', 'error');
 		} finally {
 			setIsSubmitting(false);
 		}
 	};
 
-	const getImages = (jsonString: string): string[] => {
-		try {
-			return JSON.parse(jsonString) || [];
-		} catch {
-			return [];
-		}
-	};
+	const selectedImages = selectedComplaint ? parseComplaintImages(selectedComplaint.images) : [];
 
 	return (
-		<div className="contact-management-view">
-			<div className="page-header">
-				<h2 className="page-title">Giải Quyết Khiếu Nại</h2>
+		<div className="cmp-admin-view">
+			<div className="cmp-admin-header">
+				<div>
+					<h2 className="cmp-admin-title">Giải Quyết Khiếu Nại Sau Mua Hàng</h2>
+					<p className="cmp-admin-subtitle">
+						Tiếp nhận → Xác minh đơn hàng & minh chứng → Chốt phương án giải quyết &
+						thông báo cho khách hàng.
+					</p>
+				</div>
+				<button
+					type="button"
+					className="cmp-refresh-btn"
+					onClick={() => void fetchComplaints()}
+					disabled={loading}
+				>
+					<RefreshCw size={15} />
+					Làm mới
+				</button>
 			</div>
 
-			<div className="table-container">
+			<div className="cmp-stats-grid">
+				<div className="cmp-stat-card cmp-stat-card--pending">
+					<Clock size={18} />
+					<div>
+						<span>Chờ tiếp nhận</span>
+						<strong>{counts.PENDING}</strong>
+					</div>
+				</div>
+				<div className="cmp-stat-card cmp-stat-card--processing">
+					<ShieldCheck size={18} />
+					<div>
+						<span>Đang xác minh</span>
+						<strong>{counts.PROCESSING}</strong>
+					</div>
+				</div>
+				<div className="cmp-stat-card cmp-stat-card--resolved">
+					<CheckCircle2 size={18} />
+					<div>
+						<span>Đã giải quyết</span>
+						<strong>{counts.RESOLVED}</strong>
+					</div>
+				</div>
+				<div className="cmp-stat-card cmp-stat-card--rejected">
+					<XCircle size={18} />
+					<div>
+						<span>Đã từ chối</span>
+						<strong>{counts.REJECTED}</strong>
+					</div>
+				</div>
+			</div>
+
+			<div className="cmp-toolbar">
+				<div className="cmp-filter-tabs" role="tablist">
+					{STATUS_FILTER_TABS.map((tab) => (
+						<button
+							key={tab.key}
+							type="button"
+							role="tab"
+							aria-selected={statusFilter === tab.key}
+							className={`cmp-filter-tab ${statusFilter === tab.key ? 'is-active' : ''}`}
+							onClick={() => setStatusFilter(tab.key)}
+						>
+							{tab.label}
+							<span className="cmp-tab-count">{counts[tab.key]}</span>
+						</button>
+					))}
+				</div>
+
+				<div className="cmp-search-box">
+					<Search size={16} />
+					<input
+						type="text"
+						value={searchQuery}
+						onChange={(e) => setSearchQuery(e.target.value)}
+						placeholder="Tìm mã đơn, khách hàng, lý do..."
+					/>
+					{searchQuery && (
+						<button
+							type="button"
+							className="cmp-search-clear"
+							onClick={() => setSearchQuery('')}
+							aria-label="Xóa tìm kiếm"
+						>
+							<X size={14} />
+						</button>
+					)}
+				</div>
+			</div>
+
+			<div className="cmp-table-container">
 				{loading ? (
-					<p style={{ padding: 20 }}>Đang tải...</p>
+					<div className="cmp-empty-state">Đang tải danh sách khiếu nại...</div>
+				) : filteredComplaints.length === 0 ? (
+					<div className="cmp-empty-state">
+						Không có khiếu nại nào phù hợp với bộ lọc hiện tại.
+					</div>
 				) : (
-					<table className="contact-table">
+					<table className="cmp-table">
 						<thead>
 							<tr>
-								<th>ID</th>
+								<th>Mã KN</th>
 								<th>Khách hàng</th>
-								<th>Mã đơn hàng</th>
-								<th>Ngày tạo</th>
+								<th>Đơn hàng</th>
+								<th>Lý do & Đề xuất</th>
+								<th>Minh chứng</th>
+								<th>Ngày gửi</th>
 								<th>Trạng thái</th>
 								<th>Hành động</th>
 							</tr>
 						</thead>
 						<tbody>
-							{complaints.map((item) => (
-								<tr key={item.id}>
-									<td>#{item.id}</td>
-									<td>
-										<div className="user-info">
-											<span className="user-name">{item.fullName}</span>
-											<span className="user-email">{item.email}</span>
-										</div>
-									</td>
-									<td style={{ fontWeight: 'bold', color: '#4f46e5' }}>
-										{item.transactionCode || `#${item.orderDisplayId}`}
-									</td>
-									<td>{new Date(item.createdAt).toLocaleDateString('vi-VN')}</td>
-									<td>
-										<span
-											className={`status-badge ${item.status.toLowerCase()}`}
-										>
-											{item.status === 'PENDING'
-												? 'Chờ xử lý'
-												: item.status === 'RESOLVED'
-													? 'Đã giải quyết'
-													: 'Đã từ chối'}
-										</span>
-									</td>
-									<td>
-										<button
-											className="btn-action btn-reply"
-											onClick={() => handleOpenDetail(item)}
-										>
-											<FaEye /> Xem & Xử lý
-										</button>
-									</td>
-								</tr>
-							))}
+							{filteredComplaints.map((item) => {
+								const imgs = parseComplaintImages(item.images);
+								const meta = getComplaintStatusMeta(item.status);
+								return (
+									<tr key={item.id}>
+										<td>#{item.id}</td>
+										<td>
+											<div className="cmp-user-cell">
+												<span className="cmp-user-name">
+													{item.fullName}
+												</span>
+												<span className="cmp-user-email">{item.email}</span>
+											</div>
+										</td>
+										<td>
+											<div className="cmp-order-cell">
+												<strong className="cmp-order-code">
+													{item.transactionCode ||
+														`#${item.orderDisplayId}`}
+												</strong>
+												{item.orderTotalAmount !== undefined && (
+													<span className="cmp-order-amount">
+														{formatVndPrice(
+															Number(item.orderTotalAmount),
+														)}
+													</span>
+												)}
+											</div>
+										</td>
+										<td>
+											<div className="cmp-reason-cell">
+												<span className="cmp-reason-main">
+													{getComplaintReasonLabel(item.reason)}
+												</span>
+												<span className="cmp-reason-sub">
+													Đề xuất:{' '}
+													{getComplaintResolutionLabel(
+														item.requestedResolution,
+													)}
+												</span>
+											</div>
+										</td>
+										<td>
+											<div className="cmp-media-cell">
+												{imgs.length > 0 && (
+													<span className="cmp-media-chip">
+														<ImageIcon size={13} />
+														{imgs.length} ảnh
+													</span>
+												)}
+												{item.video && (
+													<span className="cmp-media-chip">
+														<Video size={13} />1 video
+													</span>
+												)}
+												{imgs.length === 0 && !item.video && (
+													<span className="cmp-media-empty">
+														Không có
+													</span>
+												)}
+											</div>
+										</td>
+										<td>{formatDateTime(item.createdAt)}</td>
+										<td>
+											<span
+												className={`cmp-status-badge cmp-status-badge--${meta.badgeClass}`}
+											>
+												{meta.shortLabel}
+											</span>
+										</td>
+										<td>
+											<button
+												type="button"
+												className="cmp-action-btn"
+												onClick={() => handleOpenDetail(item)}
+											>
+												<Eye size={14} />
+												Xem & Xử lý
+											</button>
+										</td>
+									</tr>
+								);
+							})}
 						</tbody>
 					</table>
 				)}
 			</div>
 
 			{selectedComplaint && (
-				<div className="modal-overlay">
-					<div className="modal-box" style={{ maxWidth: '700px' }}>
-						<div className="modal-header">
-							<h3>Xử lý khiếu nại #{selectedComplaint.id}</h3>
-							<button className="btn-close" onClick={handleCloseModal}>
-								<FaTimesCircle />
-							</button>
-						</div>
-						<div
-							className="modal-body"
-							style={{ maxHeight: '70vh', overflowY: 'auto' }}
-						>
-							<div className="detail-row">
-								<strong>Mã đơn hàng:</strong>
-								<span
-									style={{ marginLeft: 8, fontWeight: 'bold', color: '#2563eb' }}
-								>
-									{selectedComplaint.transactionCode ||
-										`#${selectedComplaint.orderDisplayId}`}
+				<div className="cmp-modal-overlay" onClick={handleCloseModal}>
+					<div className="cmp-modal-box" onClick={(e) => e.stopPropagation()}>
+						<div className="cmp-modal-header">
+							<div>
+								<h3>Xử lý khiếu nại #{selectedComplaint.id}</h3>
+								<span className="cmp-modal-sub">
+									Gửi lúc {formatDateTime(selectedComplaint.createdAt)} · Khách
+									hàng: {selectedComplaint.fullName} ({selectedComplaint.email})
 								</span>
 							</div>
-							<div className="detail-row" style={{ marginTop: 10 }}>
-								<strong>Mô tả của khách:</strong>
-								<div
-									style={{
-										background: '#f1f5f9',
-										padding: 10,
-										borderRadius: 5,
-										marginTop: 5,
-									}}
-								>
+							<button
+								type="button"
+								className="cmp-close-btn"
+								onClick={handleCloseModal}
+								aria-label="Đóng"
+							>
+								<X size={20} />
+							</button>
+						</div>
+
+						<div className="cmp-modal-body">
+							{/* Block 1: Order context */}
+							<section className="cmp-section-card">
+								<div className="cmp-section-title">
+									<Package size={16} />
+									Thông tin đơn hàng liên quan
+								</div>
+								<div className="cmp-order-meta-grid">
+									<div>
+										<span className="cmp-meta-label">Mã đơn hàng</span>
+										<strong className="cmp-order-code">
+											{selectedComplaint.transactionCode ||
+												`#${selectedComplaint.orderDisplayId}`}
+										</strong>
+									</div>
+									<div>
+										<span className="cmp-meta-label">Tổng thanh toán</span>
+										<strong>
+											{selectedComplaint.orderTotalAmount !== undefined
+												? formatVndPrice(
+														Number(selectedComplaint.orderTotalAmount),
+													)
+												: '—'}
+										</strong>
+									</div>
+									<div>
+										<span className="cmp-meta-label">Phương thức TT</span>
+										<strong>
+											{selectedComplaint.orderPaymentMethod || '—'}
+										</strong>
+									</div>
+									<div>
+										<span className="cmp-meta-label">Người nhận / SĐT</span>
+										<strong>
+											{selectedComplaint.receiverName ||
+												selectedComplaint.fullName}{' '}
+											{selectedComplaint.receiverPhone
+												? `· ${selectedComplaint.receiverPhone}`
+												: ''}
+										</strong>
+									</div>
+								</div>
+
+								{selectedComplaint.orderItems &&
+									selectedComplaint.orderItems.length > 0 && (
+										<div className="cmp-order-items">
+											{selectedComplaint.orderItems.map((oi) => (
+												<div key={oi.id} className="cmp-order-item-row">
+													<img
+														src={normalizeOrderImageUrl(
+															oi.coverImageUrl,
+															SERVER_URL,
+														)}
+														alt={oi.title}
+														className="cmp-order-item-thumb"
+													/>
+													<div className="cmp-order-item-info">
+														<span className="cmp-order-item-title">
+															{oi.title}
+														</span>
+														<span className="cmp-order-item-meta">
+															SL: ×{oi.quantity} · Đơn giá:{' '}
+															{formatVndPrice(Number(oi.price))}
+														</span>
+													</div>
+												</div>
+											))}
+										</div>
+									)}
+							</section>
+
+							{/* Block 2: Complaint Details & Proof Media */}
+							<section className="cmp-section-card">
+								<div className="cmp-section-title">
+									<ImageIcon size={16} />
+									Nội dung khiếu nại & Minh chứng
+								</div>
+
+								<div className="cmp-detail-grid">
+									<div className="cmp-detail-pill">
+										<span className="cmp-meta-label">Lý do khiếu nại</span>
+										<strong>
+											{getComplaintReasonLabel(selectedComplaint.reason)}
+										</strong>
+									</div>
+									<div className="cmp-detail-pill">
+										<span className="cmp-meta-label">
+											Phương án khách đề xuất
+										</span>
+										<strong>
+											{getComplaintResolutionLabel(
+												selectedComplaint.requestedResolution,
+											)}
+										</strong>
+									</div>
+								</div>
+
+								<div className="cmp-description-box">
 									{selectedComplaint.description}
 								</div>
-							</div>
 
-							<div className="detail-row" style={{ marginTop: 15 }}>
-								<strong>Minh chứng:</strong>
-								<div
-									style={{
-										display: 'flex',
-										gap: 10,
-										flexWrap: 'wrap',
-										marginTop: 5,
-									}}
-								>
-									{getImages(selectedComplaint.images).map((img, i) => (
-										<a href={img} target="_blank" key={i} rel="noreferrer">
-											<img
-												src={img}
-												alt="proof"
-												style={{
-													width: 80,
-													height: 80,
-													objectFit: 'cover',
-													borderRadius: 4,
-													border: '1px solid #ddd',
-												}}
-											/>
-										</a>
-									))}
-									{selectedComplaint.video && (
-										<video
-											src={selectedComplaint.video}
-											controls
-											style={{ width: 150, height: 80, borderRadius: 4 }}
-										/>
+								<div className="cmp-proof-block">
+									<span className="cmp-meta-label">
+										Minh chứng ({selectedImages.length} ảnh
+										{selectedComplaint.video ? ', 1 video' : ''}):
+									</span>
+									{selectedImages.length > 0 || selectedComplaint.video ? (
+										<div className="cmp-proof-gallery">
+											{selectedImages.map((imgUrl, idx) => (
+												<button
+													type="button"
+													key={`${imgUrl}-${idx}`}
+													className="cmp-proof-thumb"
+													onClick={() => setLightboxUrl(imgUrl)}
+													title="Nhấn để phóng to ảnh"
+												>
+													<img
+														src={imgUrl}
+														alt={`Minh chứng khiếu nại ${idx + 1}`}
+													/>
+													<span className="cmp-proof-zoom">
+														<ZoomIn size={14} />
+													</span>
+												</button>
+											))}
+											{selectedComplaint.video && (
+												<div className="cmp-proof-video-wrap">
+													<video
+														src={selectedComplaint.video}
+														controls
+														className="cmp-proof-video"
+													/>
+												</div>
+											)}
+										</div>
+									) : (
+										<p className="cmp-media-empty">
+											Khách hàng không đính kèm ảnh hoặc video minh chứng.
+										</p>
 									)}
-									{getImages(selectedComplaint.images).length === 0 &&
-										!selectedComplaint.video && (
-											<span>(Không có ảnh/video)</span>
-										)}
 								</div>
-							</div>
+							</section>
 
-							<div
-								style={{
-									marginTop: 20,
-									paddingTop: 20,
-									borderTop: '1px solid #eee',
-								}}
-							>
-								<h4>Phản hồi & Cập nhật trạng thái</h4>
-								<div className="form-group">
-									<label className="form-label">Trạng thái xử lý:</label>
-									<select
-										className="form-control"
-										style={{
-											padding: 8,
-											borderRadius: 4,
-											border: '1px solid #ccc',
-											width: '100%',
-										}}
-										value={processingStatus}
-										onChange={(e) => setProcessingStatus(e.target.value as any)}
-									>
-										<option value="RESOLVED">Chấp nhận (Đã giải quyết)</option>
-										<option value="REJECTED">Từ chối</option>
-										<option value="PENDING">Đang xem xét (Pending)</option>
-									</select>
+							{/* Block 3: Admin Resolution Form */}
+							<section className="cmp-section-card cmp-resolution-section">
+								<div className="cmp-section-title">
+									<ShieldCheck size={16} />
+									Cập nhật xử lý & Phản hồi khách hàng
 								</div>
-								<div className="form-group" style={{ marginTop: 10 }}>
-									<label className="form-label">
-										Nội dung phản hồi (sẽ hiện cho khách):
+
+								<div className="cmp-quick-templates">
+									<span className="cmp-meta-label">Mẫu phản hồi nhanh:</span>
+									<div className="cmp-template-chips">
+										{ADMIN_REPLY_TEMPLATES.map((tpl) => (
+											<button
+												type="button"
+												key={tpl.label}
+												className="cmp-template-chip"
+												onClick={() => handleApplyTemplate(tpl)}
+											>
+												{tpl.label}
+											</button>
+										))}
+									</div>
+								</div>
+
+								<div className="cmp-form-row">
+									<div className="cmp-form-group">
+										<label className="cmp-form-label" htmlFor="cmp-status">
+											Trạng thái xử lý
+										</label>
+										<select
+											id="cmp-status"
+											className="cmp-form-select"
+											value={processingStatus}
+											onChange={(e) =>
+												setProcessingStatus(
+													e.target.value as ComplaintStatus,
+												)
+											}
+										>
+											<option value="PENDING">Chờ tiếp nhận</option>
+											<option value="PROCESSING">
+												Đang xác minh & xử lý
+											</option>
+											<option value="RESOLVED">
+												Chấp nhận (Đã giải quyết)
+											</option>
+											<option value="REJECTED">Từ chối khiếu nại</option>
+										</select>
+									</div>
+
+									{processingStatus === 'RESOLVED' && (
+										<div className="cmp-form-group">
+											<label
+												className="cmp-form-label"
+												htmlFor="cmp-res-type"
+											>
+												Phương án giải quyết áp dụng *
+											</label>
+											<select
+												id="cmp-res-type"
+												className="cmp-form-select"
+												value={resolutionType}
+												onChange={(e) =>
+													setResolutionType(
+														e.target.value as ComplaintResolution,
+													)
+												}
+											>
+												{COMPLAINT_RESOLUTION_OPTIONS.map((opt) => (
+													<option key={opt.value} value={opt.value}>
+														{opt.label}
+													</option>
+												))}
+											</select>
+										</div>
+									)}
+								</div>
+
+								<div className="cmp-form-group">
+									<label className="cmp-form-label" htmlFor="cmp-reply-text">
+										Nội dung phản hồi gửi khách hàng{' '}
+										{(processingStatus === 'RESOLVED' ||
+											processingStatus === 'REJECTED') && (
+											<span className="cmp-required">*</span>
+										)}
 									</label>
 									<textarea
-										className="form-textarea"
+										id="cmp-reply-text"
+										className="cmp-form-textarea"
 										rows={4}
 										value={replyText}
 										onChange={(e) => setReplyText(e.target.value)}
-										placeholder="Nhập nội dung giải quyết, lý do từ chối hoặc hướng dẫn..."
+										placeholder="Nhập rõ kết quả xác minh, phương án hoàn tiền/đổi trả hoặc lý do từ chối..."
 									/>
 								</div>
-							</div>
+							</section>
 						</div>
-						<div className="modal-footer">
-							<button className="btn-cancel" onClick={handleCloseModal}>
+
+						<div className="cmp-modal-footer">
+							<button
+								type="button"
+								className="cmp-btn-cancel"
+								onClick={handleCloseModal}
+							>
 								Đóng
 							</button>
 							<button
-								className="btn-submit"
-								onClick={handleSubmitReply}
+								type="button"
+								className="cmp-btn-submit"
+								onClick={() => void handleSubmitReply()}
 								disabled={isSubmitting}
 							>
-								{isSubmitting ? 'Đang lưu...' : 'Lưu xử lý'}
+								{isSubmitting ? 'Đang lưu...' : 'Lưu xử lý & Gửi thông báo'}
 							</button>
 						</div>
 					</div>
+				</div>
+			)}
+
+			{lightboxUrl && (
+				<div className="cmp-lightbox" onClick={() => setLightboxUrl(null)}>
+					<div className="cmp-lightbox-toolbar" onClick={(e) => e.stopPropagation()}>
+						<a
+							href={lightboxUrl}
+							target="_blank"
+							rel="noreferrer"
+							className="cmp-lightbox-link"
+						>
+							<ExternalLink size={15} />
+							Mở ảnh gốc
+						</a>
+						<button
+							type="button"
+							className="cmp-lightbox-close"
+							onClick={() => setLightboxUrl(null)}
+							aria-label="Đóng ảnh phóng to"
+						>
+							<X size={20} />
+						</button>
+					</div>
+					<img
+						src={lightboxUrl}
+						alt="Ảnh minh chứng phóng to"
+						onClick={(e) => e.stopPropagation()}
+					/>
 				</div>
 			)}
 		</div>
