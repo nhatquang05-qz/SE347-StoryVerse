@@ -716,23 +716,42 @@ const CoinRechargePage: React.FC = () => {
 													<th>Mã GD</th>
 													<th>Nội dung</th>
 													<th style={{ textAlign: 'right' }}>Số tiền</th>
+													<th style={{ textAlign: 'center' }}>
+														Trạng thái
+													</th>
 												</tr>
 											</thead>
 											<tbody>
-												{history.map((item) => (
-													<tr key={item.id}>
-														<td>{formatDate(item.createdAt)}</td>
-														<td className="col-code">
-															{item.transactionCode || item.orderId}
-														</td>
-														<td className="col-desc">
-															{item.description}
-														</td>
-														<td className="col-amount amount-plus">
-															+{formatVndPrice(item.amount)}
-														</td>
-													</tr>
-												))}
+												{history.map((item) => {
+													const isSuccess = item.status === 'SUCCESS';
+													return (
+														<tr key={item.id}>
+															<td>{formatDate(item.createdAt)}</td>
+															<td className="col-code">
+																{item.transactionCode ||
+																	item.orderId}
+															</td>
+															<td className="col-desc">
+																{item.description}
+															</td>
+															<td
+																className={`col-amount ${isSuccess ? 'amount-plus' : 'amount-failed'}`}
+															>
+																{isSuccess ? '+' : ''}
+																{formatVndPrice(item.amount)}
+															</td>
+															<td style={{ textAlign: 'center' }}>
+																<span
+																	className={`transaction-badge ${isSuccess ? 'status-success' : 'status-failed'}`}
+																>
+																	{isSuccess
+																		? 'Thành công'
+																		: 'Thất bại'}
+																</span>
+															</td>
+														</tr>
+													);
+												})}
 											</tbody>
 										</table>
 									</div>

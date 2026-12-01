@@ -100,9 +100,19 @@ const TransactionHistory: React.FC = () => {
 									</td>
 
 									<td
-										className={`col-amount ${item.type === 'RECHARGE' ? 'amount-plus' : 'amount-minus'}`}
+										className={`col-amount ${
+											item.status !== 'SUCCESS'
+												? 'amount-failed'
+												: item.type === 'RECHARGE'
+													? 'amount-plus'
+													: 'amount-minus'
+										}`}
 									>
-										{item.type === 'RECHARGE' ? '+' : '-'}
+										{item.status === 'SUCCESS'
+											? item.type === 'RECHARGE'
+												? '+'
+												: '-'
+											: ''}
 										{formatCurrency(item.amount)}
 									</td>
 

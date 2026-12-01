@@ -9,6 +9,15 @@ const getAllPacks = async (isAdmin = false) => {
     return rows;
 };
 
+const getPackById = async (id) => {
+    const connection = getConnection();
+    const [rows] = await connection.execute(
+        'SELECT * FROM recharge_packs WHERE id = ? LIMIT 1',
+        [id]
+    );
+    return rows[0] || null;
+};
+
 const createPack = async (data) => {
     const connection = getConnection();
     const { coins, price, bonus, isActive } = data;
@@ -33,4 +42,4 @@ const deletePack = async (id) => {
     await connection.execute('DELETE FROM recharge_packs WHERE id = ?', [id]);
 };
 
-module.exports = { getAllPacks, createPack, updatePack, deletePack };
+module.exports = { getAllPacks, getPackById, createPack, updatePack, deletePack };

@@ -1,7 +1,7 @@
 const assert = require('node:assert/strict');
 
 // Driver có lịch khóa chủ động; không chứng minh locking/isolation MySQL.
-function paymentDatabase({ transaction = null, failUpdate = false, failInsert = false } = {}) {
+function paymentDatabase({ transaction = null, failUpdate = false, failInsert = false, packs = [{ id: 1, coins: 500, price: '20000.00', bonus: 50, isActive: 1 }] } = {}) {
 	const state = { user: { id: 7, coinBalance: 0, level: 1, exp: 0 }, transaction };
 	const events = [];
 	let tail = Promise.resolve();
@@ -48,7 +48,16 @@ function paymentDatabase({ transaction = null, failUpdate = false, failInsert = 
 	return { state, events, mocks: {
 		'db/connection.js': undefined,
 		'mysql2/promise': {
-			createConnection: async () => ({ end: async () => {} }),
+			createConnection: async () => ({
+				async execute(sql, params) {
+					if (/SELECT \* FROM recharge_packs WHERE id = \?/.test(sql)) {
+						const found = packs.find((p) => Number(p.id) === Number(params[0]));
+						return [found ? [found] : []];
+					}
+					assert.fail(`Connection SQL ngoài kịch bản: ${sql}`);
+				},
+				end: async () => {},
+			}),
 			createPool: () => ({ getConnection: async () => makeConnection(), end: async () => {} }),
 		},
 	} };

@@ -9,15 +9,18 @@ const inventoryModel = require('../models/inventoryModel');
 const { withTransaction } = require('../db/connection');
 const { generateTransactionCode } = require('../utils/transactionGenerator');
 const Notification = require('../models/notificationModel');
+const packModel = require('../models/packModel');
 
-const rechargePacks = [
-	{ id: 1, coins: 500, price: 20000, bonus: 50 },
-	{ id: 2, coins: 1500, price: 50000, bonus: 100 },
-	{ id: 3, coins: 3100, price: 100000, bonus: 300 },
-	{ id: 4, coins: 6500, price: 200000, bonus: 800 },
-	{ id: 5, coins: 20000, price: 500000, bonus: 1200 },
-	{ id: 6, coins: 45000, price: 1000000, bonus: 2000 },
-];
+const normalizePack = (row) => {
+	if (!row) return null;
+	return {
+		id: Number(row.id),
+		coins: Number(row.coins),
+		price: Number(row.price),
+		bonus: Number(row.bonus || 0),
+		isActive: Boolean(row.isActive),
+	};
+};
 
 const VNPAY_ERROR_MESSAGES = {
 	'07': 'Giao dịch bị nghi ngờ gian lận.',
@@ -73,11 +76,20 @@ const createPaymentUrl = async (req, res) => {
 		let orderId = '';
 
 		if (paymentType === 'RECHARGE') {
-			const pack = rechargePacks.find((p) => p.id === packId);
-			if (!pack) return res.status(400).json({ message: 'Gói nạp không hợp lệ' });
+			const numericPackId = Number(packId);
+			if (!Number.isSafeInteger(numericPackId) || numericPackId <= 0) {
+				return res.status(400).json({ message: 'Gói nạp không hợp lệ' });
+			}
+			const pack = normalizePack(await packModel.getPackById(numericPackId));
+			if (!pack || !pack.isActive) {
+				return res.status(400).json({ message: 'Gói nạp không hợp lệ' });
+			}
+			if (!Number.isFinite(pack.price) || pack.price <= 0 || !Number.isSafeInteger(Math.round(pack.price * 100))) {
+				return res.status(400).json({ message: 'Số tiền không hợp lệ.' });
+			}
 
 			finalAmount = pack.price;
-			orderInfo = `Nap xu goi ${packId} cho user ${userId}`;
+			orderInfo = `Nap xu goi ${pack.id} cho user ${userId}`;
 			orderId = generateTransactionCode('RC', userId);
 		} else if (paymentType === 'PURCHASE') {
 			const refId = Number(orderReference);
@@ -171,7 +183,7 @@ const vnpayReturn = async (req, res) => {
 			if (rechargeMatch) {
 				const packId = parseInt(rechargeMatch[1], 10);
 				const userId = parseInt(rechargeMatch[2], 10);
-				const pack = rechargePacks.find((p) => p.id === packId);
+				const pack = normalizePack(await packModel.getPackById(packId));
 
                 if (!pack || vnpAmount !== pack.price) {
                     return res.status(400).json({ status: 'error', message: 'Số tiền hoặc gói nạp không hợp lệ.' });

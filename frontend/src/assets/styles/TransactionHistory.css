@@ -74,6 +74,11 @@
 	color: var(--clr-error-text);
 }
 
+.amount-failed {
+	color: var(--clr-text-secondary);
+	font-weight: 500;
+}
+
 .transaction-badge {
 	display: inline-flex;
 	align-items: center;
