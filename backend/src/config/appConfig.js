@@ -4,10 +4,8 @@ const JWT_SECRET = process.env.JWT_SECRET || 'fallback_secret_key';
 const PORT = process.env.PORT || 3000;
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
 
-const EMAIL_HOST = process.env.EMAIL_HOST;
-const EMAIL_PORT = process.env.EMAIL_PORT;
-const EMAIL_USER = process.env.EMAIL_USER;
-const EMAIL_PASS = process.env.EMAIL_PASS;
+const MAIL_USER = process.env.MAIL_USER;
+const MAIL_APP_PASSWORD = process.env.MAIL_APP_PASSWORD;
 const FRONTEND_URL = process.env.FRONTEND_URL || 'https://localhost:5173';
 
 const VNP_TMN_CODE = process.env.VNP_TMN_CODE || '5YNC6H62'; 
@@ -22,10 +20,8 @@ module.exports = {
 	JWT_SECRET,
 	PORT,
 	GOOGLE_CLIENT_ID,
-	EMAIL_HOST,
-	EMAIL_PORT,
-	EMAIL_USER,
-	EMAIL_PASS,
+	MAIL_USER,
+	MAIL_APP_PASSWORD,
 	FRONTEND_URL,
 	VNP_TMN_CODE,
 	VNP_HASH_SECRET,

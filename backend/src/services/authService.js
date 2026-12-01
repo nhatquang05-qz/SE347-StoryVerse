@@ -11,10 +11,8 @@ const { getConnection } = require('../db/connection');
 const { 
   JWT_SECRET, 
   GOOGLE_CLIENT_ID,
-  EMAIL_HOST,
-  EMAIL_PORT,
-  EMAIL_USER,
-  EMAIL_PASS,
+  MAIL_USER,
+  MAIL_APP_PASSWORD,
   FRONTEND_URL
 } = require('../config/appConfig'); 
 const ensureUserDataTypes = require('../utils/ensureUserDataTypes');
@@ -25,12 +23,10 @@ const {
 
 const client = new OAuth2Client(GOOGLE_CLIENT_ID); 
 const emailTransporter = nodemailer.createTransport({
-  host: EMAIL_HOST,
-  port: EMAIL_PORT,
-  secure: false, 
+  service: 'gmail',
   auth: {
-    user: EMAIL_USER,
-    pass: EMAIL_PASS,
+    user: MAIL_USER,
+    pass: MAIL_APP_PASSWORD,
   },
 });
 
@@ -177,7 +173,7 @@ const forgotPasswordService = async ({ email }) => {
       expiresMinutes: 60,
     });
     const mailOptions = {
-      from: `"StoryVerse" <${EMAIL_USER}>`,
+      from: `"StoryVerse" <${MAIL_USER || 'no-reply@storyverse.com'}>`,
       to: user.email,
       subject: resetEmail.subject,
       text: resetEmail.text,
@@ -210,7 +206,7 @@ const resetPasswordService = async ({ token, password }) => {
     loginUrl: `${FRONTEND_URL}/login`,
   });
   const mailOptions = {
-    from: `"StoryVerse" <${EMAIL_USER}>`,
+    from: `"StoryVerse" <${MAIL_USER || 'no-reply@storyverse.com'}>`,
     to: user.email,
     subject: changedEmail.subject,
     text: changedEmail.text,
