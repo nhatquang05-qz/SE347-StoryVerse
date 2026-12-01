@@ -14,7 +14,6 @@ interface SuggestionItem {
 }
 
 const SUGGESTION_QUESTIONS: SuggestionItem[] = [
-	{ label: '👥 Phòng đọc chung', prompt: 'Cách tạo và dùng phòng đọc chung (Read Party)?' },
 	{ label: '⚙️ Mẹo trang đọc truyện', prompt: 'Trang đọc truyện có những tính năng gì hay?' },
 	{ label: '🔥 Top truyện hot', prompt: 'Top truyện hot nhất hiện tại?' },
 	{ label: '💎 Nạp xu thế nào?', prompt: 'Làm sao để nạp xu?' },

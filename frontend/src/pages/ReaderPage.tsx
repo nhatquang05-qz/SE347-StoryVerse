@@ -51,6 +51,8 @@ import plusImage from '../assets/images/plus.webp';
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 const SOCKET_URL = API_URL.replace(/\/api\/?$/, '') || 'http://localhost:3000';
 const TOKEN_STORAGE_KEY = 'storyverse_token';
+// Tạm tắt tính năng Đọc chung (Read Party); đổi thành true khi cần bật lại
+const ENABLE_READ_PARTY = false;
 
 interface ReactionBurst {
 	id: string;
@@ -865,7 +867,7 @@ const ReaderPage: React.FC = () => {
 
 	// Tự động tham gia phòng nếu mở link có ?party=CODE
 	useEffect(() => {
-		if (!requestedPartyParam || !comic || !currentChapterData) return;
+		if (!ENABLE_READ_PARTY || !requestedPartyParam || !comic || !currentChapterData) return;
 		if (partyAutoJoinedRef.current === requestedPartyParam || partyState) return;
 		partyAutoJoinedRef.current = requestedPartyParam;
 		handleJoinParty(requestedPartyParam);
@@ -1328,7 +1330,7 @@ const ReaderPage: React.FC = () => {
 			)}
 
 			{/* Thanh trạng thái khóa cuộn dành cho khách trong Read Party */}
-			{isPartyGuest && partyState && (
+			{ENABLE_READ_PARTY && isPartyGuest && partyState && (
 				<div className="reader-party-guest-banner">
 					<FiLock size={13} />
 					<span>
@@ -1466,20 +1468,22 @@ const ReaderPage: React.FC = () => {
 								)}
 							</button>
 
-							<button
-								type="button"
-								className={`reader-tool-btn ${partyState ? 'is-active' : ''}`}
-								onClick={() => setIsPartyOpen(true)}
-								title="Đọc chung cùng bạn bè (Read Party)"
-							>
-								<Users size={16} />
-								<span>Đọc chung</span>
-								{partyState && (
-									<span className="reader-tool-badge">
-										{partyState.members.length}
-									</span>
-								)}
-							</button>
+							{ENABLE_READ_PARTY && (
+								<button
+									type="button"
+									className={`reader-tool-btn ${partyState ? 'is-active' : ''}`}
+									onClick={() => setIsPartyOpen(true)}
+									title="Đọc chung cùng bạn bè (Read Party)"
+								>
+									<Users size={16} />
+									<span>Đọc chung</span>
+									{partyState && (
+										<span className="reader-tool-badge">
+											{partyState.members.length}
+										</span>
+									)}
+								</button>
+							)}
 
 							<button
 								type="button"
@@ -1817,7 +1821,7 @@ const ReaderPage: React.FC = () => {
 			)}
 
 			{/* Tin nhắn chat phòng đọc chung nổi vài giây rồi tự ẩn */}
-			{partyState && floatingPartyChats.length > 0 && (
+			{ENABLE_READ_PARTY && partyState && floatingPartyChats.length > 0 && (
 				<div className="reader-party-toast-stack" aria-live="polite">
 					{floatingPartyChats.map((msg) => (
 						<div key={msg.id} className="reader-party-toast-bubble">
@@ -1829,7 +1833,7 @@ const ReaderPage: React.FC = () => {
 			)}
 
 			{/* Hiệu ứng cảm xúc bay lên từ phòng Read Party */}
-			{partyReactions.length > 0 && (
+			{ENABLE_READ_PARTY && partyReactions.length > 0 && (
 				<div className="reader-party-burst-stage" aria-hidden="true">
 					{partyReactions.map((item) => (
 						<div key={item.id} className="reader-party-burst-item">
@@ -1855,18 +1859,20 @@ const ReaderPage: React.FC = () => {
 				}}
 			/>
 
-			<ReadPartyDrawer
-				isOpen={isPartyOpen}
-				onClose={() => setIsPartyOpen(false)}
-				partyState={partyState}
-				isHost={isPartyHost}
-				partyMessages={partyMessages}
-				onCreateParty={handleCreateParty}
-				onJoinParty={handleJoinParty}
-				onLeaveParty={handleLeaveParty}
-				onSendPartyChat={handleSendPartyChat}
-				onSendReaction={handleSendPartyReaction}
-			/>
+			{ENABLE_READ_PARTY && (
+				<ReadPartyDrawer
+					isOpen={isPartyOpen}
+					onClose={() => setIsPartyOpen(false)}
+					partyState={partyState}
+					isHost={isPartyHost}
+					partyMessages={partyMessages}
+					onCreateParty={handleCreateParty}
+					onJoinParty={handleJoinParty}
+					onLeaveParty={handleLeaveParty}
+					onSendPartyChat={handleSendPartyChat}
+					onSendReaction={handleSendPartyReaction}
+				/>
+			)}
 
 			<ReaderNotesDrawer
 				isOpen={isNotesOpen}

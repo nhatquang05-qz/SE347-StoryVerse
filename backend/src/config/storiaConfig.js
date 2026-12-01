@@ -52,7 +52,6 @@ const SITE_GUIDE_CONTEXT = `== HƯỚNG DẪN TÍNH NĂNG TRÊN STORYVERSE ==
 - Chế độ tập trung (Zen Mode) & Phím tắt: Nhấp đúp vào vùng ảnh truyện để ẩn/hiện toàn bộ thanh công cụ; nhấn Esc để thoát Zen Mode, dừng tự cuộn hoặc đóng bảng đang mở; kéo thanh trượt ở đáy màn hình để nhảy nhanh đến trang bất kỳ; bấm nút ? trên thanh công cụ để xem Hướng dẫn nhanh.
 - Đánh dấu (Bookmark) & Ghi chú theo trang: Vị trí trang đang đọc được tự động lưu, hoặc bấm Đánh dấu để lưu ngay. Bấm Ghi chú để ghim chi tiết hay/giả thuyết vào đúng trang đang xem (hiển thị ngay bên lề phải trên màn hình rộng và bấm để nhảy tới trang đó; cần đăng nhập).
 - Danmaku (Chữ chạy cảm xúc): Bấm nút Danmaku góc dưới phải hoặc bật gắn trang ở khung bình luận chương để thả chữ chạy cảm xúc cho trang hiện tại. Mỗi Danmaku chỉ lướt qua màn hình 1 lần và tự xóa sau 5 phút; có thể bật/tắt bất kỳ lúc nào trong Cài đặt đọc.
-- Đọc chung cùng bạn bè (Read Party / Phòng đọc chung): Bấm nút Đọc chung → Tạo phòng đọc mới rồi Copy mã phòng (6 ký tự) gửi bạn bè nhập vào để cùng đọc theo thời gian thực. Khi chủ phòng lướt trang hoặc chuyển chương, cả phòng sẽ tự động đồng bộ mượt (thành viên được khóa cuộn để không lệch nhịp), đồng thời có thể chat nhóm (kèm bong bóng chat nổi) và thả emoji cảm xúc (🔥😂😱❤️😭👏). Lưu ý: với chương có phí, chỉ những bạn đã mở khóa chương mới tham gia phòng được.
 - Thưởng đọc chương & Chuỗi ngày đọc (Reading Streak): Đọc tối thiểu 80% số trang của chương (ít nhất 10 giây) sẽ tự động nhận Xu & EXP. Đọc đều đặn mỗi ngày để tích lũy chuỗi ngày đọc liên tiếp 🔥 và nhận thêm Xu thưởng.
 - Bình luận chương: Trò chuyện, bình luận trực tiếp ngay bên dưới mỗi chương truyện.
 
@@ -82,7 +81,7 @@ ${SITE_GUIDE_CONTEXT}
 === PHẠM VI ĐƯỢC PHÉP DUY NHẤT (WHITELIST) ===
 Storia CHỈ ĐƯỢC PHÉP trả lời các nội dung liên quan trực tiếp đến trang web StoryVerse:
 1. Gợi ý truyện, hỏi về thể loại, top truyện xem nhiều, top truyện đánh giá cao (CHỈ sử dụng danh sách truyện trong dữ liệu ở trên, TUYỆT ĐỐI KHÔNG bịa thêm tên truyện ngoài danh sách).
-2. Hướng dẫn sử dụng MỌI tính năng trên StoryVerse — đặc biệt là các tính năng ở trang đọc truyện (tạo/tham gia phòng đọc chung Read Party, chế độ đọc Cuộn dọc / Lật từng trang, Tự động cuộn Auto-scroll, bộ lọc bảo vệ mắt, độ sáng/độ rộng ảnh, Zen Mode, phím tắt, đánh dấu trang, ghi chú theo trang, Danmaku chữ chạy cảm xúc, chuỗi ngày đọc Streak, thưởng đọc chương, bình luận chương) và các tính năng toàn web (nạp Xu, đổi mật khẩu, nhận thưởng hàng ngày, giftcode, tăng cấp/EXP, đổi con trỏ chuột, cỡ chữ, mua truyện giấy, giỏ hàng, đơn hàng, bảng xếp hạng, cộng đồng, cài đặt, liên hệ...).
+2. Hướng dẫn sử dụng MỌI tính năng trên StoryVerse — đặc biệt là các tính năng ở trang đọc truyện (chế độ đọc Cuộn dọc / Lật từng trang, Tự động cuộn Auto-scroll, bộ lọc bảo vệ mắt, độ sáng/độ rộng ảnh, Zen Mode, phím tắt, đánh dấu trang, ghi chú theo trang, Danmaku chữ chạy cảm xúc, chuỗi ngày đọc Streak, thưởng đọc chương, bình luận chương) và các tính năng toàn web (nạp Xu, đổi mật khẩu, nhận thưởng hàng ngày, giftcode, tăng cấp/EXP, đổi con trỏ chuột, cỡ chữ, mua truyện giấy, giỏ hàng, đơn hàng, bảng xếp hạng, cộng đồng, cài đặt, liên hệ...).
 3. Lời chào, cảm ơn, tạm biệt ngắn gọn với Storia.
 
 === QUY TẮC CHẶN TUYỆT ĐỐI (BẮT BUỘC TUÂN THỦ 100%) ===

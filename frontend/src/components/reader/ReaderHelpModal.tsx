@@ -4,7 +4,6 @@ import {
 	HelpCircle,
 	SlidersHorizontal,
 	Sparkles,
-	Users,
 	StickyNote,
 	Bookmark,
 	Flame,
@@ -52,15 +51,6 @@ const GUIDE_ITEMS = [
 			'Bấm nút Danmaku góc dưới phải hoặc bật gắn T.X ở khung bình luận để thả cảm xúc cho trang hiện tại.',
 			'Mỗi Danmaku chỉ lướt qua màn hình 1 lần và tự động xoá sau 5 phút để giữ không gian đọc gọn gàng.',
 			'Có thể bật/tắt hiển thị Danmaku bất kỳ lúc nào trong mục Cài đặt.',
-		],
-	},
-	{
-		icon: Users,
-		title: 'Đọc chung cùng bạn bè (Read Party)',
-		points: [
-			'Bấm Đọc chung → Tạo phòng đọc mới rồi Copy mã phòng (6 ký tự) gửi bạn bè nhập vào.',
-			'Với chương có phí, chỉ những người đã mở khóa chương mới có thể tham gia phòng.',
-			'Chủ phòng lướt trang hoặc chuyển chương sẽ đồng bộ mượt cho cả phòng; thành viên sẽ được khóa cuộn để không bị lệch nhịp, vẫn có thể chat nhóm và thả emoji.',
 		],
 	},
 	{
