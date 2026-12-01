@@ -14,11 +14,13 @@ export interface ChatMessageData {
 	userName: string;
 	avatarUrl: string;
 	timestamp: string;
+	createdAt?: string | null;
 	message: string;
 	userLevel: number;
 	levelSystem?: string;
 	imageUrl?: string;
 	stickerUrl?: string;
+	pageNumber?: number | null;
 	likes?: string[];
 	replyTo?: number;
 	replyToAuthor?: string;
@@ -125,6 +127,11 @@ const ChatMessage: React.FC<ChatMessageProps> = ({
 								{displayLevelTitle}
 							</span>
 						)}
+						{msg.pageNumber ? (
+							<span className="chat-page-tag" title={`Bình luận tại Trang ${msg.pageNumber}`}>
+								Trang {msg.pageNumber}
+							</span>
+						) : null}
 					</span>
 					<span className="timestamp">{msg.timestamp}</span>
 				</div>

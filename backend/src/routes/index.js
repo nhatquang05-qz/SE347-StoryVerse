@@ -28,6 +28,7 @@ const newsletterRoutes = require('./newsletterRoutes');
 const bookmarkRoutes = require('./bookmarkRoutes');
 const inventoryRoutes = require('./inventoryRoutes');
 const hashtagRoutes = require('./hashtagRoutes');
+const readerRoutes = require('./readerRoutes');
 
 router.use('/newsletter', newsletterRoutes);
 router.use('/rankings', rankingRoutes);
@@ -56,5 +57,6 @@ router.use('/reviews', reviewRoutes);
 router.use('/bookmarks', bookmarkRoutes);
 router.use('/inventory', inventoryRoutes);
 router.use('/hashtags', hashtagRoutes);
+router.use('/reader', readerRoutes);
 
 module.exports = router;

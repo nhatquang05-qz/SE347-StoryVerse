@@ -6,10 +6,12 @@ const formatMessage = (row) => ({
     userName: row.userName,
     avatarUrl: row.avatarUrl,
     timestamp: new Date(row.createdAt).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }),
+    createdAt: row.createdAt ? new Date(row.createdAt).toISOString() : null,
     message: row.message,
     userLevel: row.level,
     imageUrl: row.imageUrl,
     stickerUrl: row.stickerUrl,
+    pageNumber: row.pageNumber ? Number(row.pageNumber) : null,
     likes: row.likes ? row.likes.split(',') : [],
     replyTo: row.replyToMessageId,
     replyToAuthor: row.replyToAuthor,
@@ -27,8 +29,20 @@ const getGlobalMessagesService = async () => {
     }
 };
 
+const DANMAKU_TTL_MINUTES = 5;
+
+const cleanupExpiredDanmakuService = async (ttlMinutes = DANMAKU_TTL_MINUTES) => {
+    try {
+        return await chatModel.deleteExpiredDanmakuRaw(ttlMinutes);
+    } catch (error) {
+        console.error('Cleanup expired danmaku error:', error);
+        return 0;
+    }
+};
+
 const getChapterMessagesService = async (comicId, chapterId) => {
     try {
+        await cleanupExpiredDanmakuService(DANMAKU_TTL_MINUTES);
         const rows = await chatModel.getChapterMessagesRaw(comicId, chapterId);
         const messages = rows.map(formatMessage);
         return messages;
@@ -38,14 +52,28 @@ const getChapterMessagesService = async (comicId, chapterId) => {
     }
 };
 
-const postMessageService = async (userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId) => {
+const postMessageService = async (userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId, pageNumber = null) => {
     // Business Logic: Validation
     if (!message && !imageUrl && !stickerUrl) {
         throw { status: 400, error: 'Message content is empty' };
     }
 
+    const parsedPage = pageNumber !== null && pageNumber !== undefined && pageNumber !== ''
+        ? parseInt(pageNumber, 10)
+        : null;
+    const safePageNumber = Number.isInteger(parsedPage) && parsedPage > 0 ? parsedPage : null;
+
     try {
-        const newMessageId = await chatModel.postMessageRaw(userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId);
+        const newMessageId = await chatModel.postMessageRaw(
+            userId,
+            comicId,
+            chapterId,
+            message,
+            imageUrl,
+            stickerUrl,
+            replyToMessageId,
+            safePageNumber
+        );
         
         const newMsgRow = await chatModel.getMessageByIdRaw(newMessageId);
 
@@ -117,6 +145,7 @@ const deleteMessageService = async (userId, messageId) => {
 module.exports = {
     getGlobalMessagesService,
     getChapterMessagesService,
+    cleanupExpiredDanmakuService,
     postMessageService,
     toggleLikeMessageService,
     deleteMessageService

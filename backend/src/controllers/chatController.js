@@ -27,9 +27,9 @@ const getChapterMessages = async (req, res) => {
 const postMessage = async (req, res) => {
     try {
         const { userId } = req;
-        const { comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId } = req.body;
+        const { comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId, pageNumber } = req.body;
 
-        const newMessage = await chatService.postMessageService(userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId);
+        const newMessage = await chatService.postMessageService(userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId, pageNumber);
 
         let room = 'global';
         if (comicId && chapterId) {

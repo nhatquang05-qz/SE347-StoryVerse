@@ -2,7 +2,7 @@ const { getConnection } = require('../db/connection');
 
 const getMessagesQuery = `
     SELECT 
-        m.id, m.userId, m.message, m.imageUrl, m.stickerUrl, m.createdAt, m.replyToMessageId,
+        m.id, m.userId, m.message, m.imageUrl, m.stickerUrl, m.pageNumber, m.createdAt, m.replyToMessageId,
         u.fullName AS userName, u.avatarUrl, u.level, u.levelSystem,
         ru.fullName AS replyToAuthor,
         (SELECT GROUP_CONCAT(l.userId) FROM chat_message_likes l WHERE l.messageId = m.id) AS likes
@@ -28,16 +28,27 @@ const getChapterMessagesRaw = async (comicId, chapterId) => {
     const [rows] = await connection.execute(`
         ${getMessagesQuery}
         WHERE m.comicId = ? AND m.chapterId = ?
+          AND (m.pageNumber IS NULL OR m.createdAt >= (NOW() - INTERVAL 5 MINUTE))
         ORDER BY m.createdAt ASC
     `, [comicId, chapterId]);
     return rows;
 };
 
-const postMessageRaw = async (userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId) => {
+const deleteExpiredDanmakuRaw = async (ttlMinutes = 5) => {
+    const connection = getConnection();
+    const safeMinutes = Math.max(1, parseInt(ttlMinutes, 10) || 5);
+    const [result] = await connection.execute(
+        'DELETE FROM chat_messages WHERE pageNumber IS NOT NULL AND createdAt < (NOW() - INTERVAL ? MINUTE)',
+        [safeMinutes],
+    );
+    return result.affectedRows;
+};
+
+const postMessageRaw = async (userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId, pageNumber = null) => {
     const connection = getConnection();
     const [result] = await connection.execute(
-        'INSERT INTO chat_messages (userId, comicId, chapterId, message, imageUrl, stickerUrl, replyToMessageId) VALUES (?, ?, ?, ?, ?, ?, ?)',
-        [userId, comicId || null, chapterId || null, message || null, imageUrl || null, stickerUrl || null, replyToMessageId || null]
+        'INSERT INTO chat_messages (userId, comicId, chapterId, pageNumber, message, imageUrl, stickerUrl, replyToMessageId) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+        [userId, comicId || null, chapterId || null, pageNumber || null, message || null, imageUrl || null, stickerUrl || null, replyToMessageId || null]
     );
     return result.insertId;
 };
@@ -97,6 +108,7 @@ const deleteMessageById = async (messageId) => {
 module.exports = {
     getGlobalMessagesRaw,
     getChapterMessagesRaw,
+    deleteExpiredDanmakuRaw,
     postMessageRaw,
     getMessageByIdRaw,
     findLike,

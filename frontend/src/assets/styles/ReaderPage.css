@@ -275,6 +275,8 @@ html[data-theme='dark'] .chapter-select-dropdown option:disabled {
 .chapter-chat-wrapper {
 	position: relative;
 	z-index: 1001;
+	padding: 0 1rem 1.5rem;
+	box-sizing: border-box;
 }
 
 .zoom-controls {

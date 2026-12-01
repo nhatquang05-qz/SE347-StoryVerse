@@ -227,7 +227,7 @@ function App() {
 				/>
 			)}
 
-			{!isAdminPage && <ChatbotUI />}
+			{!isAdminPage && !isReaderPage && <ChatbotUI />}
 		</div>
 	);
 }
