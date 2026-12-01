@@ -134,6 +134,15 @@ const AdminPage: React.FC = () => {
 	}, [activeView, isAdmin, fetchAdminNotifications]);
 
 	useEffect(() => {
+		if (!isAdmin) return;
+		document.body.classList.add('admin-page-active');
+
+		return () => {
+			document.body.classList.remove('admin-page-active');
+		};
+	}, [isAdmin]);
+
+	useEffect(() => {
 		const html = document.documentElement;
 		const prevTheme = html.getAttribute('data-theme');
 		html.setAttribute('data-theme', adminTheme === 'dark' ? 'night' : 'light');

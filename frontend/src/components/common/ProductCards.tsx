@@ -83,6 +83,12 @@ const ProductCard: React.FC<ProductCardProps> = ({ comic, isCarousel = false }) 
 	const displayRating = parseFloat(comicData.averageRating) || 0;
 	const totalReviews = parseInt(comicData.totalReviews) || 0;
 	const soldCount = comicData.soldCount || 0;
+	const isDigitalComic =
+		comicData.isDigital === true ||
+		comicData.isDigital === 1 ||
+		comicData.isDigital === '1' ||
+		comicData.isDigital === 'true';
+	const displayViewCount = Number(comicData.viewCount ?? comicData.views ?? 0) || 0;
 
 	return (
 		<div className={`product-card ${isCarousel ? 'carousel-item' : ''}`}>
@@ -108,7 +114,7 @@ const ProductCard: React.FC<ProductCardProps> = ({ comic, isCarousel = false }) 
 						<FiHeart />
 					</button>
 
-					{!comicData.isDigital && (
+					{!isDigitalComic && (
 						<button className="card-action-button" onClick={handleAddToCart}>
 							<FiShoppingCart />
 						</button>
@@ -131,15 +137,15 @@ const ProductCard: React.FC<ProductCardProps> = ({ comic, isCarousel = false }) 
 					)}
 				</div>
 
-				{comicData.isDigital === 1 && (
+				{isDigitalComic && (
 					<div className="card-view-count-section">
 						<span className="card-view-count">
-							{formatViewCount(comicData.viewCount)}
+							{formatViewCount(displayViewCount)}
 						</span>
 					</div>
 				)}
 
-				{!comicData.isDigital && (
+				{!isDigitalComic && (
 					<div className="card-price-row">
 						{hasFlashSale ? (
 							<div className="price-container-fs">

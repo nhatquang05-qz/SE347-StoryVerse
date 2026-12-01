@@ -233,6 +233,7 @@ const SearchPage: React.FC = () => {
 						className={`search-tab-btn ${filters.mediaType === 'physical' ? 'active' : ''}`}
 						onClick={() => {
 							setFilters({ ...filters, mediaType: 'physical' });
+							setSortState((prev) => ({ ...prev, value: null }));
 							setCurrentPage(1);
 						}}
 					>
@@ -242,6 +243,7 @@ const SearchPage: React.FC = () => {
 						className={`search-tab-btn ${filters.mediaType === 'digital' ? 'active' : ''}`}
 						onClick={() => {
 							setFilters({ ...filters, mediaType: 'digital' });
+							setSortState((prev) => ({ ...prev, value: null }));
 							setCurrentPage(1);
 						}}
 					>

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { fetchComicCatalog } from '../../utils/comicCatalog';
+import { selectSingleSort } from '../../utils/filterComics';
 import {
 	SlidersHorizontal,
 	RotateCcw,
@@ -183,11 +184,7 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 		category: K,
 		value: NonNullable<SortState[K]>,
 	) => {
-		if (sortState[category] === value) {
-			onSortChange({ ...sortState, [category]: null }, category);
-		} else {
-			onSortChange({ ...sortState, [category]: value }, category);
-		}
+		onSortChange(selectSingleSort(sortState, category, value), category);
 	};
 
 	const minPercent = ((filters.minPrice || 0) / MAX_RANGE) * 100;

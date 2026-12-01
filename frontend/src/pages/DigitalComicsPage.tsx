@@ -12,7 +12,7 @@ import {
 	RotateCcw,
 } from 'lucide-react';
 import { fetchComicCatalog, parseGenres } from '../utils/comicCatalog';
-import { filterComics, type FilterState } from '../utils/filterComics';
+import { filterComics, selectSingleSort, type FilterState } from '../utils/filterComics';
 import ProductList from '../components/common/ProductList';
 import { type ComicSummary } from '../types/comicTypes';
 import LoadingPage from '../components/common/Loading/LoadingScreen';
@@ -109,10 +109,7 @@ const DigitalComicsPage: React.FC = () => {
 		key: K,
 		value: NonNullable<SortState[K]>,
 	) => {
-		setSortState((prev) => ({
-			...prev,
-			[key]: prev[key] === value ? null : value,
-		}));
+		setSortState((prev) => selectSingleSort(prev, key, value));
 		setCurrentPage(1);
 	};
 

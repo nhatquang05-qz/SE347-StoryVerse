@@ -20,6 +20,7 @@ import { type ComicSummary } from '../types/comicTypes';
 import LoadingPage from '../components/common/Loading/LoadingScreen';
 import Pagination from '../components/common/Pagination';
 import FilterSidebar, { type SortState } from '../components/common/FilterSidebar';
+import { selectSingleSort } from '../utils/filterComics';
 import logoImage from '../assets/images/logo.avif';
 
 import '../assets/styles/ComicsPage.css';
@@ -195,8 +196,7 @@ const CategoryPage: React.FC = () => {
 		key: K,
 		value: NonNullable<SortState[K]>,
 	) => {
-		const nextValue = sortState[key] === value ? null : value;
-		handleSortChange({ ...sortState, [key]: nextValue }, key);
+		handleSortChange(selectSingleSort(sortState, key, value), key);
 	};
 
 	const handleResetAll = () => {

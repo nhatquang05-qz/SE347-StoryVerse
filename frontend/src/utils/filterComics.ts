@@ -10,6 +10,26 @@ export interface FilterState {
 	ratingRange: string[];
 }
 
+export const EMPTY_SORT_STATE: SortState = {
+	time: null,
+	alpha: null,
+	value: null,
+};
+
+export function selectSingleSort<K extends keyof SortState>(
+	currentSort: SortState,
+	category: K,
+	value: NonNullable<SortState[K]>,
+): SortState {
+	if (currentSort[category] === value) {
+		return { ...EMPTY_SORT_STATE };
+	}
+	return {
+		...EMPTY_SORT_STATE,
+		[category]: value,
+	};
+}
+
 export function filterComics(
 	allComics: ComicSummary[],
 	filters: FilterState,

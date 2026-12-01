@@ -1,7 +1,12 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseGenres } from '../../src/utils/comicCatalog.ts';
-import { filterComics, type FilterState } from '../../src/utils/filterComics.ts';
+import {
+	EMPTY_SORT_STATE,
+	filterComics,
+	selectSingleSort,
+	type FilterState,
+} from '../../src/utils/filterComics.ts';
 import { sampleCatalogFixture } from '../fixtures/comics.fixture.ts';
 
 const defaultFilters: FilterState = {
@@ -208,5 +213,26 @@ describe('filterComics', () => {
 			).map((c) => c.id),
 			[4, 3, 2, 1],
 		);
+	});
+});
+
+describe('selectSingleSort', () => {
+	it('allows only one sort option active at a time across time, alpha, and value', () => {
+		const step1 = selectSingleSort(EMPTY_SORT_STATE, 'time', 'newest');
+		assert.deepEqual(step1, { time: 'newest', alpha: null, value: null });
+
+		const step2 = selectSingleSort(step1, 'alpha', 'title-asc');
+		assert.deepEqual(step2, { time: null, alpha: 'title-asc', value: null });
+
+		const step3 = selectSingleSort(step2, 'value', 'views-desc');
+		assert.deepEqual(step3, { time: null, alpha: null, value: 'views-desc' });
+
+		const step4 = selectSingleSort(step3, 'value', 'views-asc');
+		assert.deepEqual(step4, { time: null, alpha: null, value: 'views-asc' });
+	});
+
+	it('clears the active sort option when clicking the same option again', () => {
+		const active = selectSingleSort(EMPTY_SORT_STATE, 'time', 'oldest');
+		assert.deepEqual(selectSingleSort(active, 'time', 'oldest'), EMPTY_SORT_STATE);
 	});
 });
