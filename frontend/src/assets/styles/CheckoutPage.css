@@ -454,3 +454,206 @@
 		align-self: start;
 	}
 }
+
+.checkout-address-label-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.625rem;
+}
+
+.checkout-address-label-row .form-label {
+	margin-bottom: 0;
+}
+
+.checkout-manage-address-link {
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--clr-primary);
+	text-decoration: none;
+	transition: opacity 0.2s ease;
+}
+
+.checkout-manage-address-link:hover {
+	text-decoration: underline;
+	opacity: 0.9;
+}
+
+.checkout-address-list {
+	display: flex;
+	flex-direction: column;
+	gap: 0.75rem;
+}
+
+.checkout-address-option {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.85rem;
+	padding: 0.95rem 1.05rem;
+	border: 2px solid var(--clr-border-light);
+	border-radius: 0.85rem;
+	background-color: var(--clr-card-bg);
+	cursor: pointer;
+	transition:
+		border-color 0.2s ease,
+		background-color 0.2s ease;
+}
+
+.checkout-address-option:hover {
+	border-color: var(--clr-text-secondary);
+}
+
+.checkout-address-option.selected {
+	border-color: var(--clr-primary);
+	background: color-mix(in srgb, var(--clr-primary) 8%, var(--clr-card-bg));
+}
+
+.checkout-address-radio {
+	accent-color: var(--clr-primary);
+	transform: scale(1.15);
+	margin-top: 0.2rem;
+	flex-shrink: 0;
+}
+
+.checkout-address-content {
+	flex: 1;
+	min-width: 0;
+	display: flex;
+	flex-direction: column;
+	gap: 0.35rem;
+}
+
+.checkout-address-header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+
+.checkout-address-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	padding: 0.2rem 0.6rem;
+	border-radius: 999px;
+	font-size: 0.75rem;
+	font-weight: 600;
+	background: color-mix(in srgb, var(--clr-text) 8%, transparent);
+	color: var(--clr-text-secondary);
+}
+
+.checkout-address-badge.is-default {
+	background: color-mix(in srgb, var(--clr-primary) 14%, transparent);
+	color: var(--clr-primary);
+	font-weight: 700;
+}
+
+.checkout-address-phone {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.3rem;
+	font-size: 0.82rem;
+	font-weight: 600;
+	color: var(--clr-text-secondary);
+}
+
+.checkout-address-text {
+	margin: 0;
+	font-size: 0.94rem;
+	line-height: 1.5;
+	color: var(--clr-text);
+	word-break: break-word;
+}
+
+.checkout-address-new-title {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	font-size: 0.94rem;
+	font-weight: 600;
+	color: var(--clr-text);
+}
+
+.checkout-address-new-hint {
+	margin: 0;
+	font-size: 0.83rem;
+	color: var(--clr-text-secondary);
+}
+
+.checkout-new-address-panel {
+	margin-top: 0.85rem;
+	padding: 1rem;
+	border-radius: 0.85rem;
+	border: 1px solid var(--clr-border-light);
+	background: color-mix(in srgb, var(--clr-bg) 55%, var(--clr-card-bg));
+}
+
+.checkout-new-address-grid {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.9rem;
+}
+
+.checkout-sub-field {
+	display: flex;
+	flex-direction: column;
+	gap: 0.4rem;
+}
+
+.checkout-sub-label {
+	font-size: 0.85rem;
+	font-weight: 600;
+	color: var(--clr-text-secondary);
+}
+
+.checkout-select:disabled {
+	opacity: 0.6;
+	cursor: not-allowed;
+}
+
+.checkout-location-error {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 0.75rem;
+	margin-bottom: 0.85rem;
+	padding: 0.65rem 0.85rem;
+	border-radius: 0.65rem;
+	border: 1px solid rgba(239, 68, 68, 0.35);
+	background: rgba(239, 68, 68, 0.08);
+	color: #ef4444;
+	font-size: 0.85rem;
+}
+
+.checkout-retry-btn {
+	padding: 0.35rem 0.7rem;
+	border-radius: 0.5rem;
+	border: 1px solid rgba(239, 68, 68, 0.4);
+	background: transparent;
+	color: inherit;
+	font-size: 0.8rem;
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+}
+
+.checkout-retry-btn:hover {
+	background: rgba(239, 68, 68, 0.14);
+}
+
+.checkout-address-preview {
+	margin: 0.85rem 0 0;
+	padding-top: 0.75rem;
+	border-top: 1px dashed var(--clr-border-light);
+	font-size: 0.88rem;
+	line-height: 1.5;
+	color: var(--clr-text);
+}
+
+@media (max-width: 40rem) {
+	.checkout-new-address-grid {
+		grid-template-columns: 1fr;
+	}
+}

@@ -5,6 +5,7 @@ export interface Address {
 	district: string;
 	city: string;
 	isDefault: boolean;
+	phone?: string;
 }
 
 export interface User {
