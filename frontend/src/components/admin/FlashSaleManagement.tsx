@@ -18,6 +18,7 @@ interface Item {
 	salePrice: number;
 	quantityLimit: number;
 	soldQuantity?: number;
+	stockQuantity?: number;
 	title?: string;
 	originalPrice?: number;
 }
@@ -131,6 +132,8 @@ export default function FlashSaleManagement() {
 						...item,
 						salePrice: Number(item.salePrice),
 						quantityLimit: Number(item.quantityLimit),
+						stockQuantity:
+							item.stockQuantity !== undefined ? Number(item.stockQuantity) : undefined,
 					})),
 				);
 				setQuery('');
@@ -147,7 +150,18 @@ export default function FlashSaleManagement() {
 			setBusy(false);
 		}
 	};
-	const add = (comic: ComicSummary) =>
+	const getItemStock = (item: Item) => {
+		const fromCatalog = comics.find((c) => c.id === item.comicId)?.stockQuantity;
+		if (fromCatalog !== undefined) return Math.max(0, Number(fromCatalog));
+		if (item.stockQuantity !== undefined) return Math.max(0, Number(item.stockQuantity));
+		return 0;
+	};
+	const add = (comic: ComicSummary) => {
+		const stock = Math.max(0, Number(comic.stockQuantity ?? 0));
+		if (stock <= 0) {
+			showToast(`Truyện "${comic.title}" đã hết hàng trong kho.`, 'warning');
+			return;
+		}
 		setItems((previous) =>
 			previous.some((i) => i.comicId === comic.id)
 				? previous
@@ -157,11 +171,13 @@ export default function FlashSaleManagement() {
 							comicId: comic.id,
 							title: comic.title,
 							originalPrice: comic.price,
+							stockQuantity: stock,
 							salePrice: Math.max(1, Math.floor(comic.price * 0.8)),
-							quantityLimit: 10,
+							quantityLimit: Math.min(10, stock),
 						},
 					],
 		);
+	};
 	const update = (id: number, field: 'salePrice' | 'quantityLimit', value: number) =>
 		setItems((previous) =>
 			previous.map((item) => (item.comicId === id ? { ...item, [field]: value } : item)),
@@ -178,17 +194,34 @@ export default function FlashSaleManagement() {
 			return;
 		}
 		for (const item of items) {
-			const original =
-				comics.find((c) => c.id === item.comicId)?.price ?? Number(item.originalPrice);
+			const comic = comics.find((c) => c.id === item.comicId);
+			const original = comic?.price ?? Number(item.originalPrice);
+			const stock = getItemStock(item);
+			const sold = item.soldQuantity || 0;
+			const maxAllowedLimit = sold + stock;
+			if (sold === 0 && stock <= 0) {
+				showToast(
+					`Truyện "${comic?.title || item.title}" đã hết hàng trong kho, vui lòng bỏ khỏi Flashsale.`,
+					'warning',
+				);
+				return;
+			}
 			if (
 				!Number.isInteger(item.salePrice) ||
 				item.salePrice <= 0 ||
 				item.salePrice >= original ||
 				!Number.isInteger(item.quantityLimit) ||
-				item.quantityLimit < Math.max(1, item.soldQuantity || 0)
+				item.quantityLimit < Math.max(1, sold)
 			) {
 				showToast(
 					'Kiểm tra giá sale và hạn mức: giá phải thấp hơn giá gốc, hạn mức không thấp hơn số đã bán.',
+					'warning',
+				);
+				return;
+			}
+			if (item.quantityLimit > maxAllowedLimit) {
+				showToast(
+					`Hạn mức của "${comic?.title || item.title}" (${item.quantityLimit}) vượt quá tồn kho khả dụng (tối đa ${maxAllowedLimit}: đã bán ${sold} + còn kho ${stock}).`,
 					'warning',
 				);
 				return;
@@ -377,12 +410,17 @@ export default function FlashSaleManagement() {
 											const selected = items.some(
 												(i) => i.comicId === comic.id,
 											);
+											const stock = Math.max(
+												0,
+												Number(comic.stockQuantity ?? 0),
+											);
+											const outOfStock = stock <= 0;
 											return (
 												<button
 													type="button"
 													key={comic.id}
 													className={`fsmgmt-comic ${selected ? 'selected' : ''}`}
-													disabled={selected}
+													disabled={selected || outOfStock}
 													onClick={() => add(comic)}
 												>
 													{comic.coverImageUrl && (
@@ -398,11 +436,15 @@ export default function FlashSaleManagement() {
 															{comic.author || 'Chưa rõ tác giả'} · #
 															{comic.id}
 														</small>
-														<span>{money(comic.price)}</span>
+														<span>
+															{money(comic.price)} · Kho: {stock} cuốn
+														</span>
 														<small>
 															{selected
 																? '✓ Đã chọn'
-																: '+ Thêm vào Flashsale'}
+																: outOfStock
+																	? 'Hết hàng trong kho'
+																	: '+ Thêm vào Flashsale'}
 														</small>
 													</span>
 												</button>
@@ -444,6 +486,9 @@ export default function FlashSaleManagement() {
 									{items.map((item) => {
 										const comic = comics.find((c) => c.id === item.comicId);
 										const original = comic?.price ?? Number(item.originalPrice);
+										const stock = getItemStock(item);
+										const sold = item.soldQuantity || 0;
+										const maxAllowedLimit = sold + stock;
 										const discount =
 											original > 0
 												? Number(
@@ -458,8 +503,9 @@ export default function FlashSaleManagement() {
 												<div className="fsmgmt-item-info">
 													{comic?.title || item.title}
 													<small>
-														Giá gốc: {money(original)} · Đã bán:{' '}
-														{item.soldQuantity || 0}
+														Giá gốc: {money(original)} · Tồn kho:{' '}
+														{stock} cuốn · Đã bán: {sold} (Tối đa:{' '}
+														{maxAllowedLimit})
 													</small>
 												</div>
 												<label className="fsmgmt-item-input-group">
@@ -506,11 +552,11 @@ export default function FlashSaleManagement() {
 													/>
 												</label>
 												<label className="fsmgmt-item-input-group">
-													Hạn mức tổng
+													Hạn mức tổng (tối đa {maxAllowedLimit})
 													<input
 														type="number"
-														min={Math.max(1, item.soldQuantity || 0)}
-														max={2147483647}
+														min={Math.max(1, sold)}
+														max={Math.max(1, maxAllowedLimit)}
 														step="1"
 														required
 														className="fsmgmt-input-sm"
@@ -550,7 +596,8 @@ export default function FlashSaleManagement() {
 								</div>
 								<p className="fsmgmt-note">
 									Giá được làm tròn đến đồng; % hiển thị làm tròn 2 chữ số. Hạn
-									mức tổng bao gồm số đã bán.
+									mức tổng bao gồm số đã bán và không được vượt quá (số đã bán +
+									tồn kho hiện tại).
 								</p>
 							</div>
 							<button
@@ -630,6 +677,7 @@ export default function FlashSaleManagement() {
 												<th>Giá gốc</th>
 												<th>Giá sale</th>
 												<th>Đã bán / hạn mức</th>
+												<th>Tồn kho</th>
 											</tr>
 										</thead>
 										<tbody>
@@ -641,6 +689,11 @@ export default function FlashSaleManagement() {
 													<td>
 														{item.soldQuantity || 0} /{' '}
 														{item.quantityLimit}
+													</td>
+													<td>
+														{item.stockQuantity !== undefined
+															? `${item.stockQuantity} cuốn`
+															: '—'}
 													</td>
 												</tr>
 											))}

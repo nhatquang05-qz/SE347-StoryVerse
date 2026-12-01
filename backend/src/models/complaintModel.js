@@ -24,6 +24,7 @@ const normalizeComplaintRow = (row) => {
 	if (!row) return null;
 	return {
 		...row,
+		complaintType: row.complaintType || 'ORDER',
 		images: parseImagesField(row.images),
 	};
 };
@@ -40,8 +41,8 @@ const createComplaintRaw = async ({
 	const connection = getConnection();
 	const normalizedImages = parseImagesField(images);
 	const [result] = await connection.execute(
-		`INSERT INTO complaints (userId, orderId, reason, requestedResolution, description, images, video, status, createdAt)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', NOW())`,
+		`INSERT INTO complaints (userId, complaintType, orderId, reason, requestedResolution, description, images, video, status, createdAt)
+		 VALUES (?, 'ORDER', ?, ?, ?, ?, ?, ?, 'PENDING', NOW())`,
 		[
 			userId,
 			orderId,
@@ -55,11 +56,48 @@ const createComplaintRaw = async ({
 	return result.insertId;
 };
 
+const createRechargeComplaintRaw = async ({
+	userId,
+	transactionId,
+	transactionCode,
+	packId,
+	rechargeAmount,
+	reason,
+	requestedResolution,
+	description,
+	images,
+	video,
+}) => {
+	const connection = getConnection();
+	const normalizedImages = parseImagesField(images);
+	const [result] = await connection.execute(
+		`INSERT INTO complaints (
+			userId, complaintType, orderId, transactionId, transactionCode, packId, rechargeAmount,
+			reason, requestedResolution, description, images, video, status, createdAt
+		)
+		VALUES (?, 'RECHARGE', NULL, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING', NOW())`,
+		[
+			userId,
+			transactionId || null,
+			transactionCode || null,
+			packId || null,
+			rechargeAmount !== undefined && rechargeAmount !== null ? rechargeAmount : null,
+			reason,
+			requestedResolution,
+			description,
+			JSON.stringify(normalizedImages),
+			video || null,
+		],
+	);
+	return result.insertId;
+};
+
 const getComplaintByOrderRaw = async (orderId) => {
 	const connection = getConnection();
-	const [rows] = await connection.execute('SELECT * FROM complaints WHERE orderId = ? LIMIT 1', [
-		orderId,
-	]);
+	const [rows] = await connection.execute(
+		"SELECT * FROM complaints WHERE orderId = ? AND complaintType = 'ORDER' LIMIT 1",
+		[orderId],
+	);
 	return normalizeComplaintRow(rows[0] || null);
 };
 
@@ -72,30 +110,103 @@ const getOrderForComplaintRaw = async (orderId, userId) => {
 	return rows[0] || null;
 };
 
+const getRechargeTransactionForComplaintRaw = async (transactionId, userId) => {
+	const connection = getConnection();
+	const [rows] = await connection.execute(
+		`SELECT id, userId, orderId, transactionCode, amount, status, type, description, createdAt
+		 FROM payment_transactions
+		 WHERE id = ? AND userId = ? AND UPPER(type) IN ('RECHARGE', 'DEPOSIT')
+		 LIMIT 1`,
+		[transactionId, userId],
+	);
+	return rows[0] || null;
+};
+
+const getRechargeComplaintByTransactionIdRaw = async (transactionId) => {
+	const connection = getConnection();
+	const [rows] = await connection.execute(
+		"SELECT * FROM complaints WHERE complaintType = 'RECHARGE' AND transactionId = ? LIMIT 1",
+		[transactionId],
+	);
+	return normalizeComplaintRow(rows[0] || null);
+};
+
+const getMyRechargeComplaintsRaw = async (userId) => {
+	const connection = getConnection();
+	const [rows] = await connection.execute(
+		`SELECT
+			c.*,
+			COALESCE(c.transactionCode, pt.transactionCode) AS transactionCode,
+			COALESCE(c.rechargeAmount, pt.amount) AS rechargeAmount,
+			pt.status AS transactionStatus,
+			pt.description AS transactionDescription,
+			pt.createdAt AS transactionCreatedAt,
+			rp.coins AS packCoins,
+			rp.bonus AS packBonus,
+			rp.price AS packPrice,
+			rp.name AS packName
+		 FROM complaints c
+		 LEFT JOIN payment_transactions pt ON c.transactionId = pt.id
+		 LEFT JOIN recharge_packs rp ON c.packId = rp.id
+		 WHERE c.userId = ? AND c.complaintType = 'RECHARGE'
+		 ORDER BY c.createdAt DESC`,
+		[userId],
+	);
+	return rows.map((row) => normalizeComplaintRow(row));
+};
+
 const isOrderOwner = async (orderId, userId) => {
 	const order = await getOrderForComplaintRaw(orderId, userId);
 	return Boolean(order);
 };
 
-const updateComplaintStatusRaw = async ({
-	id,
-	adminReply,
-	status,
-	resolutionType,
-	adminId,
-	markResolved,
-}) => {
-	const connection = getConnection();
+const lockComplaintByIdTx = async (connection, id) => {
+	const [rows] = await connection.execute('SELECT * FROM complaints WHERE id = ? FOR UPDATE', [
+		id,
+	]);
+	return normalizeComplaintRow(rows[0] || null);
+};
+
+const updateComplaintStatusTx = async (
+	connection,
+	{
+		id,
+		adminReply,
+		status,
+		resolutionType,
+		adminId,
+		markResolved,
+		compensatedCoins,
+		markCompensated,
+	},
+) => {
 	await connection.execute(
 		`UPDATE complaints
 		 SET adminReply = ?,
 			 status = ?,
 			 resolutionType = ?,
 			 adminId = ?,
-			 resolvedAt = CASE WHEN ? THEN COALESCE(resolvedAt, NOW()) ELSE NULL END
+			 resolvedAt = CASE WHEN ? THEN COALESCE(resolvedAt, NOW()) ELSE NULL END,
+			 compensatedCoins = CASE WHEN ? THEN ? ELSE compensatedCoins END,
+			 compensatedAt = CASE WHEN ? THEN COALESCE(compensatedAt, NOW()) ELSE compensatedAt END
 		 WHERE id = ?`,
-		[adminReply, status, resolutionType || null, adminId || null, markResolved ? 1 : 0, id],
+		[
+			adminReply,
+			status,
+			resolutionType || null,
+			adminId || null,
+			markResolved ? 1 : 0,
+			markCompensated ? 1 : 0,
+			markCompensated ? compensatedCoins : null,
+			markCompensated ? 1 : 0,
+			id,
+		],
 	);
+};
+
+const updateComplaintStatusRaw = async (params) => {
+	const connection = getConnection();
+	return updateComplaintStatusTx(connection, params);
 };
 
 const getOrderItemsForOrderIdsRaw = async (orderIds) => {
@@ -145,17 +256,32 @@ const getAllComplaintsRaw = async () => {
 			o.phone AS receiverPhone,
 			o.address AS shippingAddress,
 			o.createdAt AS orderCreatedAt,
-			(
-				SELECT t.transactionCode
-				FROM payment_transactions t
-				WHERE t.orderId COLLATE utf8mb4_unicode_ci = CAST(o.id AS CHAR) COLLATE utf8mb4_unicode_ci
-					AND t.type = 'PURCHASE'
-				ORDER BY t.id DESC
-				LIMIT 1
-			) AS transactionCode
+			COALESCE(
+				c.transactionCode,
+				pt.transactionCode,
+				(
+					SELECT t.transactionCode
+					FROM payment_transactions t
+					WHERE o.id IS NOT NULL
+						AND t.orderId COLLATE utf8mb4_unicode_ci = CAST(o.id AS CHAR) COLLATE utf8mb4_unicode_ci
+						AND t.type = 'PURCHASE'
+					ORDER BY t.id DESC
+					LIMIT 1
+				)
+			) AS transactionCode,
+			COALESCE(c.rechargeAmount, pt.amount) AS rechargeAmount,
+			pt.status AS transactionStatus,
+			pt.description AS transactionDescription,
+			pt.createdAt AS transactionCreatedAt,
+			rp.coins AS packCoins,
+			rp.bonus AS packBonus,
+			rp.price AS packPrice,
+			rp.name AS packName
 		FROM complaints c
 		JOIN users u ON c.userId = u.id
-		JOIN orders o ON c.orderId = o.id
+		LEFT JOIN orders o ON c.orderId = o.id
+		LEFT JOIN payment_transactions pt ON c.transactionId = pt.id
+		LEFT JOIN recharge_packs rp ON c.packId = rp.id
 		ORDER BY
 			CASE c.status
 				WHEN 'PENDING' THEN 0
@@ -171,28 +297,42 @@ const getAllComplaintsRaw = async () => {
 
 	return rows.map((row) => ({
 		...normalizeComplaintRow(row),
-		orderItems: itemsByOrder.get(Number(row.orderId)) || [],
+		orderItems: row.orderId ? itemsByOrder.get(Number(row.orderId)) || [] : [],
 	}));
 };
 
-const getComplaintByIdRaw = async (id) => {
-	const connection = getConnection();
+const getComplaintByIdRaw = async (id, connection = getConnection()) => {
 	const [rows] = await connection.execute(
 		`SELECT
 			c.*,
 			o.status AS orderStatus,
 			o.totalAmount AS orderTotalAmount,
 			o.paymentMethod AS orderPaymentMethod,
-			(
-				SELECT t.transactionCode
-				FROM payment_transactions t
-				WHERE t.orderId COLLATE utf8mb4_unicode_ci = CAST(o.id AS CHAR) COLLATE utf8mb4_unicode_ci
-					AND t.type = 'PURCHASE'
-				ORDER BY t.id DESC
-				LIMIT 1
-			) AS transactionCode
+			COALESCE(
+				c.transactionCode,
+				pt.transactionCode,
+				(
+					SELECT t.transactionCode
+					FROM payment_transactions t
+					WHERE o.id IS NOT NULL
+						AND t.orderId COLLATE utf8mb4_unicode_ci = CAST(o.id AS CHAR) COLLATE utf8mb4_unicode_ci
+						AND t.type = 'PURCHASE'
+					ORDER BY t.id DESC
+					LIMIT 1
+				)
+			) AS transactionCode,
+			COALESCE(c.rechargeAmount, pt.amount) AS rechargeAmount,
+			pt.status AS transactionStatus,
+			pt.description AS transactionDescription,
+			pt.createdAt AS transactionCreatedAt,
+			rp.coins AS packCoins,
+			rp.bonus AS packBonus,
+			rp.price AS packPrice,
+			rp.name AS packName
 		FROM complaints c
-		JOIN orders o ON c.orderId = o.id
+		LEFT JOIN orders o ON c.orderId = o.id
+		LEFT JOIN payment_transactions pt ON c.transactionId = pt.id
+		LEFT JOIN recharge_packs rp ON c.packId = rp.id
 		WHERE c.id = ?
 		LIMIT 1`,
 		[id],
@@ -204,8 +344,14 @@ module.exports = {
 	parseImagesField,
 	isOrderOwner,
 	getOrderForComplaintRaw,
+	getRechargeTransactionForComplaintRaw,
+	getRechargeComplaintByTransactionIdRaw,
+	getMyRechargeComplaintsRaw,
 	createComplaintRaw,
+	createRechargeComplaintRaw,
 	getComplaintByOrderRaw,
+	lockComplaintByIdTx,
+	updateComplaintStatusTx,
 	updateComplaintStatusRaw,
 	getAllComplaintsRaw,
 	getComplaintByIdRaw,

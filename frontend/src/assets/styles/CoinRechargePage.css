@@ -1211,7 +1211,7 @@ html[data-theme='night'] .cr-benefit-icon--emerald {
 .cr-modal-container {
 	background-color: var(--clr-card-bg);
 	width: 100%;
-	max-width: 56rem;
+	max-width: 66rem;
 	max-height: 85vh;
 	border-radius: 1.25rem;
 	display: flex;
@@ -1366,6 +1366,11 @@ html[data-theme='night'] .cr-benefit-icon--emerald {
 	}
 }
 
+.custom-scrollbar {
+	scrollbar-width: thin;
+	scrollbar-color: rgba(148, 163, 184, 0.4) transparent;
+}
+
 .custom-scrollbar::-webkit-scrollbar {
 	width: 6px;
 	height: 6px;
@@ -1376,8 +1381,12 @@ html[data-theme='night'] .cr-benefit-icon--emerald {
 }
 
 .custom-scrollbar::-webkit-scrollbar-thumb {
-	background-color: rgba(148, 163, 184, 0.35);
+	background-color: rgba(148, 163, 184, 0.38);
 	border-radius: 999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+	background-color: rgba(148, 163, 184, 0.65);
 }
 
 /* ---------- Responsive ---------- */
@@ -1448,4 +1457,159 @@ html[data-theme='night'] .cr-benefit-icon--emerald {
 	.cr-skel-btn {
 		animation: none;
 	}
+}
+
+/* ---------- Recharge Complaint & History Tabs ---------- */
+.cr-wallet-actions {
+	display: grid;
+	grid-template-columns: repeat(2, minmax(0, 1fr));
+	gap: 0.55rem;
+}
+
+.cr-complaint-btn {
+	border-color: rgba(245, 158, 11, 0.35);
+	background: rgba(245, 158, 11, 0.12);
+	color: #fde68a;
+}
+
+.cr-complaint-btn:hover {
+	border-color: rgba(251, 191, 36, 0.6);
+	background: rgba(245, 158, 11, 0.22);
+}
+
+.cr-modal-tabs {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 0.75rem;
+	padding: 0.75rem 1.35rem;
+	border-bottom: 1px solid var(--clr-border-light);
+	background: var(--clr-card-bg);
+}
+
+.cr-modal-tab-group {
+	display: inline-flex;
+	gap: 0.4rem;
+	flex-wrap: wrap;
+}
+
+.cr-modal-tab {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.45rem 0.85rem;
+	border-radius: 0.55rem;
+	border: 1px solid var(--clr-border-light);
+	background: transparent;
+	color: var(--clr-text-secondary);
+	font-size: 0.84rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.18s ease;
+}
+
+.cr-modal-tab:hover {
+	color: var(--clr-text);
+	border-color: var(--clr-primary);
+}
+
+.cr-modal-tab.is-active {
+	background: var(--clr-primary);
+	border-color: var(--clr-primary);
+	color: #ffffff;
+}
+
+.cr-manual-complaint-btn {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.35rem;
+	padding: 0.45rem 0.85rem;
+	border-radius: 0.55rem;
+	border: 1px solid rgba(245, 158, 11, 0.4);
+	background: rgba(245, 158, 11, 0.12);
+	color: #b45309;
+	font-size: 0.82rem;
+	font-weight: 700;
+	cursor: pointer;
+	transition: all 0.18s ease;
+}
+
+html[data-theme='night'] .cr-manual-complaint-btn {
+	color: #fbbf24;
+}
+
+.cr-manual-complaint-btn:hover {
+	background: rgba(245, 158, 11, 0.22);
+}
+
+.cr-tx-cmp-btn {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	padding: 0.28rem 0.65rem;
+	border-radius: 999px;
+	border: 1px solid var(--clr-border-light);
+	background: var(--clr-background);
+	color: var(--clr-text);
+	font-size: 0.76rem;
+	font-weight: 600;
+	cursor: pointer;
+	white-space: nowrap;
+	transition: all 0.15s ease;
+}
+
+.cr-tx-cmp-btn:hover {
+	border-color: var(--clr-primary);
+	color: var(--clr-primary);
+}
+
+.cr-tx-cmp-btn--pending {
+	border-color: rgba(245, 158, 11, 0.4);
+	background: rgba(245, 158, 11, 0.12);
+	color: #b45309;
+}
+
+.cr-tx-cmp-btn--processing {
+	border-color: rgba(59, 130, 246, 0.4);
+	background: rgba(59, 130, 246, 0.12);
+	color: #1d4ed8;
+}
+
+.cr-tx-cmp-btn--resolved {
+	border-color: rgba(16, 185, 129, 0.4);
+	background: rgba(16, 185, 129, 0.12);
+	color: #047857;
+}
+
+.cr-tx-cmp-btn--rejected {
+	border-color: rgba(239, 68, 68, 0.4);
+	background: rgba(239, 68, 68, 0.12);
+	color: #b91c1c;
+}
+
+html[data-theme='night'] .cr-tx-cmp-btn--pending {
+	color: #fbbf24;
+}
+
+html[data-theme='night'] .cr-tx-cmp-btn--processing {
+	color: #60a5fa;
+}
+
+html[data-theme='night'] .cr-tx-cmp-btn--resolved {
+	color: #34d399;
+}
+
+html[data-theme='night'] .cr-tx-cmp-btn--rejected {
+	color: #f87171;
+}
+
+.cr-tx-bonus-note {
+	color: #059669;
+	font-weight: 700;
+	font-size: 0.8rem;
+}
+
+html[data-theme='night'] .cr-tx-bonus-note {
+	color: #34d399;
 }

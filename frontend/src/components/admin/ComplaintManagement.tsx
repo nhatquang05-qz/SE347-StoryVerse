@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
 	CheckCircle2,
 	Clock,
+	Coins,
 	ExternalLink,
 	Eye,
 	Image as ImageIcon,
@@ -20,12 +21,16 @@ import { getApiBaseUrl, getApiOrigin } from '../../utils/apiConfig';
 import { formatVndPrice, normalizeOrderImageUrl } from '../../utils/shoppingUtils';
 import type {
 	AdminComplaintRecord,
-	ComplaintResolution,
+	AnyComplaintResolution,
 	ComplaintStatus,
+	ComplaintType,
 } from '../../types/complaintTypes';
 import {
+	ADMIN_RECHARGE_REPLY_TEMPLATES,
 	ADMIN_REPLY_TEMPLATES,
 	COMPLAINT_RESOLUTION_OPTIONS,
+	RECHARGE_COMPLAINT_RESOLUTION_OPTIONS,
+	type AdminReplyTemplate,
 	getComplaintReasonLabel,
 	getComplaintResolutionLabel,
 	getComplaintStatusMeta,
@@ -37,6 +42,7 @@ const API_URL = getApiBaseUrl();
 const SERVER_URL = getApiOrigin(API_URL);
 
 type StatusFilter = 'ALL' | ComplaintStatus;
+type TypeFilter = 'ALL' | ComplaintType;
 
 const STATUS_FILTER_TABS: Array<{ key: StatusFilter; label: string }> = [
 	{ key: 'ALL', label: 'Tất cả' },
@@ -59,16 +65,27 @@ const formatDateTime = (dateString?: string | null): string => {
 	});
 };
 
+const formatTransactionStatus = (status?: string | null): string => {
+	if (!status) return 'Chưa ghi nhận trên hệ thống';
+	const upper = status.toUpperCase();
+	if (upper === 'SUCCESS') return 'Thành công';
+	if (upper === 'FAILED') return 'Thất bại';
+	if (upper === 'PENDING') return 'Đang xử lý';
+	return status;
+};
+
 const ComplaintManagement: React.FC = () => {
 	const [complaints, setComplaints] = useState<AdminComplaintRecord[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [typeFilter, setTypeFilter] = useState<TypeFilter>('ALL');
 	const [statusFilter, setStatusFilter] = useState<StatusFilter>('ALL');
 	const [searchQuery, setSearchQuery] = useState('');
 
 	const [selectedComplaint, setSelectedComplaint] = useState<AdminComplaintRecord | null>(null);
 	const [replyText, setReplyText] = useState('');
 	const [processingStatus, setProcessingStatus] = useState<ComplaintStatus>('PROCESSING');
-	const [resolutionType, setResolutionType] = useState<ComplaintResolution>('REPLACE');
+	const [resolutionType, setResolutionType] = useState<AnyComplaintResolution>('REPLACE');
+	const [compensateCoins, setCompensateCoins] = useState<string>('');
 	const [isSubmitting, setIsSubmitting] = useState(false);
 	const [lightboxUrl, setLightboxUrl] = useState<string | null>(null);
 
@@ -100,49 +117,82 @@ const ComplaintManagement: React.FC = () => {
 		void fetchComplaints();
 	}, [fetchComplaints]);
 
+	const typeCounts = useMemo(() => {
+		let order = 0;
+		let recharge = 0;
+		for (const item of complaints) {
+			if (item.complaintType === 'RECHARGE') recharge += 1;
+			else order += 1;
+		}
+		return { ALL: complaints.length, ORDER: order, RECHARGE: recharge };
+	}, [complaints]);
+
+	const complaintsByType = useMemo(() => {
+		if (typeFilter === 'ALL') return complaints;
+		return complaints.filter((item) => (item.complaintType || 'ORDER') === typeFilter);
+	}, [complaints, typeFilter]);
+
 	const counts = useMemo(() => {
 		const summary: Record<StatusFilter, number> = {
-			ALL: complaints.length,
+			ALL: complaintsByType.length,
 			PENDING: 0,
 			PROCESSING: 0,
 			RESOLVED: 0,
 			REJECTED: 0,
 		};
-		for (const item of complaints) {
+		for (const item of complaintsByType) {
 			if (item.status in summary) {
 				summary[item.status] += 1;
 			}
 		}
 		return summary;
-	}, [complaints]);
+	}, [complaintsByType]);
 
 	const filteredComplaints = useMemo(() => {
 		const q = searchQuery.trim().toLowerCase();
-		return complaints.filter((item) => {
+		return complaintsByType.filter((item) => {
 			if (statusFilter !== 'ALL' && item.status !== statusFilter) {
 				return false;
 			}
 			if (!q) return true;
-			const orderCode = (item.transactionCode || `#${item.orderDisplayId}`).toLowerCase();
+			const refCode = (
+				item.transactionCode ||
+				(item.orderDisplayId ? `#${item.orderDisplayId}` : `#${item.id}`)
+			).toLowerCase();
 			return (
-				orderCode.includes(q) ||
+				refCode.includes(q) ||
 				item.fullName.toLowerCase().includes(q) ||
 				item.email.toLowerCase().includes(q) ||
 				item.description.toLowerCase().includes(q) ||
 				getComplaintReasonLabel(item.reason).toLowerCase().includes(q)
 			);
 		});
-	}, [complaints, statusFilter, searchQuery]);
+	}, [complaintsByType, statusFilter, searchQuery]);
 
 	const handleOpenDetail = (item: AdminComplaintRecord) => {
+		const isRecharge = item.complaintType === 'RECHARGE';
 		setSelectedComplaint(item);
 		setReplyText(item.adminReply || '');
 		setProcessingStatus(item.status === 'PENDING' ? 'PROCESSING' : item.status);
+
+		const options = isRecharge
+			? RECHARGE_COMPLAINT_RESOLUTION_OPTIONS
+			: COMPLAINT_RESOLUTION_OPTIONS;
+		const fallbackRes: AnyComplaintResolution = isRecharge ? 'ADD_COINS' : 'REPLACE';
 		const initialRes = (item.resolutionType ||
 			item.requestedResolution ||
-			'REPLACE') as ComplaintResolution;
-		const isValidRes = COMPLAINT_RESOLUTION_OPTIONS.some((opt) => opt.value === initialRes);
-		setResolutionType(isValidRes ? initialRes : 'REPLACE');
+			fallbackRes) as AnyComplaintResolution;
+		const isValidRes = options.some((opt) => opt.value === initialRes);
+		setResolutionType(isValidRes ? initialRes : fallbackRes);
+
+		if (isRecharge) {
+			const suggestedCoins =
+				item.compensatedCoins ||
+				(item.packCoins ? Number(item.packCoins) + Number(item.packBonus || 0) : 0);
+			setCompensateCoins(suggestedCoins > 0 ? String(suggestedCoins) : '');
+		} else {
+			setCompensateCoins('');
+		}
 	};
 
 	const handleCloseModal = () => {
@@ -150,7 +200,7 @@ const ComplaintManagement: React.FC = () => {
 		setLightboxUrl(null);
 	};
 
-	const handleApplyTemplate = (template: (typeof ADMIN_REPLY_TEMPLATES)[number]) => {
+	const handleApplyTemplate = (template: AdminReplyTemplate) => {
 		setProcessingStatus(template.status);
 		if (template.resolutionType) {
 			setResolutionType(template.resolutionType);
@@ -161,6 +211,13 @@ const ComplaintManagement: React.FC = () => {
 	const handleSubmitReply = async () => {
 		if (!selectedComplaint || !token) return;
 
+		const isRecharge = selectedComplaint.complaintType === 'RECHARGE';
+		const needsCoinCredit =
+			isRecharge &&
+			processingStatus === 'RESOLVED' &&
+			resolutionType === 'ADD_COINS' &&
+			!selectedComplaint.compensatedAt;
+
 		if (
 			(processingStatus === 'RESOLVED' || processingStatus === 'REJECTED') &&
 			replyText.trim().length < 5
@@ -170,6 +227,19 @@ const ComplaintManagement: React.FC = () => {
 				'warning',
 			);
 			return;
+		}
+
+		let parsedCoins: number | undefined;
+		if (needsCoinCredit) {
+			const numericCoins = Number(compensateCoins);
+			if (!Number.isInteger(numericCoins) || numericCoins < 1 || numericCoins > 10000000) {
+				showToast(
+					'Vui lòng nhập số Xu cộng bù hợp lệ (số nguyên từ 1 đến 10.000.000).',
+					'warning',
+				);
+				return;
+			}
+			parsedCoins = numericCoins;
 		}
 
 		setIsSubmitting(true);
@@ -184,6 +254,7 @@ const ComplaintManagement: React.FC = () => {
 					adminReply: replyText.trim(),
 					status: processingStatus,
 					resolutionType: processingStatus === 'RESOLVED' ? resolutionType : null,
+					compensateCoins: parsedCoins,
 				}),
 			});
 
@@ -203,6 +274,10 @@ const ComplaintManagement: React.FC = () => {
 									status: processingStatus,
 									resolutionType:
 										processingStatus === 'RESOLVED' ? resolutionType : null,
+									compensatedCoins:
+										data.complaint?.compensatedCoins ?? c.compensatedCoins,
+									compensatedAt:
+										data.complaint?.compensatedAt ?? c.compensatedAt,
 									resolvedAt:
 										data.complaint?.resolvedAt ??
 										(processingStatus === 'RESOLVED' ||
@@ -226,15 +301,23 @@ const ComplaintManagement: React.FC = () => {
 	};
 
 	const selectedImages = selectedComplaint ? parseComplaintImages(selectedComplaint.images) : [];
+	const selectedIsRecharge = selectedComplaint?.complaintType === 'RECHARGE';
+	const activeTemplates = selectedIsRecharge
+		? ADMIN_RECHARGE_REPLY_TEMPLATES
+		: ADMIN_REPLY_TEMPLATES;
+	const activeResolutionOptions = selectedIsRecharge
+		? RECHARGE_COMPLAINT_RESOLUTION_OPTIONS
+		: COMPLAINT_RESOLUTION_OPTIONS;
 
 	return (
 		<div className="cmp-admin-view">
 			<div className="cmp-admin-header">
 				<div>
-					<h2 className="cmp-admin-title">Giải Quyết Khiếu Nại Sau Mua Hàng</h2>
+					<h2 className="cmp-admin-title">Giải Quyết Khiếu Nại (Đơn Hàng &amp; Nạp Xu)</h2>
 					<p className="cmp-admin-subtitle">
-						Tiếp nhận → Xác minh đơn hàng & minh chứng → Chốt phương án giải quyết &
-						thông báo cho khách hàng.
+						Tiếp nhận → Đối soát đơn hàng / giao dịch VNPay &amp; minh chứng → Chốt
+						phương án xử lý (cộng bù Xu tự động / hoàn tiền / đổi trả) &amp; thông báo
+						cho khách hàng.
 					</p>
 				</div>
 				<button
@@ -245,6 +328,32 @@ const ComplaintManagement: React.FC = () => {
 				>
 					<RefreshCw size={15} />
 					Làm mới
+				</button>
+			</div>
+
+			<div className="cmp-type-filter-bar" role="group" aria-label="Phân loại khiếu nại">
+				<button
+					type="button"
+					className={`cmp-type-pill ${typeFilter === 'ALL' ? 'is-active' : ''}`}
+					onClick={() => setTypeFilter('ALL')}
+				>
+					Tất cả ({typeCounts.ALL})
+				</button>
+				<button
+					type="button"
+					className={`cmp-type-pill ${typeFilter === 'ORDER' ? 'is-active' : ''}`}
+					onClick={() => setTypeFilter('ORDER')}
+				>
+					<Package size={14} />
+					Khiếu nại đơn hàng ({typeCounts.ORDER})
+				</button>
+				<button
+					type="button"
+					className={`cmp-type-pill ${typeFilter === 'RECHARGE' ? 'is-active' : ''}`}
+					onClick={() => setTypeFilter('RECHARGE')}
+				>
+					<Coins size={14} />
+					Khiếu nại nạp xu ({typeCounts.RECHARGE})
 				</button>
 			</div>
 
@@ -302,7 +411,7 @@ const ComplaintManagement: React.FC = () => {
 						type="text"
 						value={searchQuery}
 						onChange={(e) => setSearchQuery(e.target.value)}
-						placeholder="Tìm mã đơn, khách hàng, lý do..."
+						placeholder="Tìm mã đơn, mã GD nạp xu, khách hàng, lý do..."
 					/>
 					{searchQuery && (
 						<button
@@ -330,8 +439,8 @@ const ComplaintManagement: React.FC = () => {
 							<tr>
 								<th>Mã KN</th>
 								<th>Khách hàng</th>
-								<th>Đơn hàng</th>
-								<th>Lý do & Đề xuất</th>
+								<th>Loại &amp; Giao dịch</th>
+								<th>Lý do &amp; Đề xuất</th>
 								<th>Minh chứng</th>
 								<th>Ngày gửi</th>
 								<th>Trạng thái</th>
@@ -342,6 +451,10 @@ const ComplaintManagement: React.FC = () => {
 							{filteredComplaints.map((item) => {
 								const imgs = parseComplaintImages(item.images);
 								const meta = getComplaintStatusMeta(item.status);
+								const isRecharge = item.complaintType === 'RECHARGE';
+								const displayAmount = isRecharge
+									? item.rechargeAmount
+									: item.orderTotalAmount;
 								return (
 									<tr key={item.id}>
 										<td>#{item.id}</td>
@@ -355,17 +468,31 @@ const ComplaintManagement: React.FC = () => {
 										</td>
 										<td>
 											<div className="cmp-order-cell">
+												<span
+													className={`cmp-type-badge ${isRecharge ? 'cmp-type-badge--recharge' : 'cmp-type-badge--order'}`}
+												>
+													{isRecharge ? (
+														<>
+															<Coins size={11} /> Nạp xu
+														</>
+													) : (
+														<>
+															<Package size={11} /> Đơn hàng
+														</>
+													)}
+												</span>
 												<strong className="cmp-order-code">
 													{item.transactionCode ||
-														`#${item.orderDisplayId}`}
+														(item.orderDisplayId
+															? `#${item.orderDisplayId}`
+															: `GD #${item.id}`)}
 												</strong>
-												{item.orderTotalAmount !== undefined && (
-													<span className="cmp-order-amount">
-														{formatVndPrice(
-															Number(item.orderTotalAmount),
-														)}
-													</span>
-												)}
+												{displayAmount !== undefined &&
+													displayAmount !== null && (
+														<span className="cmp-order-amount">
+															{formatVndPrice(Number(displayAmount))}
+														</span>
+													)}
 											</div>
 										</td>
 										<td>
@@ -379,6 +506,16 @@ const ComplaintManagement: React.FC = () => {
 														item.requestedResolution,
 													)}
 												</span>
+												{item.compensatedCoins &&
+													item.compensatedCoins > 0 && (
+														<span className="cmp-compensated-chip">
+															+
+															{Number(
+																item.compensatedCoins,
+															).toLocaleString('vi-VN')}{' '}
+															Xu đã bù
+														</span>
+													)}
 											</div>
 										</td>
 										<td>
@@ -416,7 +553,7 @@ const ComplaintManagement: React.FC = () => {
 												onClick={() => handleOpenDetail(item)}
 											>
 												<Eye size={14} />
-												Xem & Xử lý
+												Xem &amp; Xử lý
 											</button>
 										</td>
 									</tr>
@@ -432,7 +569,11 @@ const ComplaintManagement: React.FC = () => {
 					<div className="cmp-modal-box" onClick={(e) => e.stopPropagation()}>
 						<div className="cmp-modal-header">
 							<div>
-								<h3>Xử lý khiếu nại #{selectedComplaint.id}</h3>
+								<h3>
+									Xử lý khiếu nại{' '}
+									{selectedIsRecharge ? 'nạp xu' : 'đơn hàng'} #
+									{selectedComplaint.id}
+								</h3>
 								<span className="cmp-modal-sub">
 									Gửi lúc {formatDateTime(selectedComplaint.createdAt)} · Khách
 									hàng: {selectedComplaint.fullName} ({selectedComplaint.email})
@@ -449,81 +590,141 @@ const ComplaintManagement: React.FC = () => {
 						</div>
 
 						<div className="cmp-modal-body">
-							{/* Block 1: Order context */}
-							<section className="cmp-section-card">
-								<div className="cmp-section-title">
-									<Package size={16} />
-									Thông tin đơn hàng liên quan
-								</div>
-								<div className="cmp-order-meta-grid">
-									<div>
-										<span className="cmp-meta-label">Mã đơn hàng</span>
-										<strong className="cmp-order-code">
-											{selectedComplaint.transactionCode ||
-												`#${selectedComplaint.orderDisplayId}`}
-										</strong>
+							{/* Block 1: Context (Order or Recharge) */}
+							{selectedIsRecharge ? (
+								<section className="cmp-section-card">
+									<div className="cmp-section-title">
+										<Coins size={16} />
+										Thông tin giao dịch nạp xu liên quan
 									</div>
-									<div>
-										<span className="cmp-meta-label">Tổng thanh toán</span>
-										<strong>
-											{selectedComplaint.orderTotalAmount !== undefined
-												? formatVndPrice(
-														Number(selectedComplaint.orderTotalAmount),
-													)
-												: '—'}
-										</strong>
+									<div className="cmp-order-meta-grid">
+										<div>
+											<span className="cmp-meta-label">Mã giao dịch</span>
+											<strong className="cmp-order-code">
+												{selectedComplaint.transactionCode ||
+													'Khách không cung cấp'}
+											</strong>
+										</div>
+										<div>
+											<span className="cmp-meta-label">
+												Số tiền thanh toán
+											</span>
+											<strong>
+												{selectedComplaint.rechargeAmount
+													? formatVndPrice(
+															Number(
+																selectedComplaint.rechargeAmount,
+															),
+														)
+													: '—'}
+											</strong>
+										</div>
+										<div>
+											<span className="cmp-meta-label">Gói nạp xu</span>
+											<strong>
+												{selectedComplaint.packCoins
+													? `${Number(selectedComplaint.packCoins).toLocaleString('vi-VN')} Xu${selectedComplaint.packBonus ? ` (+${Number(selectedComplaint.packBonus).toLocaleString('vi-VN')} thưởng)` : ''}`
+													: 'Không xác định'}
+											</strong>
+										</div>
+										<div>
+											<span className="cmp-meta-label">
+												Trạng thái GD trên hệ thống
+											</span>
+											<strong>
+												{formatTransactionStatus(
+													selectedComplaint.transactionStatus,
+												)}
+											</strong>
+										</div>
 									</div>
-									<div>
-										<span className="cmp-meta-label">Phương thức TT</span>
-										<strong>
-											{selectedComplaint.orderPaymentMethod || '—'}
-										</strong>
-									</div>
-									<div>
-										<span className="cmp-meta-label">Người nhận / SĐT</span>
-										<strong>
-											{selectedComplaint.receiverName ||
-												selectedComplaint.fullName}{' '}
-											{selectedComplaint.receiverPhone
-												? `· ${selectedComplaint.receiverPhone}`
-												: ''}
-										</strong>
-									</div>
-								</div>
-
-								{selectedComplaint.orderItems &&
-									selectedComplaint.orderItems.length > 0 && (
-										<div className="cmp-order-items">
-											{selectedComplaint.orderItems.map((oi) => (
-												<div key={oi.id} className="cmp-order-item-row">
-													<img
-														src={normalizeOrderImageUrl(
-															oi.coverImageUrl,
-															SERVER_URL,
-														)}
-														alt={oi.title}
-														className="cmp-order-item-thumb"
-													/>
-													<div className="cmp-order-item-info">
-														<span className="cmp-order-item-title">
-															{oi.title}
-														</span>
-														<span className="cmp-order-item-meta">
-															SL: ×{oi.quantity} · Đơn giá:{' '}
-															{formatVndPrice(Number(oi.price))}
-														</span>
-													</div>
-												</div>
-											))}
+									{selectedComplaint.transactionDescription && (
+										<div className="cmp-description-box">
+											Ghi chú hệ thống:{' '}
+											{selectedComplaint.transactionDescription}
 										</div>
 									)}
-							</section>
+								</section>
+							) : (
+								<section className="cmp-section-card">
+									<div className="cmp-section-title">
+										<Package size={16} />
+										Thông tin đơn hàng liên quan
+									</div>
+									<div className="cmp-order-meta-grid">
+										<div>
+											<span className="cmp-meta-label">Mã đơn hàng</span>
+											<strong className="cmp-order-code">
+												{selectedComplaint.transactionCode ||
+													`#${selectedComplaint.orderDisplayId}`}
+											</strong>
+										</div>
+										<div>
+											<span className="cmp-meta-label">Tổng thanh toán</span>
+											<strong>
+												{selectedComplaint.orderTotalAmount !== undefined
+													? formatVndPrice(
+															Number(
+																selectedComplaint.orderTotalAmount,
+															),
+														)
+													: '—'}
+											</strong>
+										</div>
+										<div>
+											<span className="cmp-meta-label">Phương thức TT</span>
+											<strong>
+												{selectedComplaint.orderPaymentMethod || '—'}
+											</strong>
+										</div>
+										<div>
+											<span className="cmp-meta-label">
+												Người nhận / SĐT
+											</span>
+											<strong>
+												{selectedComplaint.receiverName ||
+													selectedComplaint.fullName}{' '}
+												{selectedComplaint.receiverPhone
+													? `· ${selectedComplaint.receiverPhone}`
+													: ''}
+											</strong>
+										</div>
+									</div>
+
+									{selectedComplaint.orderItems &&
+										selectedComplaint.orderItems.length > 0 && (
+											<div className="cmp-order-items">
+												{selectedComplaint.orderItems.map((oi) => (
+													<div key={oi.id} className="cmp-order-item-row">
+														<img
+															src={normalizeOrderImageUrl(
+																oi.coverImageUrl,
+																SERVER_URL,
+															)}
+															alt={oi.title}
+															className="cmp-order-item-thumb"
+														/>
+														<div className="cmp-order-item-info">
+															<span className="cmp-order-item-title">
+																{oi.title}
+															</span>
+															<span className="cmp-order-item-meta">
+																SL: ×{oi.quantity} · Đơn giá:{' '}
+																{formatVndPrice(Number(oi.price))}
+															</span>
+														</div>
+													</div>
+												))}
+											</div>
+										)}
+								</section>
+							)}
 
 							{/* Block 2: Complaint Details & Proof Media */}
 							<section className="cmp-section-card">
 								<div className="cmp-section-title">
 									<ImageIcon size={16} />
-									Nội dung khiếu nại & Minh chứng
+									Nội dung khiếu nại &amp; Minh chứng
 								</div>
 
 								<div className="cmp-detail-grid">
@@ -595,13 +796,13 @@ const ComplaintManagement: React.FC = () => {
 							<section className="cmp-section-card cmp-resolution-section">
 								<div className="cmp-section-title">
 									<ShieldCheck size={16} />
-									Cập nhật xử lý & Phản hồi khách hàng
+									Cập nhật xử lý &amp; Phản hồi khách hàng
 								</div>
 
 								<div className="cmp-quick-templates">
 									<span className="cmp-meta-label">Mẫu phản hồi nhanh:</span>
 									<div className="cmp-template-chips">
-										{ADMIN_REPLY_TEMPLATES.map((tpl) => (
+										{activeTemplates.map((tpl) => (
 											<button
 												type="button"
 												key={tpl.label}
@@ -631,7 +832,7 @@ const ComplaintManagement: React.FC = () => {
 										>
 											<option value="PENDING">Chờ tiếp nhận</option>
 											<option value="PROCESSING">
-												Đang xác minh & xử lý
+												Đang xác minh &amp; xử lý
 											</option>
 											<option value="RESOLVED">
 												Chấp nhận (Đã giải quyết)
@@ -654,11 +855,11 @@ const ComplaintManagement: React.FC = () => {
 												value={resolutionType}
 												onChange={(e) =>
 													setResolutionType(
-														e.target.value as ComplaintResolution,
+														e.target.value as AnyComplaintResolution,
 													)
 												}
 											>
-												{COMPLAINT_RESOLUTION_OPTIONS.map((opt) => (
+												{activeResolutionOptions.map((opt) => (
 													<option key={opt.value} value={opt.value}>
 														{opt.label}
 													</option>
@@ -667,6 +868,58 @@ const ComplaintManagement: React.FC = () => {
 										</div>
 									)}
 								</div>
+
+								{selectedIsRecharge &&
+									processingStatus === 'RESOLVED' &&
+									resolutionType === 'ADD_COINS' && (
+										<div className="cmp-compensate-box">
+											{selectedComplaint.compensatedAt ? (
+												<div className="cmp-compensated-done">
+													<CheckCircle2 size={17} />
+													<span>
+														Đã cộng bù +
+														{Number(
+															selectedComplaint.compensatedCoins || 0,
+														).toLocaleString('vi-VN')}{' '}
+														Xu vào ví khách hàng lúc{' '}
+														{formatDateTime(
+															selectedComplaint.compensatedAt,
+														)}{' '}
+														(hệ thống tự động chống cộng trùng).
+													</span>
+												</div>
+											) : (
+												<>
+													<label
+														className="cmp-form-label"
+														htmlFor="cmp-compensate-coins"
+													>
+														Số Xu cộng bù vào ví khách hàng{' '}
+														<span className="cmp-required">*</span>
+													</label>
+													<input
+														id="cmp-compensate-coins"
+														type="number"
+														min={1}
+														max={10000000}
+														step={1}
+														className="cmp-form-input"
+														value={compensateCoins}
+														onChange={(e) =>
+															setCompensateCoins(e.target.value)
+														}
+														placeholder="Nhập số Xu cần cộng bù (ví dụ: 550)"
+													/>
+													<p className="cmp-compensate-hint">
+														Khi bấm lưu, hệ thống sẽ tự động cộng trực
+														tiếp số Xu này (kèm EXP tương ứng) vào tài
+														khoản của {selectedComplaint.fullName} và
+														gửi thông báo nạp xu.
+													</p>
+												</>
+											)}
+										</div>
+									)}
 
 								<div className="cmp-form-group">
 									<label className="cmp-form-label" htmlFor="cmp-reply-text">
@@ -682,7 +935,11 @@ const ComplaintManagement: React.FC = () => {
 										rows={4}
 										value={replyText}
 										onChange={(e) => setReplyText(e.target.value)}
-										placeholder="Nhập rõ kết quả xác minh, phương án hoàn tiền/đổi trả hoặc lý do từ chối..."
+										placeholder={
+											selectedIsRecharge
+												? 'Nhập rõ kết quả đối soát VNPay, số Xu đã cộng bù hoặc lý do từ chối...'
+												: 'Nhập rõ kết quả xác minh, phương án hoàn tiền/đổi trả hoặc lý do từ chối...'
+										}
 									/>
 								</div>
 							</section>

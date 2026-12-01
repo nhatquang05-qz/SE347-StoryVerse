@@ -22,6 +22,8 @@ import {
 	FiShoppingBag,
 	FiUsers,
 	FiLayers,
+	FiDollarSign,
+	FiZap,
 } from 'react-icons/fi';
 import { useAuth } from '../../contexts/AuthContext';
 import type { AdminView } from '../../pages/AdminPage';
@@ -40,7 +42,7 @@ ChartJS.register(
 
 const API = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
 
-type Period = 'day' | 'month' | 'year';
+type Period = 'day' | 'month' | 'year' | 'all';
 
 interface Point {
 	date: string;
@@ -60,7 +62,20 @@ interface Transaction {
 }
 
 interface DashboardData {
-	stats: { revenue: number; users: number; orders: number; comics: number };
+	stats: {
+		revenue: number;
+		orderRevenue?: number;
+		orderCost?: number;
+		orderProfit?: number;
+		rechargeRevenue?: number;
+		rechargeCount?: number;
+		totalRevenue?: number;
+		actualProfit?: number;
+		profitMargin?: number;
+		users: number;
+		orders: number;
+		comics: number;
+	};
 	operations?: { pending: number; shipping: number; paymentFailed?: number };
 	inventory?: {
 		physicalTitles: number;
@@ -69,7 +84,13 @@ interface DashboardData {
 		outOfStockCount: number;
 		lowStockCount: number;
 	};
-	charts: { revenue: Point[]; users: Point[]; orders: Point[] };
+	charts: {
+		revenue: Point[];
+		recharge?: Point[];
+		profit?: Point[];
+		users: Point[];
+		orders: Point[];
+	};
 	transactions: Transaction[];
 	topComics: {
 		id: number;
@@ -87,6 +108,7 @@ const periods: { key: Period; label: string }[] = [
 	{ key: 'day', label: 'Hôm nay' },
 	{ key: 'month', label: 'Tháng này' },
 	{ key: 'year', label: 'Năm nay' },
+	{ key: 'all', label: 'Toàn thời gian' },
 ];
 
 const number = (value: number) => Number(value || 0).toLocaleString('vi-VN');
@@ -104,7 +126,8 @@ const typeLabel = (type: string) =>
 const paymentLabel = (label: string) =>
 	({
 		COD: 'Thanh toán khi nhận hàng',
-		VNPAY: 'VNPay',
+		VNPAY: 'VNPay (Đơn hàng)',
+		RECHARGE_VNPAY: 'Nạp xu (VNPay)',
 		MOMO: 'MoMo',
 		BANK_TRANSFER: 'Chuyển khoản',
 	})[label?.toUpperCase()] || label;
@@ -147,7 +170,20 @@ export default function DashboardView({
 		responsive: true,
 		maintainAspectRatio: false,
 		plugins: {
-			legend: { display: false },
+			legend: {
+				display: true,
+				position: 'top',
+				align: 'end',
+				labels: {
+					color: tickColor,
+					usePointStyle: true,
+					pointStyle: 'circle',
+					boxWidth: 8,
+					boxHeight: 8,
+					padding: 14,
+					font: { size: 11, weight: 600 },
+				},
+			},
 			tooltip: {
 				backgroundColor: tooltipBg,
 				titleColor: '#f8fafc',
@@ -156,7 +192,10 @@ export default function DashboardView({
 				borderWidth: 1,
 				padding: 10,
 				cornerRadius: 8,
-				callbacks: { label: (context) => ` ${currency(Number(context.parsed.y))}` },
+				callbacks: {
+					label: (context) =>
+						` ${context.dataset.label || ''}: ${currency(Number(context.parsed.y))}`,
+				},
 			},
 		},
 		interaction: { intersect: false, mode: 'index' },
@@ -263,6 +302,36 @@ export default function DashboardView({
 	const totalSource = revenueSources.reduce((sum, source) => sum + source.value, 0);
 	const genreMax = Math.max(1, ...(data?.genreStats.data.map(Number) || []));
 
+	const orderRevenue = data ? Number(data.stats.orderRevenue ?? data.stats.revenue ?? 0) : 0;
+	const orderCost = data ? Number(data.stats.orderCost ?? 0) : 0;
+	const orderProfit = data ? Number(data.stats.orderProfit ?? orderRevenue - orderCost) : 0;
+	const rechargeRevenue = data ? Number(data.stats.rechargeRevenue ?? 0) : 0;
+	const rechargeCount = data ? Number(data.stats.rechargeCount ?? 0) : 0;
+	const totalRevenue = data ? Number(data.stats.totalRevenue ?? orderRevenue + rechargeRevenue) : 0;
+	const actualProfit = data ? Number(data.stats.actualProfit ?? orderProfit + rechargeRevenue) : 0;
+	const profitMargin = data ? Number(data.stats.profitMargin ?? 0) : 0;
+
+	const orderChartMap = new Map(
+		(data?.charts.revenue || []).map((p) => [p.date, Number(p.total || 0)]),
+	);
+	const rechargeChartMap = new Map(
+		(data?.charts.recharge || []).map((p) => [p.date, Number(p.total || 0)]),
+	);
+	const profitChartMap = new Map(
+		(data?.charts.profit || []).map((p) => [p.date, Number(p.total || 0)]),
+	);
+	const mergedChartDates = [
+		...new Set([
+			...orderChartMap.keys(),
+			...rechargeChartMap.keys(),
+			...profitChartMap.keys(),
+		]),
+	].sort();
+
+	const profitColor = isDark ? '#34d399' : '#10b981';
+	const profitArea = isDark ? 'rgba(52, 211, 153, 0.14)' : 'rgba(16, 185, 129, 0.12)';
+	const rechargeColor = isDark ? '#fbbf24' : '#f59e0b';
+
 	return (
 		<div className="overview">
 			<header className="overview-header">
@@ -333,7 +402,23 @@ export default function DashboardView({
 			) : (
 				data && (
 					<>
-						<section className="overview-metrics" aria-label="Chỉ số trong kỳ">
+						<section className="overview-finance-metrics" aria-label="Tài chính trong kỳ">
+							<div className="overview-metric overview-metric-profit">
+								<div className="overview-metric-top">
+									<span className="overview-metric-label">Lợi nhuận thực tế</span>
+									<span className="overview-metric-icon is-hero">
+										<FiDollarSign />
+									</span>
+								</div>
+								<strong className="overview-metric-value">
+									{currency(actualProfit)}
+								</strong>
+								<small className="overview-metric-hint">
+									Biên LN {profitMargin}% · Tổng thu {currency(totalRevenue)} − Giá
+									vốn {currency(orderCost)}
+								</small>
+							</div>
+
 							<div className="overview-metric overview-metric-primary">
 								<div className="overview-metric-top">
 									<span className="overview-metric-label">Doanh thu đơn hàng</span>
@@ -342,13 +427,31 @@ export default function DashboardView({
 									</span>
 								</div>
 								<strong className="overview-metric-value">
-									{currency(data.stats.revenue)}
+									{currency(orderRevenue)}
 								</strong>
 								<small className="overview-metric-hint">
-									Đã thanh toán / hoàn thành · {periodLabel.toLowerCase()}
+									LN đơn: {currency(orderProfit)} · Giá vốn: {currency(orderCost)}
 								</small>
 							</div>
 
+							<div className="overview-metric overview-metric-recharge">
+								<div className="overview-metric-top">
+									<span className="overview-metric-label">Doanh thu nạp xu</span>
+									<span className="overview-metric-icon is-hero">
+										<FiZap />
+									</span>
+								</div>
+								<strong className="overview-metric-value">
+									{currency(rechargeRevenue)}
+								</strong>
+								<small className="overview-metric-hint">
+									{number(rechargeCount)} lượt nạp thành công ·{' '}
+									{periodLabel.toLowerCase()}
+								</small>
+							</div>
+						</section>
+
+						<section className="overview-metrics overview-metrics--ops" aria-label="Chỉ số vận hành trong kỳ">
 							<button
 								type="button"
 								className="overview-metric overview-metric-interactive"
@@ -420,38 +523,73 @@ export default function DashboardView({
 								<div className="overview-panel-heading">
 									<div>
 										<span className="overview-kicker">KINH DOANH</span>
-										<h2>Diễn biến doanh thu</h2>
+										<h2>Diễn biến doanh thu &amp; lợi nhuận</h2>
 									</div>
 									<span className="overview-unit">VNĐ · {periodLabel}</span>
 								</div>
 
 								<div className="overview-line-chart">
-									{data.charts.revenue.length ? (
+									{mergedChartDates.length ? (
 										<Line
-											aria-label={`Biểu đồ doanh thu ${periodLabel.toLowerCase()}`}
+											aria-label={`Biểu đồ doanh thu và lợi nhuận ${periodLabel.toLowerCase()}`}
 											role="img"
 											options={themedLineOptions}
 											data={{
-												labels: data.charts.revenue.map((p) =>
-													chartLabel(p.date),
-												),
+												labels: mergedChartDates.map((d) => chartLabel(d)),
 												datasets: [
 													{
-														label: 'Doanh thu',
-														data: data.charts.revenue.map((p) =>
-															Number(p.total),
+														label: 'Lợi nhuận thực tế',
+														data: mergedChartDates.map(
+															(d) => profitChartMap.get(d) ?? 0,
 														),
-														borderColor: accentColor,
-														backgroundColor: accentArea,
+														borderColor: profitColor,
+														backgroundColor: profitArea,
 														fill: true,
 														borderWidth: 2.5,
 														tension: 0.32,
 														pointRadius:
-															data.charts.revenue.length === 1
-																? 5
-																: 3,
+															mergedChartDates.length === 1 ? 5 : 3,
+														pointHoverRadius: 6,
+														pointBackgroundColor: profitColor,
+														pointBorderColor: isDark
+															? '#161f2e'
+															: '#ffffff',
+														pointBorderWidth: 2,
+													},
+													{
+														label: 'Doanh thu đơn hàng',
+														data: mergedChartDates.map(
+															(d) => orderChartMap.get(d) ?? 0,
+														),
+														borderColor: accentColor,
+														backgroundColor: accentArea,
+														fill: false,
+														borderWidth: 2,
+														tension: 0.32,
+														pointRadius:
+															mergedChartDates.length === 1 ? 5 : 2.5,
 														pointHoverRadius: 6,
 														pointBackgroundColor: accentColor,
+														pointBorderColor: isDark
+															? '#161f2e'
+															: '#ffffff',
+														pointBorderWidth: 2,
+													},
+													{
+														label: 'Doanh thu nạp xu',
+														data: mergedChartDates.map(
+															(d) => rechargeChartMap.get(d) ?? 0,
+														),
+														borderColor: rechargeColor,
+														backgroundColor: 'transparent',
+														fill: false,
+														borderWidth: 2,
+														borderDash: [5, 4],
+														tension: 0.32,
+														pointRadius:
+															mergedChartDates.length === 1 ? 5 : 2.5,
+														pointHoverRadius: 6,
+														pointBackgroundColor: rechargeColor,
 														pointBorderColor: isDark
 															? '#161f2e'
 															: '#ffffff',

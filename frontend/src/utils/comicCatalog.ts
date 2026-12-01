@@ -47,6 +47,10 @@ export async function fetchComicCatalog(
 				isDigital: [true, 1, '1', 'true'].includes(comic.isDigital),
 				genres: parseGenres(comic.genres),
 				price: Number(comic.price) || 0,
+				stockQuantity:
+					comic.stockQuantity !== undefined && comic.stockQuantity !== null
+						? Number(comic.stockQuantity)
+						: undefined,
 				views: Number(comic.viewCount ?? comic.views) || 0,
 				averageRating: Number(comic.averageRating) || 0,
 			})),

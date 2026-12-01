@@ -1,7 +1,10 @@
 import type {
+	AnyComplaintResolution,
 	ComplaintReason,
 	ComplaintResolution,
 	ComplaintStatus,
+	RechargeComplaintReason,
+	RechargeComplaintResolution,
 } from '../types/complaintTypes';
 
 export interface ComplaintOption<T extends string> {
@@ -38,6 +41,34 @@ export const COMPLAINT_REASON_OPTIONS: ComplaintOption<ComplaintReason>[] = [
 	},
 ];
 
+export const RECHARGE_COMPLAINT_REASON_OPTIONS: ComplaintOption<RechargeComplaintReason>[] = [
+	{
+		value: 'DEDUCTED_NO_COINS',
+		label: 'Đã trừ tiền nhưng chưa nhận được Xu',
+		description: 'Tài khoản ngân hàng/VNPay đã bị trừ tiền nhưng số dư Xu chưa được cộng.',
+	},
+	{
+		value: 'WRONG_COIN_AMOUNT',
+		label: 'Cộng thiếu Xu / thiếu Xu thưởng (Bonus)',
+		description: 'Số Xu nhận được ít hơn so với mô tả của gói nạp đã thanh toán.',
+	},
+	{
+		value: 'DUPLICATE_CHARGE',
+		label: 'Bị trừ tiền nhiều lần cho 1 giao dịch',
+		description: 'Ngân hàng ghi nhận trừ tiền trùng lặp cho cùng một lần nạp xu.',
+	},
+	{
+		value: 'VNPAY_ERROR',
+		label: 'Lỗi cổng thanh toán VNPay / treo giao dịch',
+		description: 'Giao dịch bị gián đoạn, báo lỗi hoặc quay về trang thanh toán không thành công.',
+	},
+	{
+		value: 'OTHER',
+		label: 'Vấn đề nạp xu khác',
+		description: 'Các sự cố khác phát sinh trong quá trình nạp xu vào tài khoản.',
+	},
+];
+
 export const COMPLAINT_RESOLUTION_OPTIONS: ComplaintOption<ComplaintResolution>[] = [
 	{
 		value: 'REPLACE',
@@ -61,6 +92,25 @@ export const COMPLAINT_RESOLUTION_OPTIONS: ComplaintOption<ComplaintResolution>[
 	},
 ];
 
+export const RECHARGE_COMPLAINT_RESOLUTION_OPTIONS: ComplaintOption<RechargeComplaintResolution>[] =
+	[
+		{
+			value: 'ADD_COINS',
+			label: 'Cộng bù Xu vào tài khoản',
+			description: 'Đối soát giao dịch và cộng đủ số Xu (kèm Xu thưởng) vào ví StoryVerse.',
+		},
+		{
+			value: 'REFUND',
+			label: 'Hoàn tiền về tài khoản / VNPay',
+			description: 'Hoàn lại số tiền đã thanh toán về tài khoản ngân hàng hoặc ví thanh toán.',
+		},
+		{
+			value: 'OTHER',
+			label: 'Giải pháp hỗ trợ khác',
+			description: 'Trao đổi trực tiếp với bộ phận hỗ trợ giao dịch của StoryVerse.',
+		},
+	];
+
 export const COMPLAINT_STATUS_META: Record<
 	ComplaintStatus,
 	{ label: string; shortLabel: string; description: string; badgeClass: string }
@@ -74,7 +124,7 @@ export const COMPLAINT_STATUS_META: Record<
 	PROCESSING: {
 		label: 'Đang xác minh & xử lý',
 		shortLabel: 'Đang xử lý',
-		description: 'StoryVerse đang đối chiếu đơn hàng và minh chứng để đưa ra phương án hỗ trợ.',
+		description: 'StoryVerse đang đối chiếu giao dịch và minh chứng để đưa ra phương án hỗ trợ.',
 		badgeClass: 'processing',
 	},
 	RESOLVED: {
@@ -91,12 +141,14 @@ export const COMPLAINT_STATUS_META: Record<
 	},
 };
 
-export const ADMIN_REPLY_TEMPLATES: Array<{
+export interface AdminReplyTemplate {
 	label: string;
 	status: ComplaintStatus;
-	resolutionType?: ComplaintResolution;
+	resolutionType?: AnyComplaintResolution;
 	text: string;
-}> = [
+}
+
+export const ADMIN_REPLY_TEMPLATES: AdminReplyTemplate[] = [
 	{
 		label: 'Đang xác minh',
 		status: 'PROCESSING',
@@ -118,6 +170,31 @@ export const ADMIN_REPLY_TEMPLATES: Array<{
 		label: 'Từ chối (thiếu minh chứng)',
 		status: 'REJECTED',
 		text: 'Rất tiếc StoryVerse chưa thể chấp nhận khiếu nại do minh chứng cung cấp chưa thể hiện rõ tình trạng sản phẩm/kiện hàng lúc nhận. Nếu cần hỗ trợ thêm, vui lòng liên hệ CSKH kèm thông tin bổ sung.',
+	},
+];
+
+export const ADMIN_RECHARGE_REPLY_TEMPLATES: AdminReplyTemplate[] = [
+	{
+		label: 'Đang đối soát VNPay',
+		status: 'PROCESSING',
+		text: 'StoryVerse đã tiếp nhận khiếu nại nạp xu và biên lai của bạn. Chúng tôi đang đối soát giao dịch với cổng thanh toán VNPay/ngân hàng và sẽ phản hồi kết quả trong vòng 24 giờ.',
+	},
+	{
+		label: 'Chấp nhận cộng bù Xu',
+		status: 'RESOLVED',
+		resolutionType: 'ADD_COINS',
+		text: 'StoryVerse đã đối soát thành công giao dịch nạp xu của bạn và tiến hành cộng bù Xu trực tiếp vào tài khoản. Xin lỗi bạn vì sự bất tiện này!',
+	},
+	{
+		label: 'Chấp nhận hoàn tiền',
+		status: 'RESOLVED',
+		resolutionType: 'REFUND',
+		text: 'StoryVerse xác nhận giao dịch bị trừ tiền trùng/lỗi và đã chuyển yêu cầu hoàn tiền về tài khoản thanh toán của bạn. Tiền sẽ về trong 1–3 ngày làm việc.',
+	},
+	{
+		label: 'Từ chối (chưa ghi nhận tiền)',
+		status: 'REJECTED',
+		text: 'Qua đối soát với cổng thanh toán VNPay, hệ thống chưa ghi nhận khoản tiền thành công cho mã giao dịch này (hoặc giao dịch đã được cộng Xu đầy đủ). Vui lòng kiểm tra lại sao kê ngân hàng hoặc gửi thêm ảnh biên lai chi tiết.',
 	},
 ];
 
@@ -157,14 +234,22 @@ export const parseComplaintImages = (rawImages: unknown): string[] => {
 };
 
 export const getComplaintReasonLabel = (reason?: string | null): string => {
-	const found = COMPLAINT_REASON_OPTIONS.find((opt) => opt.value === reason);
-	return found ? found.label : 'Vấn đề khác';
+	const foundOrder = COMPLAINT_REASON_OPTIONS.find((opt) => opt.value === reason);
+	if (foundOrder) return foundOrder.label;
+	const foundRecharge = RECHARGE_COMPLAINT_REASON_OPTIONS.find((opt) => opt.value === reason);
+	if (foundRecharge) return foundRecharge.label;
+	return 'Vấn đề khác';
 };
 
 export const getComplaintResolutionLabel = (resolution?: string | null): string => {
 	if (!resolution) return 'Chưa xác định';
-	const found = COMPLAINT_RESOLUTION_OPTIONS.find((opt) => opt.value === resolution);
-	return found ? found.label : 'Giải pháp hỗ trợ khác';
+	const foundOrder = COMPLAINT_RESOLUTION_OPTIONS.find((opt) => opt.value === resolution);
+	if (foundOrder) return foundOrder.label;
+	const foundRecharge = RECHARGE_COMPLAINT_RESOLUTION_OPTIONS.find(
+		(opt) => opt.value === resolution,
+	);
+	if (foundRecharge) return foundRecharge.label;
+	return 'Giải pháp hỗ trợ khác';
 };
 
 export const getComplaintStatusMeta = (status?: string | null) => {

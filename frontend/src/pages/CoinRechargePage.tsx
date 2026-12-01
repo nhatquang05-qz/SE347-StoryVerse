@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -18,6 +18,8 @@ import {
 	LogIn,
 	Wallet,
 	BookOpen,
+	MessageSquareWarning,
+	PlusCircle,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
@@ -31,6 +33,11 @@ import {
 	formatCoinNumber,
 	formatVndPrice,
 } from '../utils/coinRechargeUtils';
+import RechargeComplaintModal, {
+	type RechargeTransactionTarget,
+} from '../components/popups/RechargeComplaintModal';
+import type { ComplaintRecord } from '../types/complaintTypes';
+import { getComplaintReasonLabel, getComplaintStatusMeta } from '../utils/complaintUtils';
 import '../assets/styles/CoinRechargePage.css';
 import '../assets/styles/TransactionHistory.css';
 
@@ -96,8 +103,60 @@ const CoinRechargePage: React.FC = () => {
 
 	const [history, setHistory] = useState<Transaction[]>([]);
 	const [loadingHistory, setLoadingHistory] = useState(false);
+	const [historyTab, setHistoryTab] = useState<'history' | 'complaints'>('history');
+	const [myComplaints, setMyComplaints] = useState<ComplaintRecord[]>([]);
+	const [loadingComplaints, setLoadingComplaints] = useState(false);
+	const [complaintModalOpen, setComplaintModalOpen] = useState(false);
+	const [complaintTargetTx, setComplaintTargetTx] = useState<RechargeTransactionTarget | null>(
+		null,
+	);
+	const [viewingComplaint, setViewingComplaint] = useState<ComplaintRecord | null>(null);
 
 	const enrichedPacks = useMemo(() => enrichRechargePacks(rechargePacks), [rechargePacks]);
+
+	const complaintsByTxId = useMemo(() => {
+		const map = new Map<number, ComplaintRecord>();
+		for (const cmp of myComplaints) {
+			if (cmp.transactionId) {
+				map.set(Number(cmp.transactionId), cmp);
+			}
+		}
+		return map;
+	}, [myComplaints]);
+
+	const fetchMyComplaints = useCallback(async () => {
+		if (!token) return;
+		setLoadingComplaints(true);
+		try {
+			const res = await fetch(`${API_URL}/complaints/recharge/my`, {
+				headers: { Authorization: `Bearer ${token}` },
+			});
+			if (res.ok) {
+				const data = (await res.json()) as { complaints?: ComplaintRecord[] };
+				setMyComplaints(Array.isArray(data.complaints) ? data.complaints : []);
+			}
+		} catch (error) {
+			console.error('Lỗi tải khiếu nại nạp xu:', error);
+		} finally {
+			setLoadingComplaints(false);
+		}
+	}, [token]);
+
+	const openCreateRechargeComplaint = (tx: RechargeTransactionTarget | null = null) => {
+		if (!currentUser || !token) {
+			showToast('Vui lòng đăng nhập để gửi khiếu nại nạp xu.', 'warning');
+			return;
+		}
+		setViewingComplaint(null);
+		setComplaintTargetTx(tx);
+		setComplaintModalOpen(true);
+	};
+
+	const openViewRechargeComplaint = (complaint: ComplaintRecord) => {
+		setComplaintTargetTx(null);
+		setViewingComplaint(complaint);
+		setComplaintModalOpen(true);
+	};
 
 	const activePack = useMemo(
 		() => enrichedPacks.find((p) => p.id === activePackId) ?? enrichedPacks[0] ?? null,
@@ -135,7 +194,9 @@ const CoinRechargePage: React.FC = () => {
 				});
 				if (response.ok) {
 					const data: Transaction[] = await response.json();
-					const rechargeOnly = data.filter((t) => t.type === 'RECHARGE');
+					const rechargeOnly = data.filter((t) =>
+						['RECHARGE', 'DEPOSIT'].includes(String(t.type || '').toUpperCase()),
+					);
 					setHistory(rechargeOnly);
 				}
 			} catch (error) {
@@ -145,7 +206,18 @@ const CoinRechargePage: React.FC = () => {
 			}
 		};
 		fetchHistory();
-	}, [token, showHistory]);
+		if (token && showHistory) {
+			void fetchMyComplaints();
+		}
+	}, [token, showHistory, fetchMyComplaints]);
+
+	useEffect(() => {
+		if (token) {
+			void fetchMyComplaints();
+		} else {
+			setMyComplaints([]);
+		}
+	}, [token, fetchMyComplaints]);
 
 	useEffect(() => {
 		if (!showHistory) return;
@@ -313,14 +385,35 @@ const CoinRechargePage: React.FC = () => {
 									</div>
 								)}
 
-								<button
-									type="button"
-									className="cr-history-btn"
-									onClick={() => setShowHistory(true)}
-								>
-									<History size={16} />
-									<span>Xem lịch sử nạp xu</span>
-								</button>
+								<div className="cr-wallet-actions">
+									<button
+										type="button"
+										className="cr-history-btn"
+										onClick={() => {
+											setHistoryTab('history');
+											setShowHistory(true);
+										}}
+									>
+										<History size={16} />
+										<span>Lịch sử nạp xu</span>
+									</button>
+									<button
+										type="button"
+										className="cr-history-btn cr-complaint-btn"
+										onClick={() => {
+											setHistoryTab('complaints');
+											setShowHistory(true);
+										}}
+									>
+										<MessageSquareWarning size={16} />
+										<span>
+											Khiếu nại nạp xu
+											{myComplaints.length > 0
+												? ` (${myComplaints.length})`
+												: ''}
+										</span>
+									</button>
+								</div>
 							</>
 						) : (
 							<div className="cr-wallet-guest">
@@ -673,7 +766,7 @@ const CoinRechargePage: React.FC = () => {
 							<div className="cr-modal-header">
 								<div className="cr-modal-title-wrap">
 									<History size={20} className="cr-modal-title-icon" />
-									<h3>Lịch Sử Nạp Xu</h3>
+									<h3>Lịch Sử &amp; Hỗ Trợ Nạp Xu</h3>
 								</div>
 								<button
 									type="button"
@@ -685,26 +778,182 @@ const CoinRechargePage: React.FC = () => {
 								</button>
 							</div>
 
+							<div className="cr-modal-tabs">
+								<div className="cr-modal-tab-group" role="tablist">
+									<button
+										type="button"
+										role="tab"
+										aria-selected={historyTab === 'history'}
+										className={`cr-modal-tab ${historyTab === 'history' ? 'is-active' : ''}`}
+										onClick={() => setHistoryTab('history')}
+									>
+										<History size={15} />
+										<span>Lịch sử giao dịch ({history.length})</span>
+									</button>
+									<button
+										type="button"
+										role="tab"
+										aria-selected={historyTab === 'complaints'}
+										className={`cr-modal-tab ${historyTab === 'complaints' ? 'is-active' : ''}`}
+										onClick={() => setHistoryTab('complaints')}
+									>
+										<MessageSquareWarning size={15} />
+										<span>Khiếu nại của tôi ({myComplaints.length})</span>
+									</button>
+								</div>
+								<button
+									type="button"
+									className="cr-manual-complaint-btn"
+									onClick={() => openCreateRechargeComplaint(null)}
+								>
+									<PlusCircle size={15} />
+									<span>Báo lỗi giao dịch khác</span>
+								</button>
+							</div>
+
 							<div className="cr-modal-body custom-scrollbar">
-								{loadingHistory ? (
+								{historyTab === 'history' ? (
+									loadingHistory ? (
+										<div className="cr-history-loading">
+											<Loader2 className="cr-spin" size={26} />
+											<span>Đang tải lịch sử giao dịch...</span>
+										</div>
+									) : history.length === 0 ? (
+										<div className="cr-history-empty">
+											<Wallet size={36} />
+											<h4>Chưa có giao dịch nạp xu nào</h4>
+											<p>
+												Hãy chọn một gói Xu ưu đãi để bắt đầu hành trình
+												đọc truyện VIP ngay hôm nay! Nếu đã thanh toán nhưng
+												chưa thấy giao dịch, bạn có thể nhấn nút "Báo lỗi
+												giao dịch khác" ở góc trên.
+											</p>
+											<button
+												type="button"
+												className="cr-history-empty-btn"
+												onClick={() => setShowHistory(false)}
+											>
+												Chọn gói nạp ngay
+											</button>
+										</div>
+									) : (
+										<div className="transaction-table-wrapper">
+											<table className="transaction-table">
+												<thead>
+													<tr>
+														<th>Thời gian</th>
+														<th>Mã GD</th>
+														<th>Nội dung</th>
+														<th style={{ textAlign: 'right' }}>
+															Số tiền
+														</th>
+														<th style={{ textAlign: 'center' }}>
+															Trạng thái
+														</th>
+														<th style={{ textAlign: 'center' }}>
+															Hỗ trợ
+														</th>
+													</tr>
+												</thead>
+												<tbody>
+													{history.map((item) => {
+														const isSuccess = [
+															'SUCCESS',
+															'COMPLETED',
+															'PAID',
+														].includes(
+															String(item.status || '').toUpperCase(),
+														);
+														const existingCmp = complaintsByTxId.get(
+															item.id,
+														);
+														const cmpMeta = existingCmp
+															? getComplaintStatusMeta(
+																	existingCmp.status,
+																)
+															: null;
+														return (
+															<tr key={item.id}>
+																<td>
+																	{formatDate(item.createdAt)}
+																</td>
+																<td className="col-code">
+																	{item.transactionCode ||
+																		item.orderId}
+																</td>
+																<td className="col-desc">
+																	{item.description}
+																</td>
+																<td
+																	className={`col-amount ${isSuccess ? 'amount-plus' : 'amount-failed'}`}
+																>
+																	{isSuccess ? '+' : ''}
+																	{formatVndPrice(item.amount)}
+																</td>
+																<td style={{ textAlign: 'center' }}>
+																	<span
+																		className={`transaction-badge ${isSuccess ? 'status-success' : 'status-failed'}`}
+																	>
+																		{isSuccess
+																			? 'Thành công'
+																			: 'Thất bại'}
+																	</span>
+																</td>
+																<td style={{ textAlign: 'center' }}>
+																	{existingCmp ? (
+																		<button
+																			type="button"
+																			className={`cr-tx-cmp-btn cr-tx-cmp-btn--${cmpMeta?.badgeClass || 'pending'}`}
+																			onClick={() =>
+																				openViewRechargeComplaint(
+																					existingCmp,
+																				)
+																			}
+																		>
+																			{cmpMeta?.shortLabel ||
+																				'Xem khiếu nại'}
+																		</button>
+																	) : (
+																		<button
+																			type="button"
+																			className="cr-tx-cmp-btn"
+																			onClick={() =>
+																				openCreateRechargeComplaint(
+																					item,
+																				)
+																			}
+																		>
+																			Khiếu nại
+																		</button>
+																	)}
+																</td>
+															</tr>
+														);
+													})}
+												</tbody>
+											</table>
+										</div>
+									)
+								) : loadingComplaints ? (
 									<div className="cr-history-loading">
 										<Loader2 className="cr-spin" size={26} />
-										<span>Đang tải lịch sử giao dịch...</span>
+										<span>Đang tải danh sách khiếu nại...</span>
 									</div>
-								) : history.length === 0 ? (
+								) : myComplaints.length === 0 ? (
 									<div className="cr-history-empty">
-										<Wallet size={36} />
-										<h4>Chưa có giao dịch nạp xu nào</h4>
+										<MessageSquareWarning size={36} />
+										<h4>Bạn chưa có khiếu nại nạp xu nào</h4>
 										<p>
-											Hãy chọn một gói Xu ưu đãi để bắt đầu hành trình đọc
-											truyện VIP ngay hôm nay!
+											Nếu gặp sự cố đã trừ tiền nhưng chưa nhận được Xu hoặc
+											cộng thiếu Xu, hãy gửi yêu cầu để StoryVerse đối soát
+											ngay.
 										</p>
 										<button
 											type="button"
 											className="cr-history-empty-btn"
-											onClick={() => setShowHistory(false)}
+											onClick={() => openCreateRechargeComplaint(null)}
 										>
-											Chọn gói nạp ngay
+											Gửi khiếu nại nạp xu
 										</button>
 									</div>
 								) : (
@@ -712,42 +961,72 @@ const CoinRechargePage: React.FC = () => {
 										<table className="transaction-table">
 											<thead>
 												<tr>
-													<th>Thời gian</th>
+													<th>Ngày gửi</th>
 													<th>Mã GD</th>
-													<th>Nội dung</th>
+													<th>Lý do</th>
 													<th style={{ textAlign: 'right' }}>Số tiền</th>
 													<th style={{ textAlign: 'center' }}>
 														Trạng thái
 													</th>
+													<th style={{ textAlign: 'center' }}>
+														Chi tiết
+													</th>
 												</tr>
 											</thead>
 											<tbody>
-												{history.map((item) => {
-													const isSuccess = item.status === 'SUCCESS';
+												{myComplaints.map((cmp) => {
+													const meta = getComplaintStatusMeta(cmp.status);
 													return (
-														<tr key={item.id}>
-															<td>{formatDate(item.createdAt)}</td>
+														<tr key={cmp.id}>
+															<td>{formatDate(cmp.createdAt)}</td>
 															<td className="col-code">
-																{item.transactionCode ||
-																	item.orderId}
+																{cmp.transactionCode ||
+																	`KN #${cmp.id}`}
 															</td>
 															<td className="col-desc">
-																{item.description}
+																{getComplaintReasonLabel(
+																	cmp.reason,
+																)}
+																{cmp.compensatedCoins &&
+																	cmp.compensatedCoins > 0 && (
+																		<span className="cr-tx-bonus-note">
+																			{' '}
+																			(+
+																			{formatCoinNumber(
+																				cmp.compensatedCoins,
+																			)}{' '}
+																			Xu)
+																		</span>
+																	)}
 															</td>
-															<td
-																className={`col-amount ${isSuccess ? 'amount-plus' : 'amount-failed'}`}
-															>
-																{isSuccess ? '+' : ''}
-																{formatVndPrice(item.amount)}
+															<td className="col-amount">
+																{cmp.rechargeAmount
+																	? formatVndPrice(
+																			Number(
+																				cmp.rechargeAmount,
+																			),
+																		)
+																	: '—'}
 															</td>
 															<td style={{ textAlign: 'center' }}>
 																<span
-																	className={`transaction-badge ${isSuccess ? 'status-success' : 'status-failed'}`}
+																	className={`cr-tx-cmp-btn cr-tx-cmp-btn--${meta.badgeClass}`}
 																>
-																	{isSuccess
-																		? 'Thành công'
-																		: 'Thất bại'}
+																	{meta.shortLabel}
 																</span>
+															</td>
+															<td style={{ textAlign: 'center' }}>
+																<button
+																	type="button"
+																	className="cr-tx-cmp-btn"
+																	onClick={() =>
+																		openViewRechargeComplaint(
+																			cmp,
+																		)
+																	}
+																>
+																	Xem
+																</button>
 															</td>
 														</tr>
 													);
@@ -761,6 +1040,25 @@ const CoinRechargePage: React.FC = () => {
 					</motion.div>
 				)}
 			</AnimatePresence>
+
+			{token && (
+				<RechargeComplaintModal
+					isOpen={complaintModalOpen}
+					onClose={() => {
+						setComplaintModalOpen(false);
+						setComplaintTargetTx(null);
+						setViewingComplaint(null);
+					}}
+					token={token}
+					transaction={complaintTargetTx}
+					packs={rechargePacks}
+					existingData={viewingComplaint}
+					onSuccess={() => {
+						void fetchMyComplaints();
+						setHistoryTab('complaints');
+					}}
+				/>
+			)}
 		</div>
 	);
 };

@@ -34,7 +34,7 @@ const getAdminNotificationRawData = async () => {
 			 LIMIT 5`,
 		),
 		connection.execute(
-			`SELECT c.id, c.orderId, c.reason, c.status, c.createdAt, u.fullName
+			`SELECT c.id, c.complaintType, c.orderId, c.transactionCode, c.reason, c.status, c.createdAt, u.fullName
 			 FROM complaints c
 			 LEFT JOIN users u ON c.userId = u.id
 			 WHERE c.status IN ('PENDING', 'PROCESSING')

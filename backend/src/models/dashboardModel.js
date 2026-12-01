@@ -16,6 +16,9 @@ const DashboardModel = {
     } else if (period === 'year') {
         dateCondition = 'AND YEAR(o.createdAt) = YEAR(CURRENT_DATE())';
         chartDateFormat = '%Y-%m'; 
+    } else if (period === 'all') {
+        dateCondition = '';
+        chartDateFormat = '%Y-%m';
     }
 
     const userDateCondition = dateCondition.replace(/o\./g, 'u.').replace(/createdAt/g, 'acc_created_at');
@@ -26,6 +29,24 @@ const DashboardModel = {
         SELECT COALESCE(SUM(totalAmount), 0) as revenue 
         FROM orders o 
         WHERE status IN ('PAID', 'COMPLETED', 'DELIVERED') ${dateCondition}
+    `);
+
+    const [orderCostStats] = await connection.execute(`
+        SELECT COALESCE(SUM(COALESCE(NULLIF(oi.costPrice, 0), c.costPrice, 0) * oi.quantity), 0) as totalCost
+        FROM order_items oi
+        JOIN orders o ON oi.orderId = o.id
+        LEFT JOIN comics c ON oi.comicId = c.id
+        WHERE o.status IN ('PAID', 'COMPLETED', 'DELIVERED') ${dateCondition}
+    `);
+
+    const [rechargeStats] = await connection.execute(`
+        SELECT
+            COALESCE(SUM(t.amount), 0) as revenue,
+            COUNT(*) as count
+        FROM payment_transactions t
+        WHERE UPPER(t.type) IN ('RECHARGE', 'DEPOSIT')
+            AND UPPER(t.status) IN ('SUCCESS', 'COMPLETED', 'PAID')
+            ${txDateCondition}
     `);
 
     const [userStats] = await connection.execute(`
@@ -56,14 +77,59 @@ const DashboardModel = {
         WHERE isDigital = 0
     `);
 
-    // 2. Biểu đồ Doanh thu (Line Chart)
+    // 2. Biểu đồ Doanh thu đơn hàng, Doanh thu nạp xu & Lợi nhuận thực tế (Line Chart)
     const [revenueChart] = await connection.execute(`
-        SELECT DATE_FORMAT(createdAt, ?) as date, SUM(totalAmount) as total
+        SELECT DATE_FORMAT(o.createdAt, ?) as date, COALESCE(SUM(o.totalAmount), 0) as total
         FROM orders o
-        WHERE status IN ('PAID', 'COMPLETED', 'DELIVERED') ${dateCondition}
+        WHERE o.status IN ('PAID', 'COMPLETED', 'DELIVERED') ${dateCondition}
         GROUP BY date
         ORDER BY date ASC
     `, [chartDateFormat]);
+
+    const [orderCostChart] = await connection.execute(`
+        SELECT DATE_FORMAT(o.createdAt, ?) as date, COALESCE(SUM(COALESCE(NULLIF(oi.costPrice, 0), c.costPrice, 0) * oi.quantity), 0) as total
+        FROM order_items oi
+        JOIN orders o ON oi.orderId = o.id
+        LEFT JOIN comics c ON oi.comicId = c.id
+        WHERE o.status IN ('PAID', 'COMPLETED', 'DELIVERED') ${dateCondition}
+        GROUP BY date
+        ORDER BY date ASC
+    `, [chartDateFormat]);
+
+    const [rechargeChart] = await connection.execute(`
+        SELECT DATE_FORMAT(t.createdAt, ?) as date, COALESCE(SUM(t.amount), 0) as total
+        FROM payment_transactions t
+        WHERE UPPER(t.type) IN ('RECHARGE', 'DEPOSIT')
+            AND UPPER(t.status) IN ('SUCCESS', 'COMPLETED', 'PAID')
+            ${txDateCondition}
+        GROUP BY date
+        ORDER BY date ASC
+    `, [chartDateFormat]);
+
+    const orderRevByDate = new Map(revenueChart.map((row) => [row.date, Number(row.total || 0)]));
+    const orderCostByDate = new Map(orderCostChart.map((row) => [row.date, Number(row.total || 0)]));
+    const rechargeByDate = new Map(rechargeChart.map((row) => [row.date, Number(row.total || 0)]));
+    const allDates = [...new Set([...orderRevByDate.keys(), ...rechargeByDate.keys()])].sort();
+
+    const profitChart = allDates.map((date) => {
+        const ordRev = orderRevByDate.get(date) || 0;
+        const ordCost = orderCostByDate.get(date) || 0;
+        const recRev = rechargeByDate.get(date) || 0;
+        return {
+            date,
+            total: Number((ordRev - ordCost + recRev).toFixed(2)),
+        };
+    });
+
+    const orderRevenue = Number(revenueStats[0].revenue || 0);
+    const orderCost = Number(orderCostStats[0].totalCost || 0);
+    const orderProfit = Number((orderRevenue - orderCost).toFixed(2));
+    const rechargeRevenue = Number(rechargeStats[0].revenue || 0);
+    const rechargeCount = Number(rechargeStats[0].count || 0);
+    const totalRevenue = Number((orderRevenue + rechargeRevenue).toFixed(2));
+    const actualProfit = Number((orderProfit + rechargeRevenue).toFixed(2));
+    const profitMargin =
+        totalRevenue > 0 ? Number(((actualProfit / totalRevenue) * 100).toFixed(1)) : 0;
 
     // 3. Biểu đồ User mới (Bar Chart)
     const [userChart] = await connection.execute(`
@@ -122,13 +188,20 @@ const DashboardModel = {
         LIMIT 6
     `);
 
-    // 8. Nguồn doanh thu (Polar Area) - Dựa trên phương thức thanh toán
+    // 8. Nguồn doanh thu - Dựa trên phương thức thanh toán đơn hàng + nạp xu
     const [revenueSource] = await connection.execute(`
         SELECT paymentMethod, SUM(totalAmount) as total
         FROM orders o
         WHERE status IN ('PAID', 'COMPLETED', 'DELIVERED') ${dateCondition}
         GROUP BY paymentMethod
     `);
+
+    const revenueSourceLabels = revenueSource.map((r) => r.paymentMethod);
+    const revenueSourceData = revenueSource.map((r) => Number(r.total || 0));
+    if (rechargeRevenue > 0) {
+        revenueSourceLabels.push('RECHARGE_VNPAY');
+        revenueSourceData.push(rechargeRevenue);
+    }
 
     return {
         operations: {
@@ -144,13 +217,23 @@ const DashboardModel = {
             lowStockCount: Number(inventoryStats[0].lowStockCount)
         },
         stats: {
-            revenue: Number(revenueStats[0].revenue),
+            revenue: orderRevenue,
+            orderRevenue,
+            orderCost,
+            orderProfit,
+            rechargeRevenue,
+            rechargeCount,
+            totalRevenue,
+            actualProfit,
+            profitMargin,
             users: userStats[0].count,
             orders: orderStats[0].count,
             comics: comicStats[0].count
         },
         charts: {
             revenue: revenueChart,
+            recharge: rechargeChart,
+            profit: profitChart,
             users: userChart,
             orders: orderChart
         },
@@ -161,8 +244,8 @@ const DashboardModel = {
             data: genreStats.map(g => g.count)
         },
         revenueSource: {
-            labels: revenueSource.map(r => r.paymentMethod),
-            data: revenueSource.map(r => r.total)
+            labels: revenueSourceLabels,
+            data: revenueSourceData
         }
     };
   }

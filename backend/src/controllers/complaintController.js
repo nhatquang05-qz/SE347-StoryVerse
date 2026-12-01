@@ -27,6 +27,58 @@ const createComplaint = async (req, res) => {
 	}
 };
 
+const createRechargeComplaint = async (req, res) => {
+	try {
+		const {
+			transactionId,
+			transactionCode,
+			packId,
+			rechargeAmount,
+			reason,
+			requestedResolution,
+			description,
+			images,
+			video,
+		} = req.body;
+		const { complaint } = await complaintService.createRechargeComplaintService({
+			userId: req.userId,
+			transactionId,
+			transactionCode,
+			packId,
+			rechargeAmount,
+			reason,
+			requestedResolution,
+			description,
+			images,
+			video,
+		});
+		res.status(201).json({
+			message: 'Gửi khiếu nại nạp xu thành công. StoryVerse sẽ đối soát và phản hồi sớm nhất.',
+			complaint,
+		});
+	} catch (error) {
+		const status = error.status || 500;
+		if (status >= 500) {
+			console.error('Create Recharge Complaint Error:', error);
+		}
+		res.status(status).json({
+			message: error.error || 'Lỗi server khi gửi khiếu nại nạp xu',
+		});
+	}
+};
+
+const getMyRechargeComplaints = async (req, res) => {
+	try {
+		const complaints = await complaintService.getMyRechargeComplaintsService({
+			userId: req.userId,
+		});
+		res.json({ complaints });
+	} catch (error) {
+		console.error('Get My Recharge Complaints Error:', error);
+		res.status(500).json({ message: 'Lỗi server khi tải danh sách khiếu nại nạp xu' });
+	}
+};
+
 const getComplaintByOrder = async (req, res) => {
 	try {
 		const { orderId } = req.params;
@@ -59,18 +111,23 @@ const getAllComplaints = async (req, res) => {
 const adminReplyComplaint = async (req, res) => {
 	try {
 		const { id } = req.params;
-		const { adminReply, status, resolutionType } = req.body;
-		const { complaint } = await complaintService.adminReplyComplaintService({
+		const { adminReply, status, resolutionType, compensateCoins } = req.body;
+		const { complaint, creditedCoinsNow } = await complaintService.adminReplyComplaintService({
 			id,
 			adminId: req.userId,
 			adminReply,
 			status,
 			resolutionType,
+			compensateCoins,
 		});
 
 		res.json({
-			message: 'Đã cập nhật xử lý khiếu nại và gửi thông báo cho khách hàng.',
+			message:
+				creditedCoinsNow > 0
+					? `Đã xử lý khiếu nại, cộng bù +${creditedCoinsNow.toLocaleString('vi-VN')} Xu và gửi thông báo cho khách hàng.`
+					: 'Đã cập nhật xử lý khiếu nại và gửi thông báo cho khách hàng.',
 			complaint,
+			creditedCoinsNow,
 		});
 	} catch (error) {
 		const status = error.status || 500;
@@ -85,6 +142,8 @@ const adminReplyComplaint = async (req, res) => {
 
 module.exports = {
 	createComplaint,
+	createRechargeComplaint,
+	getMyRechargeComplaints,
 	getComplaintByOrder,
 	adminReplyComplaint,
 	getAllComplaints,

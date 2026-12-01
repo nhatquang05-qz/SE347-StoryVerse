@@ -81,50 +81,54 @@ const TransactionHistory: React.FC = () => {
 							</tr>
 						</thead>
 						<tbody>
-							{transactions.map((item) => (
-								<tr key={item.id}>
-									<td>{formatDate(item.createdAt)}</td>
+							{transactions.map((item) => {
+								const isRecharge = ['RECHARGE', 'DEPOSIT'].includes(
+									String(item.type || '').toUpperCase(),
+								);
+								const isSuccess = ['SUCCESS', 'COMPLETED', 'PAID'].includes(
+									String(item.status || '').toUpperCase(),
+								);
+								return (
+									<tr key={item.id}>
+										<td>{formatDate(item.createdAt)}</td>
 
-									<td className="col-code">
-										{item.transactionCode || item.orderId}
-									</td>
+										<td className="col-code">
+											{item.transactionCode || item.orderId}
+										</td>
 
-									<td className="col-desc">{item.description}</td>
+										<td className="col-desc">{item.description}</td>
 
-									<td style={{ textAlign: 'center' }}>
-										<span
-											className={`transaction-badge ${item.type === 'RECHARGE' ? 'badge-recharge' : 'badge-purchase'}`}
+										<td style={{ textAlign: 'center' }}>
+											<span
+												className={`transaction-badge ${isRecharge ? 'badge-recharge' : 'badge-purchase'}`}
+											>
+												{isRecharge ? 'Nạp Xu' : 'Mua Truyện'}
+											</span>
+										</td>
+
+										<td
+											className={`col-amount ${
+												!isSuccess
+													? 'amount-failed'
+													: isRecharge
+														? 'amount-plus'
+														: 'amount-minus'
+											}`}
 										>
-											{item.type === 'RECHARGE' ? 'Nạp Xu' : 'Mua Truyện'}
-										</span>
-									</td>
+											{isSuccess ? (isRecharge ? '+' : '-') : ''}
+											{formatCurrency(item.amount)}
+										</td>
 
-									<td
-										className={`col-amount ${
-											item.status !== 'SUCCESS'
-												? 'amount-failed'
-												: item.type === 'RECHARGE'
-													? 'amount-plus'
-													: 'amount-minus'
-										}`}
-									>
-										{item.status === 'SUCCESS'
-											? item.type === 'RECHARGE'
-												? '+'
-												: '-'
-											: ''}
-										{formatCurrency(item.amount)}
-									</td>
-
-									<td style={{ textAlign: 'center' }}>
-										<span
-											className={`transaction-badge ${item.status === 'SUCCESS' ? 'status-success' : 'status-failed'}`}
-										>
-											{item.status === 'SUCCESS' ? 'Thành công' : 'Thất bại'}
-										</span>
-									</td>
-								</tr>
-							))}
+										<td style={{ textAlign: 'center' }}>
+											<span
+												className={`transaction-badge ${isSuccess ? 'status-success' : 'status-failed'}`}
+											>
+												{isSuccess ? 'Thành công' : 'Thất bại'}
+											</span>
+										</td>
+									</tr>
+								);
+							})}
 						</tbody>
 					</table>
 				</div>

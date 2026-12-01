@@ -146,11 +146,29 @@
 	}
 }
 
-/* 4-Card KPI Strip */
+/* Financial KPI Strip (3 cards) */
+.overview-finance-metrics {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 1rem;
+}
+
+/* Operational KPI Strip */
 .overview-metrics {
 	display: grid;
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 	gap: 1rem;
+}
+
+.overview-metrics--ops {
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 960px) {
+	.overview-finance-metrics,
+	.overview-metrics--ops {
+		grid-template-columns: 1fr;
+	}
 }
 
 .overview-metric {
@@ -167,11 +185,41 @@
 	transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
 }
 
-.overview-metric-primary {
+.overview-metric.overview-metric-primary {
 	background: linear-gradient(135deg, #4f56e8 0%, #646cff 55%, #7c83ff 100%);
 	border-color: transparent;
 	color: #ffffff;
 	box-shadow: 0 8px 24px rgba(100, 108, 255, 0.28);
+}
+
+.overview-metric.overview-metric-profit {
+	background: linear-gradient(135deg, #059669 0%, #10b981 55%, #34d399 100%);
+	border-color: transparent;
+	color: #ffffff;
+	box-shadow: 0 8px 24px rgba(16, 185, 129, 0.25);
+}
+
+.overview-metric.overview-metric-recharge {
+	background: linear-gradient(135deg, #d97706 0%, #f59e0b 55%, #fbbf24 100%);
+	border-color: transparent;
+	color: #ffffff;
+	box-shadow: 0 8px 24px rgba(245, 158, 11, 0.25);
+}
+
+.overview-metric-profit .overview-metric-label,
+.overview-metric-recharge .overview-metric-label {
+	color: rgba(255, 255, 255, 0.92);
+}
+
+.overview-metric-profit .overview-metric-value,
+.overview-metric-recharge .overview-metric-value {
+	color: #ffffff;
+	font-size: 1.65rem;
+}
+
+.overview-metric-profit .overview-metric-hint,
+.overview-metric-recharge .overview-metric-hint {
+	color: rgba(255, 255, 255, 0.88);
 }
 
 .overview-metric-interactive {
@@ -435,42 +483,42 @@
 	margin-left: 0.2rem;
 }
 
-/* Operations Card */
+/* Operations Card — adapts cleanly to Light & Dark theme */
 .overview-operations {
-	background: var(--ov-ops-bg);
-	color: #f1f5f9;
-	border: 1px solid var(--ov-ops-border);
+	background: var(--ov-surface);
+	color: var(--ov-text-body);
+	border: 1px solid var(--ov-border);
 	border-radius: var(--ov-radius-lg);
 	padding: 1.25rem 1.35rem;
-	box-shadow: 0 8px 24px rgba(15, 23, 42, 0.16);
+	box-shadow: var(--ov-shadow);
 	display: flex;
 	flex-direction: column;
 	gap: 0.7rem;
 }
 
 .overview-operations .overview-kicker {
-	color: #a5b4fc;
+	color: var(--ov-brand);
 }
 
 .overview-operations .overview-panel-heading h2 {
 	margin: 0;
 	font-size: 1.05rem;
 	font-weight: 700;
-	color: #ffffff;
+	color: var(--ov-text-strong);
 }
 
 .overview-operations-sub {
 	margin: -0.2rem 0 0.1rem;
 	font-size: 0.78rem;
-	color: #94a3b8;
+	color: var(--ov-text-muted);
 }
 
 .overview-live-dot {
 	width: 0.55rem;
 	height: 0.55rem;
 	border-radius: 50%;
-	background: #818cf8;
-	box-shadow: 0 0 0 4px rgba(129, 140, 248, 0.25);
+	background: var(--ov-brand);
+	box-shadow: 0 0 0 4px var(--ov-accent-soft);
 	margin-top: 0.35rem;
 }
 
@@ -480,15 +528,15 @@
 	justify-content: space-between;
 	padding: 0.65rem 0.85rem;
 	border-radius: var(--ov-radius-sm);
-	background: rgba(255, 255, 255, 0.05);
-	border: 1px solid rgba(255, 255, 255, 0.1);
+	background: var(--ov-subtle);
+	border: 1px solid var(--ov-border);
 	font-size: 0.84rem;
-	color: #cbd5e1;
+	color: var(--ov-text-muted);
 }
 
 .overview-operation-row strong {
 	font-size: 1rem;
-	color: #ffffff;
+	color: var(--ov-text-strong);
 }
 
 .overview-operations-cta {
@@ -501,7 +549,7 @@
 	padding: 0.65rem 0.9rem;
 	border-radius: 0.6rem;
 	border: 0;
-	background: #646cff;
+	background: var(--ov-brand);
 	color: #ffffff;
 	font-size: 0.85rem;
 	font-weight: 600;
@@ -510,7 +558,7 @@
 }
 
 .overview-operations-cta:hover {
-	background: #535bf2;
+	background: var(--ov-brand-hover);
 	transform: translateY(-1px);
 }
 

@@ -10,9 +10,14 @@ const COMPLAINT_REASON_LABELS = {
 	DAMAGED: 'Sách bị hư hỏng / rách',
 	WRONG_ITEM: 'Giao sai truyện / sai tập',
 	MISSING_ITEM: 'Giao thiếu sản phẩm',
+	NOT_RECEIVED: 'Chưa nhận được hàng',
 	LATE_DELIVERY: 'Giao hàng chậm',
 	PAYMENT_ISSUE: 'Vấn đề thanh toán',
-	OTHER: 'Khiếu nại đơn hàng',
+	DEDUCTED_NO_COINS: 'Đã trừ tiền nhưng chưa nhận Xu',
+	WRONG_COIN_AMOUNT: 'Cộng thiếu Xu / Xu thưởng',
+	DUPLICATE_CHARGE: 'Bị trừ tiền nhiều lần',
+	VNPAY_ERROR: 'Lỗi cổng thanh toán VNPay',
+	OTHER: 'Khiếu nại khác',
 };
 
 const truncateText = (value, maxLength = 80) => {
@@ -45,11 +50,15 @@ const getAdminNotificationsSummary = async () => {
 	for (const row of recent.complaints) {
 		const reasonLabel = COMPLAINT_REASON_LABELS[row.reason] || 'Khiếu nại mới';
 		const statusLabel = row.status === 'PROCESSING' ? 'Đang xử lý' : 'Chờ tiếp nhận';
+		const isRecharge = row.complaintType === 'RECHARGE';
+		const title = isRecharge
+			? `Khiếu nại nạp xu ${row.transactionCode || `#${row.id}`} (${statusLabel})`
+			: `Khiếu nại đơn #${row.orderId} (${statusLabel})`;
 		items.push({
 			id: `complaint-${row.id}`,
 			category: 'complaints',
 			group: 'support',
-			title: `Khiếu nại đơn #${row.orderId} (${statusLabel})`,
+			title,
 			description: truncateText(
 				`${row.fullName || 'Khách hàng'} • ${reasonLabel}`,
 			),

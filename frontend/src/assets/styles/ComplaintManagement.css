@@ -724,3 +724,117 @@
 .cmp-lightbox-close:hover {
 	background: rgba(255, 255, 255, 0.28);
 }
+
+/* ===== Complaint Type Filter & Recharge Compensation ===== */
+.cmp-type-filter-bar {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.45rem;
+	flex-wrap: wrap;
+}
+
+.cmp-type-pill {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.4rem;
+	padding: 0.42rem 0.85rem;
+	border-radius: 999px;
+	border: 1px solid var(--adm-border);
+	background: var(--adm-surface);
+	color: var(--adm-text-muted);
+	font-size: 0.82rem;
+	font-weight: 600;
+	cursor: pointer;
+	transition: all 0.15s ease;
+}
+
+.cmp-type-pill:hover {
+	border-color: var(--adm-accent);
+	color: var(--adm-text);
+}
+
+.cmp-type-pill.is-active {
+	background: var(--adm-accent);
+	border-color: var(--adm-accent);
+	color: #ffffff;
+}
+
+.cmp-type-badge {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	padding: 0.16rem 0.5rem;
+	border-radius: 999px;
+	font-size: 0.72rem;
+	font-weight: 700;
+	width: fit-content;
+}
+
+.cmp-type-badge--order {
+	background: rgba(99, 102, 241, 0.14);
+	color: #4f46e5;
+}
+
+.cmp-type-badge--recharge {
+	background: rgba(245, 158, 11, 0.16);
+	color: #b45309;
+}
+
+.cmp-compensated-chip {
+	display: inline-flex;
+	align-items: center;
+	gap: 0.25rem;
+	margin-top: 0.25rem;
+	padding: 0.14rem 0.48rem;
+	border-radius: 999px;
+	background: rgba(16, 185, 129, 0.14);
+	color: #059669;
+	font-size: 0.74rem;
+	font-weight: 700;
+	width: fit-content;
+}
+
+.cmp-compensate-box {
+	display: flex;
+	flex-direction: column;
+	gap: 0.45rem;
+	padding: 0.85rem 1rem;
+	border-radius: 0.6rem;
+	border: 1px solid rgba(16, 185, 129, 0.35);
+	background: rgba(16, 185, 129, 0.08);
+}
+
+.cmp-compensate-hint {
+	margin: 0;
+	font-size: 0.78rem;
+	color: var(--adm-text-muted);
+	line-height: 1.45;
+}
+
+.cmp-compensated-done {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	padding: 0.7rem 0.9rem;
+	border-radius: 0.55rem;
+	background: rgba(16, 185, 129, 0.14);
+	color: #047857;
+	font-size: 0.84rem;
+	font-weight: 600;
+}
+
+.cmp-form-input {
+	width: 100%;
+	padding: 0.65rem 0.75rem;
+	border-radius: 0.5rem;
+	border: 1px solid var(--adm-border);
+	background: var(--adm-surface);
+	color: var(--adm-text);
+	font-family: inherit;
+	font-size: 0.9rem;
+	outline: none;
+}
+
+.cmp-form-input:focus {
+	border-color: var(--adm-accent);
+}

@@ -67,9 +67,19 @@ async function mutate(id, action, data) {
         [end, start, id || 0]);
       if (overlaps.length) fail('Thời gian trùng với một Flashsale khác.', 409);
       for (const item of items) {
-        const [[comic]] = await connection.execute('SELECT id, price, isDigital FROM comics WHERE id = ? FOR UPDATE', [item.comicId]);
+        const [[comic]] = await connection.execute('SELECT id, title, price, isDigital, stockQuantity FROM comics WHERE id = ? FOR UPDATE', [item.comicId]);
         if (!comic || Number(comic.isDigital) !== 0) fail('Chỉ được chọn truyện giấy đang tồn tại.');
         if (item.salePrice >= Number(comic.price)) fail('Giá sale phải thấp hơn giá gốc.');
+        const old = oldItems.find(row => row.comicId === item.comicId);
+        const soldQuantity = old ? Number(old.soldQuantity || 0) : 0;
+        const currentStock = Math.max(0, Number(comic.stockQuantity || 0));
+        if (soldQuantity === 0 && currentStock <= 0) {
+          fail(`Truyện "${comic.title}" đã hết hàng trong kho, không thể thêm vào Flashsale.`);
+        }
+        const maxAllowedLimit = soldQuantity + currentStock;
+        if (item.quantityLimit > maxAllowedLimit) {
+          fail(`Hạn mức Flashsale của "${comic.title}" (${item.quantityLimit}) vượt quá tồn kho khả dụng (tối đa ${maxAllowedLimit}: đã bán ${soldQuantity} + còn kho ${currentStock}).`);
+        }
       }
       if (!existing) {
         const [result] = await connection.execute("INSERT INTO flash_sales (name, startTime, endTime, status) VALUES (?, ?, ?, 'PENDING')", [name, start, end]);
