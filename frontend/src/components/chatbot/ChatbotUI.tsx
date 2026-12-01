@@ -14,8 +14,10 @@ interface SuggestionItem {
 }
 
 const SUGGESTION_QUESTIONS: SuggestionItem[] = [
-	{ label: '💎 Nạp xu thế nào?', prompt: 'Làm sao để nạp xu?' },
+	{ label: '👥 Phòng đọc chung', prompt: 'Cách tạo và dùng phòng đọc chung (Read Party)?' },
+	{ label: '⚙️ Mẹo trang đọc truyện', prompt: 'Trang đọc truyện có những tính năng gì hay?' },
 	{ label: '🔥 Top truyện hot', prompt: 'Top truyện hot nhất hiện tại?' },
+	{ label: '💎 Nạp xu thế nào?', prompt: 'Làm sao để nạp xu?' },
 	{ label: '📚 Các thể loại', prompt: 'Web có những thể loại gì?' },
 	{ label: '🔐 Đổi mật khẩu', prompt: 'Tôi muốn đổi mật khẩu' },
 	{ label: '🎁 Thưởng hàng ngày', prompt: 'Nhận thưởng hàng ngày ở đâu?' },

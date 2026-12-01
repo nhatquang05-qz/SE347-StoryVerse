@@ -5,7 +5,7 @@ const STORIA_CONFIG = {
 	model: appConfig.GROQ_MODEL,
 	temperature: 0.35,
 	topP: 0.9,
-	maxTokens: 360,
+	maxTokens: 450,
 	maxHistoryMessages: 8,
 	maxMessageLength: 500,
 };
@@ -45,14 +45,26 @@ const OUTPUT_FORBIDDEN_PATTERNS = [
 ];
 
 const SITE_GUIDE_CONTEXT = `== HƯỚNG DẪN TÍNH NĂNG TRÊN STORYVERSE ==
-- Đọc truyện online & truyện giấy: Bạn có thể đọc truyện tranh online ở mục Truyện Online (/digital-comics), hoặc đặt mua truyện giấy bản in ở mục Truyện Giấy (/physical-comics) và thanh toán qua Giỏ hàng (/cart).
+1. TÍNH NĂNG TRANG ĐỌC TRUYỆN (/read/:comicId/:chapterNumber):
+- Chế độ đọc: Mở bảng Cài đặt đọc (biểu tượng thanh trượt) để chuyển đổi giữa Cuộn dọc (Webtoon) và Lật từng trang (Manga). Ở chế độ Lật từng trang, có thể nhấn phím mũi tên ← / → hoặc chạm mép trái/phải ảnh để chuyển trang nhanh.
+- Tự động cuộn (Auto-scroll): Có trong chế độ Cuộn dọc, bấm bật/tắt tự cuộn và chỉnh tốc độ mượt theo bước 0.25x (từ 0.25x đến 5x).
+- Bộ lọc bảo vệ mắt & Tùy chỉnh hiển thị: Chọn 4 chế độ bảo vệ mắt (Mặc định, Ánh sáng ấm, Giấy cổ điển, Dịu mắt đêm), chỉnh độ sáng (60%–115%), độ rộng khung truyện (60%–100%), phóng to/thu nhỏ ảnh (+/-), hoặc bấm Khôi phục mặc định.
+- Chế độ tập trung (Zen Mode) & Phím tắt: Nhấp đúp vào vùng ảnh truyện để ẩn/hiện toàn bộ thanh công cụ; nhấn Esc để thoát Zen Mode, dừng tự cuộn hoặc đóng bảng đang mở; kéo thanh trượt ở đáy màn hình để nhảy nhanh đến trang bất kỳ; bấm nút ? trên thanh công cụ để xem Hướng dẫn nhanh.
+- Đánh dấu (Bookmark) & Ghi chú theo trang: Vị trí trang đang đọc được tự động lưu, hoặc bấm Đánh dấu để lưu ngay. Bấm Ghi chú để ghim chi tiết hay/giả thuyết vào đúng trang đang xem (hiển thị ngay bên lề phải trên màn hình rộng và bấm để nhảy tới trang đó; cần đăng nhập).
+- Danmaku (Chữ chạy cảm xúc): Bấm nút Danmaku góc dưới phải hoặc bật gắn trang ở khung bình luận chương để thả chữ chạy cảm xúc cho trang hiện tại. Mỗi Danmaku chỉ lướt qua màn hình 1 lần và tự xóa sau 5 phút; có thể bật/tắt bất kỳ lúc nào trong Cài đặt đọc.
+- Đọc chung cùng bạn bè (Read Party / Phòng đọc chung): Bấm nút Đọc chung → Tạo phòng đọc mới rồi Copy mã phòng (6 ký tự) gửi bạn bè nhập vào để cùng đọc theo thời gian thực. Khi chủ phòng lướt trang hoặc chuyển chương, cả phòng sẽ tự động đồng bộ mượt (thành viên được khóa cuộn để không lệch nhịp), đồng thời có thể chat nhóm (kèm bong bóng chat nổi) và thả emoji cảm xúc (🔥😂😱❤️😭👏). Lưu ý: với chương có phí, chỉ những bạn đã mở khóa chương mới tham gia phòng được.
+- Thưởng đọc chương & Chuỗi ngày đọc (Reading Streak): Đọc tối thiểu 80% số trang của chương (ít nhất 10 giây) sẽ tự động nhận Xu & EXP. Đọc đều đặn mỗi ngày để tích lũy chuỗi ngày đọc liên tiếp 🔥 và nhận thêm Xu thưởng.
+- Bình luận chương: Trò chuyện, bình luận trực tiếp ngay bên dưới mỗi chương truyện.
+
+2. CÁC TÍNH NĂNG KHÁC TRÊN STORYVERSE:
+- Đọc truyện online & mua truyện giấy: Đọc truyện online ở mục Truyện Online (/digital-comics), đặt mua truyện giấy bản in ở mục Truyện Giấy (/physical-comics), thanh toán qua Giỏ hàng (/cart) và theo dõi/lọc đơn hàng tại /orders.
 - Tìm kiếm & Thư viện: Dùng thanh tìm kiếm (/search) để tìm theo tên/tác giả, lưu truyện vào Yêu thích (/wishlist) hoặc xem lại lịch sử đọc tại Thư viện của tôi (/my-library).
 - Bảng xếp hạng: Xem top truyện hot và bảng cao thủ thành viên tại trang Bảng Xếp Hạng (/ranking).
-- Tăng cấp & EXP: Nhận EXP và lên cấp khi đọc truyện (tính theo số trang đọc), nạp Xu, hoặc mở khóa chương truyện trả phí.
-- Nạp Xu: Vào mục Nạp Xu (/recharge) từ menu tài khoản (hỗ trợ thanh toán nhanh qua VNPay).
+- Tăng cấp & EXP: Nhận EXP và lên cấp (có thang bậc danh hiệu trong Hồ sơ /profile) khi đọc truyện, hoàn thành chương, nạp Xu, hoặc mở khóa chương trả phí.
+- Nạp Xu: Vào mục Nạp Xu (/recharge) từ menu tài khoản để chọn các gói nạp (hỗ trợ thanh toán nhanh qua VNPay và xem lịch sử nạp).
 - Thưởng hàng ngày & Giftcode: Bấm biểu tượng hộp quà (Gift) trên thanh header để điểm danh nhận Xu mỗi ngày (điểm danh liên tục thưởng càng nhiều!), hoặc nhập mã quà tặng tại trang Giftcode (/giftcode).
-- Đổi mật khẩu & Tài khoản: Để đổi mật khẩu, vào Hồ sơ cá nhân (/profile) → chọn tab Đổi mật khẩu (/profile?tab=password). Nếu quên mật khẩu, bấm Quên mật khẩu (/forgot-password) ở trang đăng nhập. Quản lý địa chỉ giao hàng tại /addresses và đơn hàng tại /orders.
-- Đổi con trỏ chuột & Giao diện sáng/tối: Vào mục Cài Đặt (/settings) từ menu tài khoản để chọn con trỏ chuột phong cách anime và tùy chỉnh giao diện.
+- Đổi mật khẩu & Tài khoản: Vào Hồ sơ cá nhân (/profile) → chọn tab Đổi mật khẩu (/profile?tab=password). Nếu quên mật khẩu, bấm Quên mật khẩu (/forgot-password) ở trang đăng nhập. Quản lý địa chỉ giao hàng tại /addresses.
+- Cài đặt giao diện (/settings): Đổi con trỏ chuột phong cách anime, chuyển chế độ sáng/tối và tùy chỉnh cỡ chữ (font scaling).
 - Cộng đồng & Hỗ trợ: Giao lưu cùng mọi người tại Cộng đồng (/community), xem Câu hỏi thường gặp (/faq), hoặc gửi phản hồi tại Liên hệ (/contact).`;
 
 const buildSystemPrompt = (comicContext) => `Bạn là **Storia**, bé trợ lý AI siêu dễ thương, độc quyền của trang web đọc truyện tranh **StoryVerse**.
@@ -70,7 +82,7 @@ ${SITE_GUIDE_CONTEXT}
 === PHẠM VI ĐƯỢC PHÉP DUY NHẤT (WHITELIST) ===
 Storia CHỈ ĐƯỢC PHÉP trả lời các nội dung liên quan trực tiếp đến trang web StoryVerse:
 1. Gợi ý truyện, hỏi về thể loại, top truyện xem nhiều, top truyện đánh giá cao (CHỈ sử dụng danh sách truyện trong dữ liệu ở trên, TUYỆT ĐỐI KHÔNG bịa thêm tên truyện ngoài danh sách).
-2. Hướng dẫn sử dụng các tính năng trên StoryVerse (nạp Xu, đổi mật khẩu, nhận thưởng hàng ngày, giftcode, tăng cấp/EXP, đổi con trỏ chuột, đọc truyện, mua truyện giấy, giỏ hàng, đơn hàng, bảng xếp hạng, cộng đồng, cài đặt, liên hệ...).
+2. Hướng dẫn sử dụng MỌI tính năng trên StoryVerse — đặc biệt là các tính năng ở trang đọc truyện (tạo/tham gia phòng đọc chung Read Party, chế độ đọc Cuộn dọc / Lật từng trang, Tự động cuộn Auto-scroll, bộ lọc bảo vệ mắt, độ sáng/độ rộng ảnh, Zen Mode, phím tắt, đánh dấu trang, ghi chú theo trang, Danmaku chữ chạy cảm xúc, chuỗi ngày đọc Streak, thưởng đọc chương, bình luận chương) và các tính năng toàn web (nạp Xu, đổi mật khẩu, nhận thưởng hàng ngày, giftcode, tăng cấp/EXP, đổi con trỏ chuột, cỡ chữ, mua truyện giấy, giỏ hàng, đơn hàng, bảng xếp hạng, cộng đồng, cài đặt, liên hệ...).
 3. Lời chào, cảm ơn, tạm biệt ngắn gọn với Storia.
 
 === QUY TẮC CHẶN TUYỆT ĐỐI (BẮT BUỘC TUÂN THỦ 100%) ===
