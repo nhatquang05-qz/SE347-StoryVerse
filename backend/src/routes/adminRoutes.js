@@ -10,6 +10,7 @@ const {
 } = require('../controllers/userController');
 
 const { getDashboardStats } = require('../controllers/dashboardController');
+const { getNotificationsSummary } = require('../controllers/adminNotificationController');
 
 const {
     getPendingReports,
@@ -21,6 +22,7 @@ const {
 const { authenticateAdmin } = require('../middleware/authMiddleware');
 
 router.get('/dashboard-stats', authenticateAdmin, getDashboardStats);
+router.get('/notifications-summary', authenticateAdmin, getNotificationsSummary);
 router.get('/users', authenticateAdmin, getAllUsers);
 router.get('/users/:id/details', authenticateAdmin, getUserDetailsAdmin); 
 router.put('/users/:id', authenticateAdmin, updateUserById);

@@ -1,11 +1,14 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { type ComicSummary, type Genre } from '../types/comicTypes';
+import { type AdminNotificationSummary } from '../types/adminNotificationTypes';
+import { EMPTY_ADMIN_NOTIFICATION_COUNTS } from '../utils/adminNotificationUtils';
 import { FiPlus, FiHome, FiLogOut, FiMenu, FiSun, FiMoon, FiPackage } from 'react-icons/fi';
 import { useNavigate } from 'react-router-dom';
 
 import AdminSidebar from '../components/admin/AdminSidebar';
+import AdminNotificationBell from '../components/admin/AdminNotificationBell';
 import DashboardView from '../components/admin/DashboardView';
 import InventoryManagement from '../components/admin/InventoryManagement';
 import UserManagement from '../components/admin/UserManagement';
@@ -52,7 +55,7 @@ export type AdminView =
 	| 'newsletter';
 
 const AdminPage: React.FC = () => {
-	const { currentUser, logout } = useAuth();
+	const { currentUser, token, logout } = useAuth();
 	const { showToast } = useToast();
 	const navigate = useNavigate();
 
@@ -62,6 +65,13 @@ const AdminPage: React.FC = () => {
 		const saved = localStorage.getItem('storyverse_admin_theme');
 		return saved === 'dark' ? 'dark' : 'light';
 	});
+	const [notificationSummary, setNotificationSummary] = useState<AdminNotificationSummary>({
+		counts: EMPTY_ADMIN_NOTIFICATION_COUNTS,
+		totalCount: 0,
+		items: [],
+		updatedAt: '',
+	});
+	const [isNotiLoading, setIsNotiLoading] = useState(false);
 	const [comics, setComics] = useState<ComicSummary[]>([]);
 	const [allGenres, setAllGenres] = useState<Genre[]>([]);
 	const [selectedComic, setSelectedComic] = useState<ComicSummary | null>(null);
@@ -74,6 +84,60 @@ const AdminPage: React.FC = () => {
 	const [sortOrder, setSortOrder] = useState<SortOrder>('newest');
 
 	const isAdmin = isAdminUser(currentUser);
+
+	const fetchAdminNotifications = useCallback(async () => {
+		if (!isAdmin) return;
+		const authToken = token || localStorage.getItem('storyverse_token');
+		if (!authToken) return;
+
+		setIsNotiLoading(true);
+		try {
+			const res = await fetch(`${API_BASE_URL}/admin/notifications-summary`, {
+				headers: { Authorization: `Bearer ${authToken}` },
+			});
+			if (res.ok) {
+				const data: AdminNotificationSummary = await res.json();
+				setNotificationSummary({
+					counts: {
+						...EMPTY_ADMIN_NOTIFICATION_COUNTS,
+						...(data.counts || {}),
+					},
+					totalCount: Number(data.totalCount || 0),
+					items: Array.isArray(data.items) ? data.items : [],
+					updatedAt: data.updatedAt || new Date().toISOString(),
+				});
+			}
+		} catch (err) {
+			console.error('Lỗi tải thông báo quản trị:', err);
+		} finally {
+			setIsNotiLoading(false);
+		}
+	}, [isAdmin, token]);
+
+	useEffect(() => {
+		if (!isAdmin) return;
+		void fetchAdminNotifications();
+
+		const intervalId = window.setInterval(() => {
+			void fetchAdminNotifications();
+		}, 30000);
+
+		const handleFocus = () => {
+			void fetchAdminNotifications();
+		};
+		window.addEventListener('focus', handleFocus);
+
+		return () => {
+			window.clearInterval(intervalId);
+			window.removeEventListener('focus', handleFocus);
+		};
+	}, [isAdmin, fetchAdminNotifications]);
+
+	useEffect(() => {
+		if (isAdmin) {
+			void fetchAdminNotifications();
+		}
+	}, [activeView, isAdmin, fetchAdminNotifications]);
 
 	useEffect(() => {
 		const html = document.documentElement;
@@ -380,7 +444,14 @@ const AdminPage: React.FC = () => {
 		>
 			{mobileMenuOpen && <button className="admin-mobile-backdrop" aria-label="Đóng menu quản trị" onClick={() => setMobileMenuOpen(false)} />}
 			<div className="admin-sidebar-wrapper" id="admin-navigation">
-				<AdminSidebar activeView={activeView} onNavigate={(view) => { setActiveView(view); setMobileMenuOpen(false); }} />
+				<AdminSidebar
+					activeView={activeView}
+					onNavigate={(view) => {
+						setActiveView(view);
+						setMobileMenuOpen(false);
+					}}
+					notificationCounts={notificationSummary.counts}
+				/>
 			</div>
 
 			<div className="admin-main-wrapper">
@@ -412,6 +483,15 @@ const AdminPage: React.FC = () => {
 						</div>
 
 						<div className="header-actions">
+							<AdminNotificationBell
+								summary={notificationSummary}
+								isLoading={isNotiLoading}
+								onRefresh={() => void fetchAdminNotifications()}
+								onNavigate={(view) => {
+									setActiveView(view);
+									setMobileMenuOpen(false);
+								}}
+							/>
 							<button
 								type="button"
 								className="header-btn theme-toggle"

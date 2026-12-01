@@ -11,11 +11,18 @@ import {
 	FiPackage,
 } from 'react-icons/fi';
 import { type AdminView } from '../../pages/AdminPage';
+import { type AdminNotificationCounts } from '../../types/adminNotificationTypes';
+import {
+	formatBadgeCount,
+	getSidebarGroupCount,
+	getSidebarViewCount,
+} from '../../utils/adminNotificationUtils';
 import '../../assets/styles/AdminSidebar.css';
 
 interface AdminSidebarProps {
 	activeView: AdminView;
 	onNavigate: (view: AdminView) => void;
+	notificationCounts?: Partial<AdminNotificationCounts>;
 }
 
 interface AdminMenuItem {
@@ -92,7 +99,11 @@ const MENU_ITEMS: AdminMenuItem[] = [
 	},
 ];
 
-const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeView, onNavigate }) => {
+const AdminSidebar: React.FC<AdminSidebarProps> = ({
+	activeView,
+	onNavigate,
+	notificationCounts,
+}) => {
 	const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
 		comics: true,
 	});
@@ -126,6 +137,12 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeView, onNavigate }) =
 					);
 					const isDirectActive = item.view === activeView;
 					const isOpen = hasChildren && Boolean(openGroups[item.id]);
+					const itemBadgeCount = hasChildren
+						? getSidebarGroupCount(item.id, notificationCounts)
+						: item.view
+							? getSidebarViewCount(item.view, notificationCounts)
+							: 0;
+					const itemBadgeText = formatBadgeCount(itemBadgeCount);
 
 					return (
 						<div
@@ -146,21 +163,47 @@ const AdminSidebar: React.FC<AdminSidebarProps> = ({ activeView, onNavigate }) =
 							>
 								<item.icon className="admin-menu-icon" />
 								<span className="admin-menu-label">{item.label}</span>
+								{itemBadgeText && (
+									<span
+										className="admin-menu-badge"
+										aria-label={`${itemBadgeCount} mục cần xử lý`}
+									>
+										{itemBadgeText}
+									</span>
+								)}
 								{hasChildren && <FiChevronRight className="admin-menu-arrow" />}
 							</button>
 
 							{hasChildren && isOpen && (
 								<div className="admin-submenu">
-									{item.children!.map((child) => (
-										<button
-											key={child.id}
-											type="button"
-											className={`admin-submenu-item ${activeView === child.view ? 'active' : ''}`}
-											onClick={() => onNavigate(child.view)}
-										>
-											{child.label}
-										</button>
-									))}
+									{item.children!.map((child) => {
+										const childBadgeCount = getSidebarViewCount(
+											child.view,
+											notificationCounts,
+										);
+										const childBadgeText = formatBadgeCount(childBadgeCount);
+
+										return (
+											<button
+												key={child.id}
+												type="button"
+												className={`admin-submenu-item ${activeView === child.view ? 'active' : ''}`}
+												onClick={() => onNavigate(child.view)}
+											>
+												<span className="admin-submenu-label">
+													{child.label}
+												</span>
+												{childBadgeText && (
+													<span
+														className="admin-submenu-badge"
+														aria-label={`${childBadgeCount} mục cần xử lý`}
+													>
+														{childBadgeText}
+													</span>
+												)}
+											</button>
+										);
+									})}
 								</div>
 							)}
 						</div>
