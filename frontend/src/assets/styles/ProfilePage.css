@@ -1,19 +1,16 @@
 .profile-page-container {
-	display: flex;
-	gap: 2rem;
-	max-width: 96rem;
+	display: block;
+	max-width: 68rem;
 	margin: 0 auto;
-	padding: 2rem;
+	padding: 2rem 1.5rem 3.5rem;
 	min-height: calc(100vh - var(--header-height) - 9.375rem);
-	align-items: start;
 	color: var(--clr-text);
 	width: 100%;
 }
 
 .profile-content {
-	flex-grow: 1;
+	width: 100%;
 	min-width: 0;
-	padding: 0 0.5rem;
 }
 
 .profile-info-stack {

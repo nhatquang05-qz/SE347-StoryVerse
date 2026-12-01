@@ -17,17 +17,13 @@ import {
 	X,
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import ProfileSideBar from '../components/common/ProfileSideBar';
 import { useToast } from '../contexts/ToastContext';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import '../assets/styles/ProfilePage.css';
 import LoadingPage from '../components/common/Loading/LoadingScreen';
-import TransactionHistory from '../components/common/TransactionHistory';
 import AddressManagementPage from './AddressManagementPage';
 import defaultAvatarImg from '../assets/images/defaultAvatar.webp';
 import { LEVEL_SYSTEMS, getTextColorForBackground } from '../utils/authUtils';
-import MyLibraryPage from './MyLibraryPage';
-import ChangePasswordTab from '../components/common/ChangePasswordTab';
 import { getApiBaseUrl } from '../utils/apiConfig';
 
 interface LevelSelectorProps {
@@ -53,7 +49,6 @@ const ProfilePage: React.FC = () => {
 		updateSelectedSystemKey,
 		getEquivalentLevelTitle,
 		loading,
-		logout,
 		token,
 	} = useAuth();
 	const { showToast } = useToast();
@@ -61,25 +56,8 @@ const ProfilePage: React.FC = () => {
 		? Math.max(0, Math.min(100, currentUser?.exp ?? 0))
 		: 0;
 	const fileInputRef = useRef<HTMLInputElement>(null);
-	const navigate = useNavigate();
-	const location = useLocation();
-	const [activeTab, setActiveTab] = useState('info');
 
 	const apiUrl = getApiBaseUrl();
-
-	useEffect(() => {
-		const params = new URLSearchParams(location.search);
-		const tabParam = params.get('tab');
-
-		if (
-			tabParam &&
-			['info', 'history', 'addresses', 'my-library', 'password'].includes(tabParam)
-		) {
-			setActiveTab(tabParam);
-		} else {
-			setActiveTab('info');
-		}
-	}, [location.search]);
 
 	const [formData, setFormData] = useState({
 		fullName: '',
@@ -259,11 +237,6 @@ const ProfilePage: React.FC = () => {
 		}
 	};
 
-	const handleLogout = async () => {
-		await logout();
-		navigate('/login');
-	};
-
 	const levelColor = getLevelColor(currentUser.level);
 	const levelTextColor = getTextColorForBackground(levelColor);
 	const isNeonActive = currentUser.level >= 8;
@@ -281,22 +254,19 @@ const ProfilePage: React.FC = () => {
 
 	return (
 		<div className="profile-page-container">
-			<ProfileSideBar activeTab={activeTab} onLogout={handleLogout} />
-
 			<div className="profile-content">
-				{activeTab === 'info' && (
-					<motion.div
-						className="profile-info-stack"
-						initial={{ opacity: 0, y: 12 }}
-						animate={{ opacity: 1, y: 0 }}
-						transition={{ duration: 0.3, ease: MOTION_EASING }}
-					>
+				<motion.div
+					className="profile-info-stack"
+					initial={{ opacity: 0, y: 12 }}
+					animate={{ opacity: 1, y: 0 }}
+					transition={{ duration: 0.3, ease: MOTION_EASING }}
+				>
 						<div className="profile-page-header">
 							<div>
 								<h1>Thông Tin Hồ Sơ</h1>
 								<p className="profile-page-subtitle">
-									Quản lý ảnh đại diện, hệ thống cảnh giới và thông tin cá nhân
-									của bạn.
+									Quản lý ảnh đại diện, hệ thống cảnh giới, thông tin cá nhân và sổ
+									địa chỉ giao hàng của bạn.
 								</p>
 							</div>
 						</div>
@@ -638,13 +608,9 @@ const ProfilePage: React.FC = () => {
 								</div>
 							</div>
 						</form>
-					</motion.div>
-				)}
 
-				{activeTab === 'addresses' && <AddressManagementPage />}
-				{activeTab === 'history' && <TransactionHistory />}
-				{activeTab === 'my-library' && <MyLibraryPage />}
-				{activeTab === 'password' && <ChangePasswordTab />}
+						<AddressManagementPage embedded />
+				</motion.div>
 			</div>
 		</div>
 	);
