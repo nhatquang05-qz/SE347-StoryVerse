@@ -1,15 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { fetchComicCatalog } from '../../utils/comicCatalog';
-import { selectSingleSort } from '../../utils/filterComics';
-import {
-	SlidersHorizontal,
-	RotateCcw,
-	Star,
-	ChevronDown,
-	Search,
-	X,
-	Check,
-} from 'lucide-react';
+import { SortConflictPopup, useSortSelectionWithGuard } from './CatalogSortControls';
+import { SlidersHorizontal, RotateCcw, Star, ChevronDown, Search, X, Check } from 'lucide-react';
 import '../../assets/styles/FilterSidebar.css';
 
 const API_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:3000/api';
@@ -84,7 +76,10 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 				if (Array.isArray(genresData)) {
 					const names = genresData
 						.map((g) => g.name)
-						.filter((name): name is string => typeof name === 'string' && name.trim() !== '')
+						.filter(
+							(name): name is string =>
+								typeof name === 'string' && name.trim() !== '',
+						)
 						.sort((a, b) => a.localeCompare(b, 'vi'));
 					setAllGenres(names);
 				} else {
@@ -180,12 +175,39 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 		onFilterChange({ ...filters, ratingRange: newRatings });
 	};
 
-	const handleSortToggle = <K extends keyof SortState>(
+	const {
+		activeLabel: activeSortLabel,
+		isConflictOpen: isSortConflictOpen,
+		closeConflictPopup,
+		handleSelectSort,
+		handleClearSort,
+	} = useSortSelectionWithGuard(sortState, onSortChange);
+
+	const renderSortGroup = <K extends keyof SortState>(
+		title: string,
 		category: K,
-		value: NonNullable<SortState[K]>,
-	) => {
-		onSortChange(selectSingleSort(sortState, category, value), category);
-	};
+		options: { value: NonNullable<SortState[K]>; label: string }[],
+	) => (
+		<>
+			<div className="sidebar-subtitle">{title}</div>
+			<div className="fs-pill-grid">
+				{options.map(({ value, label }) => {
+					const isSelected = sortState[category] === value;
+					return (
+						<button
+							key={value}
+							type="button"
+							className={`fs-pill-btn ${isSelected ? 'active' : ''}`}
+							onClick={() => handleSelectSort(category, value)}
+							aria-pressed={isSelected}
+						>
+							{label}
+						</button>
+					);
+				})}
+			</div>
+		</>
+	);
 
 	const minPercent = ((filters.minPrice || 0) / MAX_RANGE) * 100;
 	const maxPercent = ((filters.maxPrice ?? MAX_RANGE) / MAX_RANGE) * 100;
@@ -216,7 +238,9 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 	};
 
 	const isDigital = filters.mediaType === 'digital';
-	const sortActiveCount = [sortState.time, sortState.alpha, sortState.value].filter(Boolean).length;
+	const sortActiveCount = [sortState.time, sortState.alpha, sortState.value].filter(
+		Boolean,
+	).length;
 
 	return (
 		<aside className="filter-sidebar">
@@ -260,102 +284,24 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 
 					{openSections.sort && (
 						<div className="fs-section-body">
-							<div className="sidebar-subtitle">Thời gian</div>
-							<div className="fs-pill-grid">
-								<button
-									type="button"
-									className={`fs-pill-btn ${sortState.time === 'newest' ? 'active' : ''}`}
-									onClick={() => handleSortToggle('time', 'newest')}
-								>
-									Mới nhất
-								</button>
-								<button
-									type="button"
-									className={`fs-pill-btn ${sortState.time === 'oldest' ? 'active' : ''}`}
-									onClick={() => handleSortToggle('time', 'oldest')}
-								>
-									Cũ nhất
-								</button>
-							</div>
-
-							<div className="sidebar-subtitle">Tên truyện</div>
-							<div className="fs-pill-grid">
-								<button
-									type="button"
-									className={`fs-pill-btn ${sortState.alpha === 'title-asc' ? 'active' : ''}`}
-									onClick={() => handleSortToggle('alpha', 'title-asc')}
-								>
-									A → Z
-								</button>
-								<button
-									type="button"
-									className={`fs-pill-btn ${sortState.alpha === 'title-desc' ? 'active' : ''}`}
-									onClick={() => handleSortToggle('alpha', 'title-desc')}
-								>
-									Z → A
-								</button>
-							</div>
-
-							{(showPriceFilter || isDigital) && (
-								<>
-									<div className="sidebar-subtitle">
-										{showPriceFilter ? 'Giá bán' : 'Lượt xem'}
-									</div>
-									<div className="fs-pill-grid">
-										{showPriceFilter ? (
-											<>
-												<button
-													type="button"
-													className={`fs-pill-btn ${
-														sortState.value === 'price-asc' ? 'active' : ''
-													}`}
-													onClick={() =>
-														handleSortToggle('value', 'price-asc')
-													}
-												>
-													Thấp → Cao
-												</button>
-												<button
-													type="button"
-													className={`fs-pill-btn ${
-														sortState.value === 'price-desc' ? 'active' : ''
-													}`}
-													onClick={() =>
-														handleSortToggle('value', 'price-desc')
-													}
-												>
-													Cao → Thấp
-												</button>
-											</>
-										) : (
-											<>
-												<button
-													type="button"
-													className={`fs-pill-btn ${
-														sortState.value === 'views-desc' ? 'active' : ''
-													}`}
-													onClick={() =>
-														handleSortToggle('value', 'views-desc')
-													}
-												>
-													Cao nhất
-												</button>
-												<button
-													type="button"
-													className={`fs-pill-btn ${
-														sortState.value === 'views-asc' ? 'active' : ''
-													}`}
-													onClick={() =>
-														handleSortToggle('value', 'views-asc')
-													}
-												>
-													Thấp nhất
-												</button>
-											</>
-										)}
-									</div>
-								</>
-							)}
+							{renderSortGroup('Thời gian', 'time', [
+								{ value: 'newest', label: 'Mới nhất' },
+								{ value: 'oldest', label: 'Cũ nhất' },
+							])}
+							{renderSortGroup('Tên truyện', 'alpha', [
+								{ value: 'title-asc', label: 'A → Z' },
+								{ value: 'title-desc', label: 'Z → A' },
+							])}
+							{showPriceFilter
+								? renderSortGroup('Giá bán', 'value', [
+										{ value: 'price-asc', label: 'Thấp → Cao' },
+										{ value: 'price-desc', label: 'Cao → Thấp' },
+									])
+								: isDigital &&
+									renderSortGroup('Lượt xem', 'value', [
+										{ value: 'views-desc', label: 'Cao nhất' },
+										{ value: 'views-asc', label: 'Thấp nhất' },
+									])}
 						</div>
 					)}
 				</div>
@@ -476,7 +422,9 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 							<span className="fs-section-title">
 								Thể loại
 								{filters.genres.length > 0 && (
-									<span className="fs-section-count">{filters.genres.length}</span>
+									<span className="fs-section-count">
+										{filters.genres.length}
+									</span>
 								)}
 							</span>
 							<ChevronDown
@@ -606,6 +554,13 @@ const FilterSidebar: React.FC<FilterSidebarProps> = ({
 					)}
 				</div>
 			</div>
+
+			<SortConflictPopup
+				isOpen={isSortConflictOpen}
+				activeLabel={activeSortLabel}
+				onClearSort={handleClearSort}
+				onClose={closeConflictPopup}
+			/>
 		</aside>
 	);
 };

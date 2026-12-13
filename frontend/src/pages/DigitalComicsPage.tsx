@@ -6,13 +6,11 @@ import {
 	SlidersHorizontal,
 	Sparkles,
 	BookOpen,
-	Flame,
-	Clock,
-	ArrowDownAZ,
 	RotateCcw,
 } from 'lucide-react';
 import { fetchComicCatalog, parseGenres } from '../utils/comicCatalog';
-import { filterComics, selectSingleSort, type FilterState } from '../utils/filterComics';
+import { filterComics, type FilterState } from '../utils/filterComics';
+import { CatalogQuickSort } from '../components/common/CatalogSortControls';
 import ProductList from '../components/common/ProductList';
 import { type ComicSummary } from '../types/comicTypes';
 import LoadingPage from '../components/common/Loading/LoadingScreen';
@@ -102,14 +100,6 @@ const DigitalComicsPage: React.FC = () => {
 
 	const handleSortChange = (newSort: SortState) => {
 		setSortState(newSort);
-		setCurrentPage(1);
-	};
-
-	const toggleQuickSort = <K extends keyof SortState>(
-		key: K,
-		value: NonNullable<SortState[K]>,
-	) => {
-		setSortState((prev) => selectSingleSort(prev, key, value));
 		setCurrentPage(1);
 	};
 
@@ -279,36 +269,11 @@ const DigitalComicsPage: React.FC = () => {
 							</div>
 						</div>
 
-						<div className="cp-quick-sorts" aria-label="Sắp xếp nhanh">
-							<button
-								type="button"
-								className={`cp-sort-pill ${sortState.time === 'newest' ? 'active' : ''}`}
-								onClick={() => toggleQuickSort('time', 'newest')}
-							>
-								<Clock size={14} />
-								<span>Mới nhất</span>
-							</button>
-							<button
-								type="button"
-								className={`cp-sort-pill ${
-									sortState.value === 'views-desc' ? 'active' : ''
-								}`}
-								onClick={() => toggleQuickSort('value', 'views-desc')}
-							>
-								<Flame size={14} />
-								<span>Xem nhiều</span>
-							</button>
-							<button
-								type="button"
-								className={`cp-sort-pill ${
-									sortState.alpha === 'title-asc' ? 'active' : ''
-								}`}
-								onClick={() => toggleQuickSort('alpha', 'title-asc')}
-							>
-								<ArrowDownAZ size={14} />
-								<span>A → Z</span>
-							</button>
-						</div>
+						<CatalogQuickSort
+							sortState={sortState}
+							onSortChange={handleSortChange}
+							isDigital
+						/>
 					</div>
 
 					{hasAnyActiveCondition && (

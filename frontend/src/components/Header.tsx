@@ -13,11 +13,22 @@ import {
 	FiMessageSquare,
 	FiInfo,
 	FiAlertTriangle,
+	FiChevronDown,
+	FiBook,
+	FiBookOpen,
+	FiTag,
+	FiUsers,
+	FiAward,
+	FiUser,
+	FiLayers,
+	FiPackage,
+	FiLogOut,
 } from 'react-icons/fi';
 import { useCart } from '../contexts/CartContext';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
 import { useNotification, type Notification } from '../contexts/NotificationContext';
+import { useWishlist } from '../contexts/WishListContext';
 import { sanitizeHtml } from '../utils/htmlSanitizer';
 import { type ComicSummary, type Genre } from '../types/comicTypes';
 import ThemeToggleButton from './common/ThemeToggleButton';
@@ -50,6 +61,8 @@ const formatTimeAgo = (dateString: string) => {
 
 const Header: React.FC = () => {
 	const [isMenuOpen, setIsMenuOpen] = useState(false);
+	const [isMobileGenresOpen, setIsMobileGenresOpen] = useState(false);
+	const [isMobileAccountOpen, setIsMobileAccountOpen] = useState(false);
 	const [isModalOpen, setIsModalOpen] = useState(false);
 	const [searchTerm, setSearchTerm] = useState('');
 	const [suggestions, setSuggestions] = useState<ComicSummary[]>([]);
@@ -60,6 +73,7 @@ const Header: React.FC = () => {
 	const { cartCount, setCartIconRect } = useCart();
 	const { currentUser, logout } = useAuth();
 	const { showToast } = useToast();
+	const { wishlistCount } = useWishlist();
 
 	const { notifications, unreadCount, markAsRead, markAllAsRead } = useNotification();
 
@@ -72,21 +86,67 @@ const Header: React.FC = () => {
 
 	const [isNotifOpen, setIsNotifOpen] = useState(false);
 	const notifRef = useRef<HTMLDivElement>(null);
+	const mobileNotifPopupRef = useRef<HTMLDivElement>(null);
+	const mobileNotifBtnRef = useRef<HTMLButtonElement>(null);
 
 	const getAvatarSrc = (url: string | null | undefined) => {
 		if (!url || url === 'defaultAvatar.webp') return defaultAvatarImg;
 		return url;
 	};
 
-	const toggleMenu = () => {
-		setIsMenuOpen(!isMenuOpen);
+	const closeMenu = () => {
+		setIsMenuOpen(false);
+		setIsMobileGenresOpen(false);
+		setIsMobileAccountOpen(false);
+		setIsNotifOpen(false);
 	};
+
+	const toggleMenu = () => {
+		if (isMenuOpen) {
+			closeMenu();
+		} else {
+			setIsMenuOpen(true);
+		}
+	};
+
+	useEffect(() => {
+		if (!isMenuOpen) return;
+
+		const handleKeyDown = (event: KeyboardEvent) => {
+			if (event.key === 'Escape') {
+				if (isNotifOpen) {
+					setIsNotifOpen(false);
+				} else {
+					closeMenu();
+				}
+			}
+		};
+
+		const mediaQuery = window.matchMedia('(max-width: 87.5rem)');
+		const handleBreakpointChange = (event: MediaQueryListEvent) => {
+			if (!event.matches) {
+				closeMenu();
+			}
+		};
+
+		if (!mediaQuery.matches) {
+			closeMenu();
+			return;
+		}
+
+		document.addEventListener('keydown', handleKeyDown);
+		mediaQuery.addEventListener('change', handleBreakpointChange);
+		return () => {
+			document.removeEventListener('keydown', handleKeyDown);
+			mediaQuery.removeEventListener('change', handleBreakpointChange);
+		};
+	}, [isMenuOpen, isNotifOpen]);
 
 	const handleCommunityClick = (e: React.MouseEvent) => {
 		if (!currentUser) {
 			e.preventDefault();
 			showToast('Vui lòng đăng nhập để tham gia cộng đồng', 'warning');
-			if (isMenuOpen) setIsMenuOpen(false);
+			if (isMenuOpen) closeMenu();
 		}
 	};
 
@@ -95,7 +155,7 @@ const Header: React.FC = () => {
 			await markAsRead(notif.id);
 		}
 
-		setIsNotifOpen(false);
+		closeMenu();
 
 		if (notif.type === 'COMIC' && notif.referenceId) {
 			navigate(`/comic/${notif.referenceId}`);
@@ -114,7 +174,11 @@ const Header: React.FC = () => {
 
 	useEffect(() => {
 		const handleClickOutsideNotif = (event: MouseEvent) => {
-			if (notifRef.current && !notifRef.current.contains(event.target as Node)) {
+			const target = event.target as Node;
+			const insideDesktopNotif = notifRef.current?.contains(target) ?? false;
+			const insideMobilePopup = mobileNotifPopupRef.current?.contains(target) ?? false;
+			const insideMobileBtn = mobileNotifBtnRef.current?.contains(target) ?? false;
+			if (!insideDesktopNotif && !insideMobilePopup && !insideMobileBtn) {
 				setIsNotifOpen(false);
 			}
 		};
@@ -154,7 +218,7 @@ const Header: React.FC = () => {
 	const handleLogout = async () => {
 		try {
 			await logout();
-			setIsMenuOpen(false);
+			closeMenu();
 		} catch (error) {
 			console.error('Lỗi đăng xuất:', error);
 		}
@@ -211,7 +275,7 @@ const Header: React.FC = () => {
 			setSearchTerm('');
 			setSuggestions([]);
 			setIsSearchFocused(false);
-			setIsMenuOpen(false);
+			closeMenu();
 		}
 	};
 
@@ -232,7 +296,7 @@ const Header: React.FC = () => {
 		}
 		setIsModalOpen(true);
 		if (isMenuOpen) {
-			setIsMenuOpen(false);
+			closeMenu();
 		}
 	};
 
@@ -269,6 +333,90 @@ const Header: React.FC = () => {
 
 	const digitalSuggestions = safeSuggestions.filter((comic) => (comic as any).isDigital === 1);
 	const physicalSuggestions = safeSuggestions.filter((comic) => (comic as any).isDigital === 0);
+
+	const renderNotificationContent = (showCloseButton = false) => (
+		<>
+			<div className="notification-header">
+				<h3>Thông báo</h3>
+				<div className="notification-header-actions">
+					{unreadCount > 0 && (
+						<button type="button" className="mark-all-read" onClick={markAllAsRead}>
+							Đánh dấu tất cả đã đọc
+						</button>
+					)}
+					{showCloseButton && (
+						<button
+							type="button"
+							className="notif-close-btn"
+							onClick={() => setIsNotifOpen(false)}
+							aria-label="Đóng thông báo"
+						>
+							<FiX />
+						</button>
+					)}
+				</div>
+			</div>
+			<div className="notification-list">
+				{notifications.length > 0 ? (
+					notifications.map((notif) => (
+						<div
+							key={notif.id}
+							className={`notification-item ${notif.isRead === 0 ? 'unread' : ''}`}
+							onClick={() => handleNotificationClick(notif)}
+						>
+							<div className="notif-icon-wrapper">
+								{notif.imageUrl ? (
+									<img
+										src={notif.imageUrl}
+										alt=""
+										className="notif-img"
+										onError={(e) => {
+											e.currentTarget.src = defaultAvatarImg;
+										}}
+									/>
+								) : notif.type === 'ORDER' ? (
+									<FiShoppingCart size={20} color="#52c41a" />
+								) : notif.type === 'RECHARGE' ? (
+									<FiDollarSign size={20} color="#faad14" />
+								) : notif.type === 'COMMUNITY' ? (
+									<FiMessageSquare size={20} color="#1890ff" />
+								) : notif.type === 'SYSTEM' ? (
+									<FiAlertTriangle size={20} color="#f5222d" />
+								) : (
+									<FiInfo size={20} />
+								)}
+							</div>
+							<div className="notif-content">
+								<p className="notif-message">
+									<span
+										dangerouslySetInnerHTML={{
+											__html: sanitizeHtml(notif.message),
+										}}
+									/>
+								</p>
+								<span className="notif-time">{formatTimeAgo(notif.createdAt)}</span>
+							</div>
+							{notif.isRead === 0 && (
+								<div
+									style={{
+										width: 8,
+										height: 8,
+										borderRadius: '50%',
+										background: 'var(--clr-primary)',
+										alignSelf: 'center',
+									}}
+								></div>
+							)}
+						</div>
+					))
+				) : (
+					<div className="notification-empty">
+						<p>Bạn chưa có thông báo nào</p>
+					</div>
+				)}
+			</div>
+		</>
+	);
 
 	return (
 		<header className={`header ${isReaderPage ? 'header-no-sticky' : ''}`}>
@@ -470,6 +618,11 @@ const Header: React.FC = () => {
 
 					<Link to="/wishlist" className="action-icon" aria-label="Danh sách yêu thích">
 						<FiHeart />
+						{wishlistCount > 0 && (
+							<span className="wishlist-badge">
+								{wishlistCount > 99 ? '99+' : wishlistCount}
+							</span>
+						)}
 					</Link>
 
 					<Link
@@ -498,98 +651,9 @@ const Header: React.FC = () => {
 									)}
 								</button>
 
-								{isNotifOpen && (
+								{isNotifOpen && !isMenuOpen && (
 									<div className="notification-dropdown">
-										<div className="notification-header">
-											<h3>Thông báo</h3>
-											{unreadCount > 0 && (
-												<button
-													className="mark-all-read"
-													onClick={markAllAsRead}
-												>
-													Đánh dấu tất cả đã đọc
-												</button>
-											)}
-										</div>
-										<div className="notification-list">
-											{notifications.length > 0 ? (
-												notifications.map((notif) => (
-													<div
-														key={notif.id}
-														className={`notification-item ${notif.isRead === 0 ? 'unread' : ''}`}
-														onClick={() =>
-															handleNotificationClick(notif)
-														}
-													>
-														<div className="notif-icon-wrapper">
-															{notif.imageUrl ? (
-																<img
-																	src={notif.imageUrl}
-																	alt=""
-																	className="notif-img"
-																	onError={(e) => {
-																		e.currentTarget.src =
-																			defaultAvatarImg;
-																	}}
-																/>
-															) : notif.type === 'ORDER' ? (
-																<FiShoppingCart
-																	size={20}
-																	color="#52c41a"
-																/>
-															) : notif.type === 'RECHARGE' ? (
-																<FiDollarSign
-																	size={20}
-																	color="#faad14"
-																/>
-															) : notif.type === 'COMMUNITY' ? (
-																<FiMessageSquare
-																	size={20}
-																	color="#1890ff"
-																/>
-															) : notif.type === 'SYSTEM' ? (
-																<FiAlertTriangle
-																	size={20}
-																	color="#f5222d"
-																/>
-															) : (
-																<FiInfo size={20} />
-															)}
-														</div>
-														<div className="notif-content">
-															<p className="notif-message">
-																<span
-																	dangerouslySetInnerHTML={{
-																		__html: sanitizeHtml(
-																			notif.message,
-																		),
-																	}}
-																/>
-															</p>
-															<span className="notif-time">
-																{formatTimeAgo(notif.createdAt)}
-															</span>
-														</div>
-														{notif.isRead === 0 && (
-															<div
-																style={{
-																	width: 8,
-																	height: 8,
-																	borderRadius: '50%',
-																	background:
-																		'var(--clr-primary)',
-																	alignSelf: 'center',
-																}}
-															></div>
-														)}
-													</div>
-												))
-											) : (
-												<div className="notification-empty">
-													<p>Bạn chưa có thông báo nào</p>
-												</div>
-											)}
-										</div>
+										{renderNotificationContent()}
 									</div>
 								)}
 							</div>
@@ -634,155 +698,314 @@ const Header: React.FC = () => {
 						</Link>
 					)}
 
-					<button className="menu-toggle" onClick={toggleMenu} aria-label="Mở menu">
+					<button
+						className="menu-toggle"
+						onClick={toggleMenu}
+						aria-label={isMenuOpen ? 'Đóng menu' : 'Mở menu'}
+						aria-expanded={isMenuOpen}
+					>
 						{isMenuOpen ? <FiX /> : <FiMenu />}
 					</button>
 				</div>
 			</div>
 
 			{isMenuOpen && (
-				<nav className="nav-mobile">
-					<div className="search-filter-group mobile-search-group">
-						<form
-							onSubmit={handleSearchSubmit}
-							className="search-bar mobile-search-bar"
+				<>
+					<div
+						className="nav-mobile-backdrop"
+						onClick={closeMenu}
+						aria-hidden="true"
+					/>
+					{currentUser && isNotifOpen && (
+						<div
+							ref={mobileNotifPopupRef}
+							className="notification-dropdown nav-mobile-notif-popup"
+							role="dialog"
+							aria-label="Thông báo"
 						>
-							<input
-								type="text"
-								placeholder="Tìm kiếm truyện..."
-								value={searchTerm}
-								onChange={(e) => handleSearchTermChange(e.target.value)}
-								onFocus={handleSearchFocus}
-							/>
-							<button type="submit" className="search-btn">
-								<FiSearch />
-							</button>
-						</form>
-					</div>
-
-					<Link to="/physical-comics" onClick={toggleMenu}>
-						Truyện giấy
-					</Link>
-					<Link to="/digital-comics" onClick={toggleMenu}>
-						Đọc Online
-					</Link>
-
-					<Link
-						to="/community"
-						onClick={(e) => {
-							handleCommunityClick(e);
-							if (currentUser) toggleMenu();
-						}}
-					>
-						Cộng đồng
-					</Link>
-					<Link to="/about-us" onClick={toggleMenu}>
-						Giới thiệu
-					</Link>
-
-					<div className="nav-mobile-separator"></div>
-					<h4 className="nav-mobile-genres-title">Thể Loại</h4>
-					<div className="nav-mobile-genres-grid">
-						{allGenres.slice(0, 8).map((genre) => (
-							<Link
-								key={genre.id}
-								to={`/genres/${genre.name}`}
-								onClick={toggleMenu}
-								className="nav-mobile-genre-link"
-							>
-								{genre.name}
-							</Link>
-						))}
-					</div>
-
-					<div className="nav-mobile-separator"></div>
-					<Link to="/wishlist" onClick={toggleMenu} className="nav-mobile-action">
-						<FiHeart /> <span>Yêu Thích</span>
-					</Link>
-					<Link to="/cart" onClick={toggleMenu} className="nav-mobile-action">
-						<FiShoppingCart /> <span>Giỏ Hàng ({cartCount})</span>
-					</Link>
-
-					{currentUser && (
-						<>
-							<button
-								className="nav-mobile-action"
-								onClick={() => {
-									setIsNotifOpen(true);
-									toggleMenu();
-								}}
-							>
-								<FiBell /> <span>Thông báo ({unreadCount})</span>
-							</button>
-
-							<button
-								className={`nav-mobile-action daily-reward-btn ${canClaimReward ? 'can-claim' : ''}`}
-								onClick={handleOpenRewardModal}
-							>
-								<FiGift />{' '}
-								<span>
-									{canClaimReward ? 'Nhận Thưởng Hàng Ngày' : 'Đã Nhận Thưởng'}
-								</span>
-							</button>
-
-							<div className="coin-balance-display mobile-coin-balance">
-								<img
-									src={coinIcon}
-									alt="Xu"
-									className="coin-icon"
-									style={{ width: '30px', height: '30px' }}
-								/>
-								<span className="coin-amount">{currentUser.coinBalance} Xu</span>
-							</div>
-						</>
-					)}
-					<div className="nav-mobile-separator"></div>
-					{currentUser ? (
-						<div className="nav-mobile-user-section">
-							<Link to="/profile" onClick={toggleMenu} className="nav-mobile-action">
-								<img
-									src={getAvatarSrc(currentUser.avatarUrl)}
-									alt="Avatar"
-									className="user-avatar-icon small"
-									onError={(e) => {
-										e.currentTarget.src = defaultAvatarImg;
-									}}
-								/>{' '}
-								<span>Tài Khoản Của Tôi</span>
-							</Link>
-							<Link to="/recharge" onClick={toggleMenu} className="nav-mobile-action">
-								<FiDollarSign /> <span>Nạp Xu</span>
-							</Link>
-
-							<Link
-								to="/my-library"
-								onClick={toggleMenu}
-								className="nav-mobile-action"
-							>
-								<span>Thư Viện Số</span>
-							</Link>
-							<Link to="/orders" onClick={toggleMenu} className="nav-mobile-action">
-								<span>Lịch Sử Mua Hàng</span>
-							</Link>
-							<Link to="/settings" onClick={toggleMenu} className="nav-mobile-action">
-								<FiSettings /> <span>Cài Đặt</span>
-							</Link>
-							<button
-								onClick={() => {
-									handleLogout();
-									toggleMenu();
-								}}
-								className="mobile-logout-btn"
-							>
-								Đăng Xuất
-							</button>
+							{renderNotificationContent(true)}
 						</div>
-					) : (
-						<Link to="/login" onClick={toggleMenu} className="nav-mobile-login-btn">
-							Đăng Nhập
-						</Link>
 					)}
-				</nav>
+					<nav className="nav-mobile" aria-label="Menu điều hướng">
+						<div className="nav-mobile-search">
+							<form
+								onSubmit={handleSearchSubmit}
+								className="search-bar mobile-search-bar"
+							>
+								<input
+									type="text"
+									placeholder="Tìm kiếm truyện..."
+									value={searchTerm}
+									onChange={(e) => handleSearchTermChange(e.target.value)}
+									onFocus={handleSearchFocus}
+								/>
+								<button
+									type="submit"
+									className="search-btn"
+									aria-label="Tìm kiếm"
+								>
+									<FiSearch />
+								</button>
+							</form>
+						</div>
+
+						<div className="nav-mobile-group">
+							<Link
+								to="/physical-comics"
+								onClick={closeMenu}
+								className={`nav-mobile-item ${isActive('/physical-comics') ? 'is-active' : ''}`}
+							>
+								<FiBook className="nav-mobile-item-icon" />
+								<span>Truyện giấy</span>
+							</Link>
+							<Link
+								to="/digital-comics"
+								onClick={closeMenu}
+								className={`nav-mobile-item ${isActive('/digital-comics') ? 'is-active' : ''}`}
+							>
+								<FiBookOpen className="nav-mobile-item-icon" />
+								<span>Đọc Online</span>
+							</Link>
+
+							<div className="nav-mobile-accordion">
+								<button
+									type="button"
+									className={`nav-mobile-item nav-mobile-accordion-trigger ${isMobileGenresOpen ? 'is-open' : ''} ${isActive('/genres') ? 'is-active' : ''}`}
+									onClick={() => setIsMobileGenresOpen((prev) => !prev)}
+									aria-expanded={isMobileGenresOpen}
+								>
+									<FiTag className="nav-mobile-item-icon" />
+									<span className="nav-mobile-item-label">Thể loại</span>
+									<FiChevronDown
+										className={`nav-mobile-chevron ${isMobileGenresOpen ? 'is-rotated' : ''}`}
+										aria-hidden="true"
+									/>
+								</button>
+
+								{isMobileGenresOpen && (
+									<div className="nav-mobile-submenu nav-mobile-genre-list">
+										{allGenres.length > 0 ? (
+											allGenres.map((genre) => (
+												<Link
+													key={genre.id}
+													to={`/genres/${genre.name}`}
+													onClick={closeMenu}
+													className="nav-mobile-subitem"
+												>
+													{genre.name}
+												</Link>
+											))
+										) : (
+											<span className="nav-mobile-submenu-empty">
+												Đang tải thể loại...
+											</span>
+										)}
+									</div>
+								)}
+							</div>
+
+							<Link
+								to="/community"
+								onClick={(e) => {
+									handleCommunityClick(e);
+									if (currentUser) closeMenu();
+								}}
+								className={`nav-mobile-item ${isActive('/community') ? 'is-active' : ''}`}
+							>
+								<FiUsers className="nav-mobile-item-icon" />
+								<span>Cộng đồng</span>
+							</Link>
+							<Link
+								to="/about-us"
+								onClick={closeMenu}
+								className={`nav-mobile-item ${isActive('/about-us') ? 'is-active' : ''}`}
+							>
+								<FiInfo className="nav-mobile-item-icon" />
+								<span>Giới thiệu</span>
+							</Link>
+							<Link
+								to="/ranking"
+								onClick={closeMenu}
+								className={`nav-mobile-item ${isActive('/ranking') ? 'is-active' : ''}`}
+							>
+								<FiAward className="nav-mobile-item-icon" />
+								<span>Bảng xếp hạng</span>
+							</Link>
+						</div>
+
+						<div className="nav-mobile-separator" />
+
+						<div className="nav-mobile-group">
+							<Link
+								to="/wishlist"
+								onClick={closeMenu}
+								className={`nav-mobile-item ${isActive('/wishlist') ? 'is-active' : ''}`}
+							>
+								<FiHeart className="nav-mobile-item-icon" />
+								<span className="nav-mobile-item-label">Yêu thích</span>
+								{wishlistCount > 0 && (
+									<span className="nav-mobile-pill is-highlight">
+										{wishlistCount > 99 ? '99+' : wishlistCount}
+									</span>
+								)}
+							</Link>
+							<Link
+								to="/cart"
+								onClick={closeMenu}
+								className={`nav-mobile-item ${isActive('/cart') ? 'is-active' : ''}`}
+							>
+								<FiShoppingCart className="nav-mobile-item-icon" />
+								<span className="nav-mobile-item-label">Giỏ hàng</span>
+								<span className="nav-mobile-pill">{cartCount}</span>
+							</Link>
+
+							{currentUser && (
+								<>
+									<button
+										ref={mobileNotifBtnRef}
+										type="button"
+										className={`nav-mobile-item ${isNotifOpen ? 'is-open' : ''}`}
+										onClick={() => setIsNotifOpen((prev) => !prev)}
+										aria-expanded={isNotifOpen}
+									>
+										<FiBell className="nav-mobile-item-icon" />
+										<span className="nav-mobile-item-label">Thông báo</span>
+										{unreadCount > 0 && (
+											<span className="nav-mobile-pill is-highlight">
+												{unreadCount > 99 ? '99+' : unreadCount}
+											</span>
+										)}
+									</button>
+
+									<button
+										type="button"
+										className={`nav-mobile-item daily-reward-btn ${canClaimReward ? 'can-claim' : ''}`}
+										onClick={handleOpenRewardModal}
+									>
+										<FiGift className="nav-mobile-item-icon" />
+										<span className="nav-mobile-item-label">
+											{canClaimReward
+												? 'Nhận thưởng hàng ngày'
+												: 'Đã nhận thưởng'}
+										</span>
+									</button>
+								</>
+							)}
+						</div>
+
+						<div className="nav-mobile-separator" />
+
+						{currentUser ? (
+							<div className="nav-mobile-group">
+								<div className="nav-mobile-accordion">
+									<button
+										type="button"
+										className={`nav-mobile-item nav-mobile-account-trigger ${isMobileAccountOpen ? 'is-open' : ''}`}
+										onClick={() => setIsMobileAccountOpen((prev) => !prev)}
+										aria-expanded={isMobileAccountOpen}
+									>
+										<img
+											src={getAvatarSrc(currentUser.avatarUrl)}
+											alt="Avatar"
+											className="user-avatar-icon small"
+											onError={(e) => {
+												e.currentTarget.src = defaultAvatarImg;
+											}}
+										/>
+										<div className="nav-mobile-account-meta">
+											<span className="nav-mobile-account-title">
+												Tài khoản của tôi
+											</span>
+											<span className="nav-mobile-coin-badge">
+												<img
+													src={coinIcon}
+													alt="Xu"
+													className="nav-mobile-coin-icon"
+												/>
+												<span>{currentUser.coinBalance} Xu</span>
+											</span>
+										</div>
+										<FiChevronDown
+											className={`nav-mobile-chevron ${isMobileAccountOpen ? 'is-rotated' : ''}`}
+											aria-hidden="true"
+										/>
+									</button>
+
+									{isMobileAccountOpen && (
+										<div className="nav-mobile-submenu">
+											<Link
+												to="/profile"
+												onClick={closeMenu}
+												className="nav-mobile-subitem"
+											>
+												<FiUser className="nav-mobile-subitem-icon" />
+												<span>Hồ sơ cá nhân</span>
+											</Link>
+											<Link
+												to="/recharge"
+												onClick={closeMenu}
+												className="nav-mobile-subitem"
+											>
+												<FiDollarSign className="nav-mobile-subitem-icon" />
+												<span>Nạp Xu</span>
+											</Link>
+											<Link
+												to="/giftcode"
+												onClick={closeMenu}
+												className="nav-mobile-subitem"
+											>
+												<FiGift className="nav-mobile-subitem-icon" />
+												<span>Nhập Giftcode</span>
+											</Link>
+											<Link
+												to="/my-library"
+												onClick={closeMenu}
+												className="nav-mobile-subitem"
+											>
+												<FiLayers className="nav-mobile-subitem-icon" />
+												<span>Thư viện số</span>
+											</Link>
+											<Link
+												to="/orders"
+												onClick={closeMenu}
+												className="nav-mobile-subitem"
+											>
+												<FiPackage className="nav-mobile-subitem-icon" />
+												<span>Lịch sử mua hàng</span>
+											</Link>
+											<Link
+												to="/settings"
+												onClick={closeMenu}
+												className="nav-mobile-subitem"
+											>
+												<FiSettings className="nav-mobile-subitem-icon" />
+												<span>Cài đặt</span>
+											</Link>
+											<button
+												type="button"
+												onClick={handleLogout}
+												className="nav-mobile-subitem nav-mobile-logout-btn"
+											>
+												<FiLogOut className="nav-mobile-subitem-icon" />
+												<span>Đăng xuất</span>
+											</button>
+										</div>
+									)}
+								</div>
+							</div>
+						) : (
+							<div className="nav-mobile-footer">
+								<Link
+									to="/login"
+									onClick={closeMenu}
+									className="nav-mobile-login-btn"
+								>
+									Đăng nhập
+								</Link>
+							</div>
+						)}
+					</nav>
+				</>
 			)}
 
 			<DailyRewardModal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />

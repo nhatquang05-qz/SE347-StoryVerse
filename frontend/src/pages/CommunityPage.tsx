@@ -40,7 +40,7 @@ const CommunityPage: React.FC = () => {
 		id: number;
 		type: 'post' | 'comment';
 	} | null>(null);
-	const [reportReason, setReportReason] = useState('Spam');
+	const [reportReason, setReportReason] = useState('');
 	const [selectedUserProfileId, setSelectedUserProfileId] = useState<string | null>(null);
 	const [isUserModalOpen, setIsUserModalOpen] = useState(false);
 	const [deleteTarget, setDeleteTarget] = useState<{
@@ -416,6 +416,7 @@ const CommunityPage: React.FC = () => {
 			openLoginRequest();
 			return;
 		}
+		setReportReason('');
 		setReportTarget({ id, type });
 		setShowReportModal(true);
 		setActiveMenuId(null);
