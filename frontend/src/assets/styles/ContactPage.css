@@ -504,7 +504,7 @@ a.contact-info-value:hover {
 	padding-top: 0.35rem;
 }
 
-@media (min-width: 40rem) {
+@media (min-width: 48.0625rem) {
 	.contact-form-footer {
 		flex-direction: row;
 		align-items: center;
@@ -514,6 +514,7 @@ a.contact-info-value:hover {
 
 .contact-privacy-note {
 	margin: 0;
+	min-width: 0;
 	font-size: 0.8rem;
 	line-height: 1.45;
 	color: var(--clr-text-secondary);
@@ -521,6 +522,7 @@ a.contact-info-value:hover {
 
 .contact-submit-btn {
 	flex-shrink: 0;
+	width: 100%;
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -538,6 +540,12 @@ a.contact-info-value:hover {
 		transform 0.2s ease,
 		box-shadow 0.2s ease,
 		opacity 0.2s ease;
+}
+
+@media (min-width: 48.0625rem) {
+	.contact-submit-btn {
+		width: auto;
+	}
 }
 
 .contact-submit-btn:hover:not(:disabled) {
@@ -634,10 +642,6 @@ a.contact-info-value:hover {
 	.contact-card,
 	.contact-form-card {
 		padding: 1.35rem;
-	}
-
-	.contact-submit-btn {
-		width: 100%;
 	}
 
 	.contact-map-frame iframe {

@@ -65,7 +65,7 @@ const ChatLog: React.FC = () => {
 
 	const [showReportModal, setShowReportModal] = useState(false);
 	const [reportMessageId, setReportMessageId] = useState<number | null>(null);
-	const [reportReason, setReportReason] = useState('Spam');
+	const [reportReason, setReportReason] = useState('');
 
 	const chatMessagesListRef = useRef<HTMLDivElement>(null);
 	const fileInputRef = useRef<HTMLInputElement>(null);
@@ -478,7 +478,7 @@ const ChatLog: React.FC = () => {
 				return;
 			}
 			setReportMessageId(messageId);
-			setReportReason('Spam');
+			setReportReason('');
 			setShowReportModal(true);
 		},
 		[currentUser, showToast],

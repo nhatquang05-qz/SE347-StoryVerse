@@ -1,84 +1,148 @@
-.modal-overlay {
-	position: fixed;
-	top: 0;
-	left: 0;
-	right: 0;
-	bottom: 0;
-	background: rgba(0, 0, 0, 0.5);
+.report-dialog {
+	box-sizing: border-box;
+	inset: 0;
+	width: min(calc(100% - 2rem), 28rem);
+	max-height: calc(100dvh - 2rem);
+	margin: auto;
+	padding: 0;
+	overflow-y: auto;
+	border: 0.0625rem solid var(--clr-border-light);
+	border-radius: 1rem;
+	background: var(--clr-card-bg);
+	color: var(--clr-text);
+	box-shadow: 0 1.25rem 3.5rem rgb(0 0 0 / 25%);
+}
+
+.report-dialog::backdrop {
+	background: rgb(10 12 24 / 60%);
+}
+
+.report-dialog__form {
+	padding: 1.25rem;
+}
+
+.report-dialog__header {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: start;
+	gap: 0.75rem;
+}
+
+.report-dialog__icon,
+.report-dialog__close {
+	display: inline-grid;
+	place-items: center;
+	border-radius: 0.625rem;
+}
+
+.report-dialog__icon {
+	width: 2.5rem;
+	height: 2.5rem;
+	background: color-mix(in srgb, var(--clr-primary) 14%, var(--clr-card-bg));
+	color: var(--clr-primary);
+}
+
+.report-dialog__header h2 {
+	margin: 0;
+	font-size: 1.25rem;
+	line-height: 1.35;
+}
+
+.report-dialog__header p {
+	margin: 0.25rem 0 0;
+	color: var(--clr-text-secondary);
+	font-size: 0.875rem;
+	line-height: 1.5;
+}
+
+.report-dialog__close {
+	width: 2.25rem;
+	height: 2.25rem;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: var(--clr-text);
+	cursor: pointer;
+}
+
+.report-dialog__options {
+	display: grid;
+	gap: 0.5rem;
+	min-inline-size: 0;
+	margin: 1.25rem 0;
+	padding: 0;
+	border: 0;
+}
+
+.report-dialog__options legend {
+	margin-bottom: 0.5rem;
+	padding: 0;
+	font-weight: 600;
+}
+
+.report-dialog__option {
 	display: flex;
 	align-items: center;
-	justify-content: center;
-	z-index: 9999;
+	gap: 0.75rem;
+	min-height: 2.75rem;
+	padding: 0.5rem 0.75rem;
+	border: 0.0625rem solid var(--clr-border-light);
+	border-radius: 0.625rem;
+	cursor: pointer;
 }
 
-.report-modal {
-	background: var(--clr-card-bg);
-	padding: 1.25rem;
-	border-radius: 0.5rem;
-	width: 90%;
-	max-width: 25rem;
-	box-shadow: 0 0.25rem 0.9375rem rgba(0, 0, 0, 0.2);
+.report-dialog__option input {
+	width: 1rem;
+	height: 1rem;
+	flex: none;
+	margin: 0;
+	accent-color: var(--clr-primary);
 }
 
-.report-title {
-	font-size: 1.2rem;
-	font-weight: bold;
-	margin-bottom: 0.9375rem;
-	color: var(--clr-text);
+.report-dialog__option:has(input:checked) {
+	border-color: var(--clr-primary);
+	background: color-mix(in srgb, var(--clr-primary) 10%, var(--clr-card-bg));
 }
 
-.report-options {
-	color: var(--clr-text);
+.report-dialog__option:hover,
+.report-dialog__close:hover,
+.report-dialog__actions button:not(.report-dialog__submit):hover {
+	background: var(--clr-footer-bg);
 }
 
-.modal-actions {
+.report-dialog__actions {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: flex-end;
-	gap: 0.625rem;
-	margin-top: 1.25rem;
+	gap: 0.5rem;
 }
 
-.btn-cancel {
+.report-dialog__actions button {
+	min-height: 2.75rem;
 	padding: 0.5rem 1rem;
 	border: 0.0625rem solid var(--clr-border-light);
+	border-radius: 0.625rem;
 	background: var(--clr-card-bg);
 	color: var(--clr-text);
-	border-radius: 0.25rem;
+	font: inherit;
+	font-weight: 600;
 	cursor: pointer;
-	transition: background-color 0.2s;
 }
 
-.btn-cancel:hover {
-	background-color: var(--clr-footer-bg);
-}
-
-.btn-confirm {
-	padding: 0.5rem 1rem;
-	background: rgb(226, 71, 71);
+.report-dialog__actions .report-dialog__submit {
+	border-color: var(--clr-primary-dark);
+	background: var(--clr-primary-dark);
 	color: white;
-	border: none;
-	border-radius: 0.25rem;
-	cursor: pointer;
-	transition: background-color 0.2s;
 }
 
-.btn-confirm:hover {
-	background: rgb(255, 1, 1);
+.report-dialog button:disabled,
+.report-dialog__options:disabled .report-dialog__option {
+	cursor: default;
+	opacity: 0.55;
 }
 
-@media (max-width: 30rem) {
-	.report-modal {
-		width: 95%;
-		padding: 1rem;
-	}
-
-	.modal-actions {
-		flex-direction: column;
-	}
-
-	.btn-cancel,
-	.btn-confirm {
-		width: 100%;
-		justify-content: center;
-	}
+.report-dialog button:focus-visible,
+.report-dialog__option:has(input:focus-visible) {
+	outline: 0.125rem solid var(--clr-primary);
+	outline-offset: 0.125rem;
 }

@@ -8,19 +8,14 @@ import {
 	BookOpen,
 	ShoppingBag,
 	Tag,
-	Clock,
-	Flame,
-	ArrowDownAZ,
-	ArrowUpNarrowWide,
-	ArrowDownWideNarrow,
 	RotateCcw,
 } from 'lucide-react';
+import { CatalogQuickSort } from '../components/common/CatalogSortControls';
 import ProductList from '../components/common/ProductList';
 import { type ComicSummary } from '../types/comicTypes';
 import LoadingPage from '../components/common/Loading/LoadingScreen';
 import Pagination from '../components/common/Pagination';
 import FilterSidebar, { type SortState } from '../components/common/FilterSidebar';
-import { selectSingleSort } from '../utils/filterComics';
 import logoImage from '../assets/images/logo.avif';
 
 import '../assets/styles/ComicsPage.css';
@@ -190,13 +185,6 @@ const CategoryPage: React.FC = () => {
 				return [changedCategory, ...newPriority];
 			});
 		}
-	};
-
-	const toggleQuickSort = <K extends keyof SortState>(
-		key: K,
-		value: NonNullable<SortState[K]>,
-	) => {
-		handleSortChange(selectSingleSort(sortState, key, value), key);
 	};
 
 	const handleResetAll = () => {
@@ -484,63 +472,11 @@ const CategoryPage: React.FC = () => {
 							</div>
 						</div>
 
-						<div className="cp-quick-sorts" aria-label="Sắp xếp nhanh">
-							<button
-								type="button"
-								className={`cp-sort-pill ${sortState.time === 'newest' ? 'active' : ''}`}
-								onClick={() => toggleQuickSort('time', 'newest')}
-							>
-								<Clock size={14} />
-								<span>Mới nhất</span>
-							</button>
-
-							{isDigitalMode ? (
-								<button
-									type="button"
-									className={`cp-sort-pill ${
-										sortState.value === 'views-desc' ? 'active' : ''
-									}`}
-									onClick={() => toggleQuickSort('value', 'views-desc')}
-								>
-									<Flame size={14} />
-									<span>Xem nhiều</span>
-								</button>
-							) : (
-								<>
-									<button
-										type="button"
-										className={`cp-sort-pill ${
-											sortState.value === 'price-asc' ? 'active' : ''
-										}`}
-										onClick={() => toggleQuickSort('value', 'price-asc')}
-									>
-										<ArrowUpNarrowWide size={14} />
-										<span>Giá thấp</span>
-									</button>
-									<button
-										type="button"
-										className={`cp-sort-pill ${
-											sortState.value === 'price-desc' ? 'active' : ''
-										}`}
-										onClick={() => toggleQuickSort('value', 'price-desc')}
-									>
-										<ArrowDownWideNarrow size={14} />
-										<span>Giá cao</span>
-									</button>
-								</>
-							)}
-
-							<button
-								type="button"
-								className={`cp-sort-pill ${
-									sortState.alpha === 'title-asc' ? 'active' : ''
-								}`}
-								onClick={() => toggleQuickSort('alpha', 'title-asc')}
-							>
-								<ArrowDownAZ size={14} />
-								<span>A → Z</span>
-							</button>
-						</div>
+						<CatalogQuickSort
+							sortState={sortState}
+							onSortChange={handleSortChange}
+							isDigital={isDigitalMode}
+						/>
 					</div>
 
 					{hasAnyActiveCondition && (
